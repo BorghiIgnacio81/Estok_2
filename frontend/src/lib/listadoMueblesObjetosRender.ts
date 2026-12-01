@@ -15,19 +15,38 @@
 
 import { objetoSueltoTarjetaHtml } from './listadoObjetosRender';
 import type { ObjetoArbol } from './listadoObjetosPiezas';
+// MODO DE VISTA: en «📄 Tabla / Compacta» este bloque de objetos se pinta como
+// tabla ordenable (misma capa pura que las secciones de sueltos y en contenedor).
+import { tablaObjetosHtml } from './objetos/tablaObjetosRender';
+import type { ModoVistaObjetos } from './objetos/vistaObjetosModo';
 
 /**
  * Bloque de OBJETOS de categoría «Muebles» sin caja, dentro de la sección de
  * muebles. Devuelve '' cuando la lista viene vacía (la sección se oculta sola).
+ *
+ * `modoVista` decide el formato: la grilla de tarjetas de siempre
+ * (`.grilla-muebles-objetos`, que el modo «🖼️ Tarjetas Grandes» ensancha desde
+ * styles/vista-objetos-modos.css) o la tabla de información ordenable.
  */
-export function seccionMueblesObjetosHtml(objetos: ObjetoArbol[]): string {
+export function seccionMueblesObjetosHtml(
+  objetos: ObjetoArbol[],
+  modoVista: ModoVistaObjetos = 'normal',
+): string {
   if (!objetos || objetos.length === 0) return '';
-  const tarjetas = objetos.map((obj) => objetoSueltoTarjetaHtml(obj)).join('');
+  const contenido = modoVista === 'tabla'
+    ? tablaObjetosHtml(objetos, {
+      tablaId: 'tablaMueblesObjetos',
+      titulo: 'Muebles registrados como objeto',
+    })
+    : '<div class="grilla-muebles-objetos grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">'
+      + objetos.map((obj) => objetoSueltoTarjetaHtml(obj)).join('')
+      + '</div>';
   return '<section class="bg-gradient-to-b from-slate-50 to-white border border-gray-200 rounded-2xl p-4 sm:p-5">'
     + '<div class="flex items-center justify-between gap-3 mb-4">'
     + '<h3 class="text-base sm:text-lg font-bold text-gray-800 flex items-center gap-2"><span class="text-xl">🪑</span> Muebles registrados como objeto</h3>'
     + '<span class="text-xs font-semibold text-gray-400 bg-white border border-gray-200 px-2.5 py-1 rounded-full">' + objetos.length + ' objeto(s)</span>'
     + '</div>'
-    + '<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">' + tarjetas + '</div>'
+    + contenido
     + '</section>';
 }
+

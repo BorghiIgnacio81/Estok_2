@@ -96,7 +96,7 @@ function tarjetaHtml(obj: ObjetoEnContenedor): string {
       ? '<p class="text-[11px] text-gray-400 truncate" title="' + esc(rutaTexto) + '">📍 ' + esc(rutaTexto) + '</p>'
       : '');
   return '<article class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-base flex flex-col">'
-    + '<div class="relative h-32 bg-slate-100 flex items-center justify-center overflow-hidden">'
+    + '<div class="foto-objeto-card relative h-32 bg-slate-100 flex items-center justify-center overflow-hidden">'
     + '<img src="' + fotoDe(obj) + '" alt="' + nombre + '" class="h-full w-full object-cover" loading="lazy" />'
     + '<div class="absolute top-2 left-2 flex flex-wrap gap-1">' + chipCategoria(obj) + chipPublicado(obj) + '</div>'
     + '</div>'

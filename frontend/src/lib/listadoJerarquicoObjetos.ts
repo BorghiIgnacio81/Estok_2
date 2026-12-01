@@ -38,6 +38,7 @@ import type { PayloadArbol } from './listadoObjetosRender';
 // payload. Se extrajo para sostener el límite de 400 líneas por archivo de UI.
 import {
   crearRefsInventario,
+  initModosVistaObjetos,
   mostrar,
   ocultarSecciones,
   renderInventario,
@@ -318,6 +319,10 @@ export function initListadoJerarquicoObjetos(): void {
   // blanquea los filtros del escritorio y recarga el árbol, así ambas vistas
   // quedan siempre consistentes (una sola consulta).
   initListaObjetosMovil({ alLimpiarFiltros: limpiarFiltros });
+
+  // SELECTOR DE 3 MODOS DE VISTA: restaura la preferencia guardada y re-pinta el
+  // inventario (último payload, sin refetch) cuando el operador cambia de modo.
+  initModosVistaObjetos(repintarConFiltroUbicacion);
 
   loadingEl = document.getElementById('loadingState');
   errorEl = document.getElementById('errorState');

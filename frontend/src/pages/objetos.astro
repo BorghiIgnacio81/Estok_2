@@ -42,6 +42,9 @@ import '../styles/ruta-geografica.css';
 // ni el refuerzo de trazos negros y el mapa se ve descalzado. El modal «Mover»
 // usa EXACTAMENTE el mismo host canónico que el componente (lib/minimapaRutaHost.ts).
 import '../styles/minimapa-ruta.css';
+// Estilos del SELECTOR DE 3 MODOS DE VISTA (control segmentado, tabla compacta
+// con minifoto/ordenamiento y galería de tarjetas amplias).
+import '../styles/vista-objetos-modos.css';
 // Iconografía de interfaz: rutas canónicas (WebP optimizados) en UN solo módulo.
 // · ASSET_FOTO_OBJETO → /fluffy-objeto.webp (ícono de «Objetos Sueltos»).
 // · ASSET_MUEBLE      → /mueble.webp       (ícono de «Muebles y Estructuras»).
@@ -58,6 +61,9 @@ import EscanerQrModal from '../components/escaner/EscanerQrModal.astro';
 // Sección colapsable (acordeón) reutilizable por las cuatro secciones del
 // inventario: ícono + título + badge de objetos + resumen secundario + flecha.
 import SeccionAcordeon from '../components/objetos/SeccionAcordeon.astro';
+// SELECTOR DE 3 MODOS DE VISTA debajo de la barra de filtros (la preferencia se
+// persiste en localStorage `pref_vista_objetos`; el re-pintado lo hace el controlador).
+import SelectorModoVista from '../components/objetos/SelectorModoVista.astro';
 // VISTA MÓVIL (< md): barra de filtros en cascada, píldoras acumulables y
 // lista compacta de detalles con minifoto. Reemplaza al escritorio en celulares
 // (lógica en src/lib/objetos/movil/).
@@ -194,6 +200,13 @@ import ListaObjetosMovil from '../components/objetos/ListaObjetosMovil.astro';
           </button>
         </div>
       </div>
+      <!-- SELECTOR DE 3 MODOS DE VISTA (📄 Tabla / 🎴 Normal / 🖼️ Tarjetas
+           Grandes), justo debajo de la barra de filtros. La preferencia se
+           persiste en localStorage (`pref_vista_objetos`); la lógica vive en
+           lib/objetos/vistaObjetosModo.ts y los estilos en
+           styles/vista-objetos-modos.css. -->
+      <SelectorModoVista />
+
       <!-- Sin coincidencias con los filtros activos -->
       <div id="sinResultados"
         class="hidden bg-amber-50 border border-amber-200 text-amber-800 px-6 py-4 rounded-xl text-center text-sm font-medium">

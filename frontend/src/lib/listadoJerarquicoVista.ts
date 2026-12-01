@@ -12,6 +12,9 @@
 //      categoría «Muebles» que no son cajas)
 // La construcción del HTML no vive acá: se delega en listadoObjetosRender.ts y
 // listadoObjetosEnContenedor.ts (capas 100% puras).
+// MODOS DE VISTA: el mismo payload se pinta en uno de los tres modos del
+// selector de /objetos (📄 Tabla / 🎴 Normal / 🖼️ Tarjetas Grandes). La tabla
+// compacta y su ordenamiento por columna viven en lib/objetos/tablaObjetos*.
 // =============================================================================
 
 import {
@@ -29,6 +32,17 @@ import type { FiltroEstadoCaja } from './cajaEstadoBadge';
 // de muebles (capa pura separada para sostener el límite de 400 líneas).
 import { seccionMueblesObjetosHtml } from './listadoMueblesObjetosRender';
 import { seccionObjetosEnContenedorHtml } from './listadoObjetosEnContenedor';
+// MODO DE VISTA (📄 Tabla / 🎴 Normal / 🖼️ Tarjetas Grandes): emplea la tabla de
+// información ordenable del modo compacto, su ordenamiento por columna y la
+// clase CSS del modo activo. La preferencia vive en lib/objetos/vistaObjetosModo.
+import { tablaObjetosHtml } from './objetos/tablaObjetosRender';
+import { initTablaObjetosOrden, reaplicarOrdenTablasObjetos } from './objetos/tablaObjetosOrden';
+import {
+  aplicarClaseModoVista,
+  initSelectorModoVistaObjetos,
+  leerModoVistaObjetos,
+} from './objetos/vistaObjetosModo';
+import type { ModoVistaObjetos } from './objetos/vistaObjetosModo';
 // Resúmenes de las barras desplegables (badge + valor estimado / sub-ítems).
 import {
   resumenSeccionCajas,
@@ -70,6 +84,12 @@ export interface OpcionesRenderInventario {
   filtroUbicacionActivo?: boolean;
   /** Filtro de estado de cajas: '' (todas) · 'con_espacio' · 'llenas'. */
   estadoCaja?: FiltroEstadoCaja;
+  /**
+   * Modo de vista elegido en el selector de 3 posiciones:
+   * 'tabla' (compacta + ordenable) · 'normal' (tarjetas medianas) ·
+   * 'grande' (galería visual con foto protagonista).
+   */
+  modoVista?: ModoVistaObjetos;
 }
 
 /** Muestra u oculta un elemento por la clase `hidden` (idempotente). */
@@ -139,6 +159,11 @@ export function renderInventario(
 ): void {
   const estructuras = payload.estructuras || [];
   const cajas = payload.cajas || [];
+  // MODO DE VISTA: la clase en el lienzo de secciones la consume el CSS
+  // (styles/vista-objetos-modos.css) para agrandar las tarjetas o ensanchar la
+  // grilla; los hosts de cada sección se rellenan con tabla o tarjetas abajo.
+  const modoVista: ModoVistaObjetos = opciones.modoVista || leerModoVistaObjetos();
+  aplicarClaseModoVista(refs.secciones, modoVista);
   // FILTRO «Con espacio disponible» / «Llenas / Lotes» de la barra superior:
   // recorta SÓLO la SECCIÓN 1 (el resto del inventario no se toca).
   const cajasVisibles = cajas.filter((caja) => cumpleFiltroEstadoCaja(caja, opciones.estadoCaja || ''));
@@ -154,13 +179,25 @@ export function renderInventario(
 
   // SECCIÓN 2 · 📦 Cajas e Inventario Interno (sólo cajas móviles).
   const cajasHtml = seccionCajasHtml(cajasVisibles);
-  // SECCIÓN 3 · 📦 Objetos en Contenedor (lista plana con insignia).
-  const objetosEnContenedorHtml = seccionObjetosEnContenedorHtml(objetosDentro);
+  // SECCIÓN 3 · 📦 Objetos en Contenedor: lista plana con insignia (tarjetas) o
+  // tabla de información ordenable con minifoto en el modo «📄 Tabla».
+  const objetosEnContenedorHtml = modoVista === 'tabla'
+    ? tablaObjetosHtml(objetosDentro, {
+      tablaId: 'tablaObjetosEnContenedor',
+      titulo: 'Objetos guardados en un contenedor',
+    })
+    : seccionObjetosEnContenedorHtml(objetosDentro);
   // SECCIÓN 4 · 🗄 Muebles y Estructuras Móviles (excluye inmuebles fijos) +
   // los Objetos de categoría «Muebles» que no son cajas.
-  const mueblesHtml = seccionMueblesHtml(estructuras) + seccionMueblesObjetosHtml(mueblesObjetos);
-  // SECCIÓN 1 · 🧸 Objetos Sueltos o sin Caja (bandeja de huérfanos).
-  const sueltosHtml = seccionSueltosHtml(sueltos);
+  const mueblesHtml = seccionMueblesHtml(estructuras) + seccionMueblesObjetosHtml(mueblesObjetos, modoVista);
+  // SECCIÓN 1 · 🧸 Objetos Sueltos o sin Caja (bandeja de huérfanos): tarjetas o
+  // tabla compacta, según el modo elegido.
+  const sueltosHtml = modoVista === 'tabla'
+    ? tablaObjetosHtml(sueltos, {
+      tablaId: 'tablaObjetosSueltos',
+      titulo: 'Objetos sueltos o sin caja',
+    })
+    : seccionSueltosHtml(sueltos);
 
   const haySecciones = cajasHtml.length > 0
     || objetosEnContenedorHtml.length > 0
@@ -196,6 +233,11 @@ export function renderInventario(
   if (refs.mueblesContainer) refs.mueblesContainer.innerHTML = mueblesHtml;
   if (refs.gridSueltos) refs.gridSueltos.innerHTML = sueltosHtml;
 
+  // ORDEN DE LAS TABLAS: el HTML se reconstruye desde el payload en cada render;
+  // acá se re-aplica la columna/dirección que el operador eligió con un clic en
+  // los encabezados (no-op si el modo activo no es «📄 Tabla»).
+  reaplicarOrdenTablasObjetos();
+
   // RESUMEN DE LAS BARRAS DESPLEGABLES: badge con el total de objetos de la
   // sección + detalle secundario (sub-ítems y valor estimado acumulado). Se
   // recalcula con CADA render, así el filtro por ubicación actualiza los
@@ -222,9 +264,11 @@ export function renderInventario(
   mostrar(refs.secciones, true);
 
   // Con el filtro por ubicación activo se despliegan las secciones que tienen
-  // resultados (las vacías quedan colapsadas y ocultas). Sin filtro se respeta
-  // el estado que eligió el operador: nunca se cierra una sección a la fuerza.
-  if (opciones.filtroUbicacionActivo) {
+  // resultados (las vacías quedan colapsadas y ocultas). Lo mismo en el modo
+  // «📄 Tabla»: el operador eligió ver el detalle, así que las secciones con
+  // contenido se abren solas. Sin filtro ni tabla se respeta el estado que
+  // eligió el operador: nunca se cierra una sección a la fuerza.
+  if (opciones.filtroUbicacionActivo || modoVista === 'tabla') {
     abrirAcordeon(refs.seccionSueltos, sueltosHtml.length > 0);
     abrirAcordeon(refs.seccionCajas, cajasHtml.length > 0);
     abrirAcordeon(refs.seccionObjetosEnContenedor, objetosEnContenedorHtml.length > 0);
@@ -240,4 +284,15 @@ export function ocultarSecciones(refs: RefsInventario): void {
   mostrar(refs.seccionObjetosEnContenedor, false);
   mostrar(refs.seccionSueltos, false);
   mostrar(refs.seccionMuebles, false);
+}
+
+/**
+ * Conecta el SELECTOR DE 3 MODOS DE VISTA y el ordenamiento por columna de la
+ * tabla compacta. Se llama UNA vez al inicializar la pantalla de objetos
+ * (idempotente): al elegir otro modo, `alCambiarModo` re-pinta el inventario con
+ * el último payload (sin refetch) desde el controlador.
+ */
+export function initModosVistaObjetos(alCambiarModo: () => void): void {
+  initTablaObjetosOrden();
+  initSelectorModoVistaObjetos(alCambiarModo);
 }

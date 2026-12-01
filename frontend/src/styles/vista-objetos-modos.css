@@ -1,0 +1,331 @@
+/* =============================================================================
+   MODOS DE VISTA DE /objetos · Selector segmentado + Tabla + Tarjetas Grandes
+   -----------------------------------------------------------------------------
+   Hoja PROPIA del selector de 3 posiciones que vive debajo de la barra de
+   filtros y de los dos modos que no existían antes:
+     · 📄 Tabla / Compacta  → .tabla-objetos (filas con minifoto + ordenamiento)
+     · 🎴 Normal            → tarjetas de siempre (sin clases extra)
+     · 🖼️ Tarjetas Grandes  → .vista-objetos--grande (foto protagonista)
+   La clase de modo se aplica sobre #seccionesInventario desde
+   src/lib/objetos/vistaObjetosModo.ts (aplicarClaseModoVista).
+   ============================================================================= */
+
+/* ---------------------------------------------------------------------------
+   1) SELECTOR SEGMENTADO (3 posiciones)
+   --------------------------------------------------------------------------- */
+.selector-modo-vista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.selector-modo-vista__etiqueta {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.selector-modo-vista__control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.85rem;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.modo-vista-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: #4b5563;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modo-vista-btn:hover {
+  background: rgba(255, 255, 255, 0.75);
+  color: #111827;
+}
+
+.modo-vista-btn.is-activo {
+  background: #ffffff;
+  color: #92400e;
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.8), 0 1px 2px rgba(120, 53, 15, 0.12);
+}
+
+.modo-vista-btn:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   2) MODO 📄 TABLA / COMPACTA
+   --------------------------------------------------------------------------- */
+/* La tabla se inyecta dentro de hosts que en el modo normal son grillas de
+   tarjetas (#objetosGrid / #objetosEnContenedorGrid): ocupa TODAS las columnas
+   (equivalente a `col-span-full`, reforzado acá para no depender del escaneo de
+   clases de Tailwind). */
+.vista-tabla-objetos {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.vista-tabla-objetos__scroll {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 0.85rem;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(229, 231, 235, 1);
+}
+
+.tabla-objetos {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+/* Título accesible de la tabla (visible sólo para lectores de pantalla). */
+.tabla-objetos-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tabla-objetos thead th {
+  padding: 0;
+  background: #f8fafc;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla-objetos-orden {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tabla-objetos-orden:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.tabla-objetos-orden:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: -2px;
+}
+
+/* Flecha ▲ / ▼ de la columna activa (el resto queda vacía). */
+.tabla-objetos-flecha {
+  display: inline-block;
+  min-width: 0.7rem;
+  color: #d97706;
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+.tabla-objetos th[aria-sort='ascending'] .tabla-objetos-flecha::after {
+  content: '▲';
+}
+
+.tabla-objetos th[aria-sort='descending'] .tabla-objetos-flecha::after {
+  content: '▼';
+}
+
+/* El encabezado «Acciones» no lleva botón: necesita su propio padding porque
+   la regla `.tabla-objetos thead th` lo deja en 0 para los encabezados
+   interactivos (el padding vive dentro del <button>). */
+.tabla-objetos thead th.tabla-objetos-th-acciones {
+  padding: 0.6rem 0.75rem;
+  color: #475569;
+  font-weight: 600;
+  text-align: right;
+}
+
+.tabla-objetos tbody td {
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid #f1f5f9;
+  color: #374151;
+  vertical-align: middle;
+}
+
+.tabla-objetos tbody tr:hover {
+  background: #fffbeb;
+}
+
+.tabla-objetos-fila-nombre {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.tabla-objetos-minifoto {
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  object-fit: cover;
+}
+
+.tabla-objetos-nombre {
+  font-weight: 600;
+  color: #111827;
+  text-decoration: none;
+}
+
+.tabla-objetos-nombre:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.tabla-objetos-celda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.tabla-objetos-ubicacion {
+  display: inline-block;
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #4b5563;
+}
+
+.tabla-objetos-contenedor {
+  display: inline-flex;
+  align-items: center;
+  max-width: 14rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid #fde68a;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabla-objetos-vacio {
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.tabla-objetos-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.tabla-objetos-accion {
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tabla-objetos-accion:hover {
+  text-decoration: underline;
+}
+
+.tabla-objetos-accion--eliminar {
+  color: #9ca3af;
+}
+
+.tabla-objetos-accion--eliminar:hover {
+  color: #dc2626;
+}
+
+/* ---------------------------------------------------------------------------
+   3) MODO 🖼️ TARJETAS GRANDES (galería visual)
+   ---------------------------------------------------------------------------
+   Reglas con ID sobre los hosts reales: ganan a las utilidades de Tailwind
+   (`xl:grid-cols-4`, `minmax(240px, 1fr)`, `h-32`) sin tocar el markup de la
+   página. La marca `.foto-objeto-card` la agregan las tarjetas del inventario.
+   --------------------------------------------------------------------------- */
+.vista-objetos--grande #objetosGrid {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+
+.vista-objetos--grande .grilla-objetos-contenedor,
+.vista-objetos--grande .grilla-muebles-objetos {
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+}
+
+.vista-objetos--grande #objetosGrid .foto-objeto-card,
+.vista-objetos--grande .grilla-objetos-contenedor .foto-objeto-card,
+.vista-objetos--grande .grilla-muebles-objetos .foto-objeto-card {
+  height: 17rem;
+}
+
+/* La foto manda: elevación suave al pasar el cursor. */
+.vista-objetos--grande #objetosGrid article,
+.vista-objetos--grande .grilla-objetos-contenedor article,
+.vista-objetos--grande .grilla-muebles-objetos article {
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vista-objetos--grande #objetosGrid article:hover,
+.vista-objetos--grande .grilla-objetos-contenedor article:hover,
+.vista-objetos--grande .grilla-muebles-objetos article:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -12px rgba(120, 53, 15, 0.45);
+}
+
+/* En pantallas chicas la galería se apila en una sola columna. */
+@media (max-width: 639px) {
+  .vista-objetos--grande #objetosGrid,
+  .vista-objetos--grande .grilla-objetos-contenedor,
+  .vista-objetos--grande .grilla-muebles-objetos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vista-objetos--grande #objetosGrid .foto-objeto-card,
+  .vista-objetos--grande .grilla-objetos-contenedor .foto-objeto-card,
+  .vista-objetos--grande .grilla-muebles-objetos .foto-objeto-card {
+    height: 13rem;
+  }
+}
