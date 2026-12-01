@@ -335,7 +335,8 @@ class ObjetoCreateSerializer(serializers.ModelSerializer):
 
     CLASIFICACIÓN DE CONTENEDOR (regla única, ver `_forzar_marca_contenedor`):
       · `es_contenedor` es **False por defecto** en todo objeto nuevo.
-      · Se enciende SOLO si el operador marcó el disyuntor del alta
+      · Se enciende SOLO si el objeto está marcado como CAJA LLENA / lote en
+        foto (`esta_llena=True`), si el operador marcó el disyuntor del alta
         (`especificaciones.alta_rapida = 'caja' | 'mueble'`), si el rótulo
         EMPIEZA por «Caja» o si la categoría es explícitamente de bultos
         contenedores («Cajas y Contenedores», «Cajas», «Baúles»,
@@ -370,9 +371,10 @@ class ObjetoCreateSerializer(serializers.ModelSerializer):
 
         REGLA (fuente única en `services/clasificacion_contenedor_objeto.
         declara_contenedor`):
-          · Se ENCIENDE cuando el registro declara ser CAJA: categoría
-            «Cajas / Baúles / Organizadores», rótulo que EMPIEZA por «Caja» o
-            alta rápida marcada como caja.
+          · Se ENCIENDE cuando el registro declara ser CAJA: CAJA LLENA / lote
+            en foto (`esta_llena=True`), categoría «Cajas / Baúles /
+            Organizadores», rótulo que EMPIEZA por «Caja» o alta rápida
+            marcada como caja.
           · En POST se APAGA cualquier otra marca: el flag sólo puede venir de
             una declaración MANUAL del operador (disyuntores del alta, que
             viajan como `especificaciones.alta_rapida = 'caja' | 'mueble'`).
@@ -395,6 +397,14 @@ class ObjetoCreateSerializer(serializers.ModelSerializer):
         esta_llena = bool(
             attrs.get('esta_llena', getattr(instancia, 'esta_llena', False))
         )
+        # CAJA LLENA / LOTE EN FOTO: un registro con el contenido fotografiado
+        # como lote ES SIEMPRE un contenedor. La regla se aplica ANTES de la
+        # clasificación general para que ningún payload parcial (o una futura
+        # categoría temática) pueda degradarlo a «Objeto Suelto».
+        if esta_llena:
+            attrs['es_contenedor'] = True
+            return attrs
+
         if declara_contenedor(nombre, categoria, especificaciones, esta_llena):
             attrs['es_contenedor'] = True
             return attrs

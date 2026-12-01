@@ -15,8 +15,9 @@ QUÉ APORTA
     Completa el payload con los Objetos declarados caja/contenedor que el
     listado base NO trajo, resueltos por ORM
     (`arbol_inventario_datos.objetos_contenedor_del_estok`:
-    `Q(categoria__nombre='Cajas y Contenedores') | Q(es_contenedor=True)`, sin
-    importar si están dentro de un espacio, de otro contenedor o en tránsito).
+    `Q(categoria__nombre='Cajas y Contenedores') | Q(es_contenedor=True)
+    | Q(esta_llena=True)`, sin importar si están dentro de un espacio, de otro
+    contenedor o en tránsito).
 
     Los ítems viajan con el MISMO contrato de `ObjetoListSerializer`, así que el
     clasificador en memoria del servicio los deriva a la SECCIÓN 1 sin ninguna

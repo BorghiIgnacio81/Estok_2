@@ -2,7 +2,7 @@
 Regla ÚNICA de los OBJETOS CONTENEDOR del catálogo de inventario.
 
 CONTEXTO
-    Un Objeto puede declararse caja/contenedor por TRES vías:
+    Un Objeto puede declararse caja/contenedor por CUATRO vías:
       1. `Objeto.es_contenedor = True` (disyuntor «Caja / Mueble» del alta).
       2. Categoría «Cajas y Contenedores» (categoría base sembrada en todo Estok).
       3. Rótulo numerado de caja del flujo de alta («Caja 02», «Cajas 03»): una
@@ -10,6 +10,11 @@ CONTEXTO
          y no puede degradarse a «Objeto Suelto» (fix de visibilidad: las cajas
          arrastradas al lienzo desaparecían de la SECCIÓN 1 si su categoría o
          su marca no habían quedado persistidas).
+      4. CAJA LLENA / LOTE EN FOTO (`Objeto.esta_llena = True`): el operador
+         fotografió el contenido como lote sin desglosarlo, así que el registro
+         ES el bulto físico aunque su categoría sea temática («Revistas»,
+         «Libros», «Adaptadores»…). Estas cajas nacidas de lotes de fotos NUNCA
+         se listan como «Objetos Sueltos o sin Caja».
 
     Esos registros NO son objetos sueltos: el listado (`/objetos`) debe agruparlos
     en la SECCIÓN 1 «📦 Cajas e Inventario Interno», junto a las cajas físicas
@@ -57,10 +62,9 @@ def es_caja_declarada_por_naturaleza(objeto_data):
     Contenedores», «Caja 02»): la pieza es un bulto del inventario y se lista
     SIEMPRE como tarjeta de la SECCIÓN 1, esté donde esté.
 
-    El simple flag `es_contenedor` NO alcanza para eso: un objeto común apoyado
-    dentro de un ESPACIO/arquitectura del cuarto (p. ej. un sillón dentro de
-    «Setup PC») conserva su condición de OBJETO y se lista en «🧸 Objetos
-    Sueltos o sin Caja» con su ruta jerárquica (ver arbol_inventario_service).
+    Es sólo un ATRIBUTO de la clasificación completa: la marca `es_contenedor`
+    y la CAJA LLENA / lote en foto (`esta_llena`) también declaran contenedor y
+    se evalúan en `es_objeto_contenedor` (regla única del listado de /objetos).
     """
     nombre_categoria = str(
         objeto_data.get('categoria_nombre') or ''
@@ -74,11 +78,17 @@ def es_objeto_contenedor(objeto_data):
     """
     True si el Objeto serializado es una CAJA/CONTENEDOR declarado.
 
-    No hace consultas: evalúa la marca `es_contenedor`, el nombre de categoría y
-    el rótulo numerado de caja ya presentes en el payload de
-    `ObjetoListSerializer`.
+    No hace consultas: evalúa la marca `es_contenedor`, la declaración de CAJA
+    LLENA / lote en foto (`esta_llena`), el nombre de categoría y el rótulo
+    numerado de caja ya presentes en el payload de `ObjetoListSerializer`.
+
+    `esta_llena=True` es una declaración EXPLÍCITA de bulto: el registro ES la
+    caja que contiene el lote fotografiado, sin importar qué categoría temática
+    («Revistas», «Libros», «Adaptadores»…) tenga asignada.
     """
     if es_caja_declarada_por_naturaleza(objeto_data):
+        return True
+    if objeto_data.get('esta_llena') is True:
         return True
     return bool(objeto_data.get('es_contenedor'))
 

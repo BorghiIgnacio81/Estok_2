@@ -237,7 +237,14 @@ def objetos_contenedor_del_estok(estok_id):
 
     Regla ÚNICA del pedido, resuelta en el ORM:
 
-        Q(categoria__nombre='Cajas y Contenedores') | Q(es_contenedor=True)
+        Q(categoria__nombre='Cajas y Contenedores')
+        | Q(es_contenedor=True)
+        | Q(esta_llena=True)
+
+    `esta_llena=True` cubre las CAJAS DE LOTE EN FOTO (revistas, libros,
+    adaptadores…): el registro ES el bulto físico aunque su categoría sea
+    temática, así que pertenece a «📦 Cajas e Inventario Interno» y nunca a
+    «🧸 Objetos Sueltos o sin Caja».
 
     sin importar DÓNDE esté la pieza: dentro de un espacio (`contenedor`),
     colgada de un Objeto contenedor (`objeto_padre`), suelta en la habitación o
@@ -263,6 +270,7 @@ def objetos_contenedor_del_estok(estok_id):
         .filter(
             Q(categoria__nombre__iexact=CATEGORIA_OBJETO_CONTENEDOR)
             | Q(es_contenedor=True)
+            | Q(esta_llena=True)
         )
         .order_by('nombre')
     )

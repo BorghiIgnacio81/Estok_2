@@ -168,6 +168,11 @@ def es_objeto_caja(objeto) -> bool:
     """True si el Objeto es una caja/contenedor por marca, rótulo, categoría o lote."""
     if objeto is None:
         return False
+    # CAJA LLENA / LOTE EN FOTO: regla explícita del pedido. Un objeto con el
+    # contenido fotografiado como lote ES SIEMPRE un contenedor, sin importar
+    # su categoría temática («Revistas», «Libros», «Adaptadores»…).
+    if bool(getattr(objeto, 'esta_llena', False)):
+        return True
     if bool(getattr(objeto, 'es_contenedor', False)):
         return True
     return declara_contenedor(

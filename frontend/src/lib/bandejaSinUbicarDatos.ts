@@ -63,6 +63,8 @@ export interface ObjetoBandeja {
   deleted_at: string | null;
   /** Marca explícita: el Objeto es una caja/contenedor declarado. */
   es_contenedor: boolean;
+  /** CAJA LLENA / LOTE EN FOTO: declara el registro como bulto contenedor. */
+  esta_llena: boolean;
   /** Categoría visible (permite reconocer «Cajas y Contenedores»). */
   categoria_nombre: string | null;
 }
@@ -131,6 +133,9 @@ function normalizarObjeto(o: Record<string, unknown>): ObjetoBandeja {
     // Clasificación de bulto contenedor: la canasta agrupa estos registros
     // junto a las cajas físicas y nunca entre los «Objetos sueltos».
     es_contenedor: o.es_contenedor === true,
+    // CAJA LLENA / LOTE EN FOTO: la declaración del lote también convierte el
+    // registro en contenedor (`esObjetoContenedor`), sin importar la categoría.
+    esta_llena: o.esta_llena === true,
     categoria_nombre: o.categoria_nombre != null ? String(o.categoria_nombre) : null,
   };
 }

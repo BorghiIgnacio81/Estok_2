@@ -418,19 +418,26 @@ export interface ObjetoClasificable {
   categoria_nombre?: string | null;
   /** Rótulo del registro: empezar por «Caja» lo declara caja por sí solo. */
   nombre?: string | null;
+  /**
+   * CAJA LLENA / LOTE EN FOTO: el contenido se fotografió como lote, así que
+   * el registro ES el bulto físico aunque su categoría sea temática.
+   */
+  esta_llena?: boolean | null;
 }
 
 /**
- * OBJETO CONTENEDOR: bulto declarado por el operador (`es_contenedor=true`), por
- * la categoría base «Cajas y Contenedores» o por su RÓTULO de caja (empieza por
- * «Caja»).
+ * OBJETO CONTENEDOR: bulto declarado por el operador (`es_contenedor=true`),
+ * por CAJA LLENA / lote en foto (`esta_llena=true`), por la categoría base
+ * «Cajas y Contenedores» o por su RÓTULO de caja (empieza por «Caja»).
  *
  * La consumen las vistas que deben agrupar estos registros junto a las cajas
- * físicas (bandeja de Almacenamiento) y NUNCA entre los «Objetos sueltos».
- * Espejo exacto de `services/arbol_inventario_objetos_contenedor.es_objeto_contenedor`.
+ * físicas (bandeja de Almacenamiento, listado de /objetos) y NUNCA entre los
+ * «Objetos sueltos». Espejo exacto de
+ * `services/arbol_inventario_objetos_contenedor.es_objeto_contenedor`.
  */
 export function esObjetoContenedor(objeto: ObjetoClasificable | null | undefined): boolean {
   if (objeto?.es_contenedor === true) return true;
+  if (objeto?.esta_llena === true) return true;
   if (esCategoriaQueDeclaraContenedor(objeto?.categoria_nombre)) return true;
   return esNombreDeCaja(objeto?.nombre);
 }

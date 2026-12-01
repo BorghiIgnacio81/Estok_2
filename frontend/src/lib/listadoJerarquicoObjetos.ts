@@ -3,9 +3,9 @@
 // -----------------------------------------------------------------------------
 // Consume GET /api/contenedores/arbol/ (payload optimizado sin N+1) y pinta la
 // pantalla en CUATRO secciones jerárquicas descendentes:
-//   1. SECCIÓN 1 · 📦 Cajas e Inventario Interno → SOLO cajas móviles
-//      (`tipo='CAJA'` y `es_inmueble=false`). El Armario Empotrado y el Setup PC
-//      (estructuras fijas) quedan FUERA de este bloque superior.
+//   1. SECCIÓN 1 · 📦 Cajas e Inventario Interno → cajas móviles (tipo='CAJA',
+//      es_inmueble=false) MÁS los Objetos con `es_contenedor`, `esta_llena` (lote
+//      en foto) o categoría de bultos; los inmuebles fijos quedan FUERA.
 //   2. SECCIÓN 1bis · 📦 Objetos en Contenedor → lista PLANA de los ítems
 //      guardados dentro de cajas/muebles/espacios, con la insignia de su
 //      ubicación («📦 En Caja 02»). Garantiza que ningún objeto quede oculto.
@@ -22,6 +22,9 @@
 // =============================================================================
 
 import { getAuthHeaders, API_BASE_URL } from '../services/auth';
+// Reclasificación defensiva: mueve a la SECCIÓN 1 las cajas de lote que un
+// backend desactualizado todavía devuelva en `sueltos`.
+import { reclasificarCajasPayload } from './objetos/reclasificarCajasPayload';
 // Latido de inventario: evento local + marca cross-tab + vuelta por bfcache.
 import { escucharObjetosCambiados } from './latidoInventario';
 import { cargarContextoRutaCaja } from './rutaCajaMinimapas';
@@ -130,7 +133,7 @@ async function cargar(): Promise<void> {
     if (!res.ok) {
       throw new Error('Error al consultar el árbol de inventario (' + res.status + ').');
     }
-    const payload = (await res.json()) as PayloadArbol;
+    const payload = reclasificarCajasPayload((await res.json()) as PayloadArbol);
     // FILTRO POR UBICACIÓN: el payload CRUDO queda guardado en el módulo de
     // filtro; acá se pinta ya recortado (sin filtro devuelve el payload intacto).
     const recorte = aplicarFiltroUbicacion(payload);
