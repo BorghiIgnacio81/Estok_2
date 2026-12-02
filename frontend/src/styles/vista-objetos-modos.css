@@ -219,13 +219,54 @@
   min-width: 0;
 }
 
+/* ---------------------------------------------------------------------------
+   CELDA INTERACTIVA «UBICACIÓN» (🗺️) del modo 📄 Tabla / Compacta
+   ---------------------------------------------------------------------------
+   El texto de la ubicación es un <button> real que abre el modal con el
+   minimapa 2D de la habitación/mueble (lib/objetos/minimapaUbicacionModal.ts).
+   Conserva el recorte por elipsis de la columna y ofrece un objetivo táctil
+   cómodo (min-height 2rem) sin romper la densidad de la tabla.
+   --------------------------------------------------------------------------- */
 .tabla-objetos-ubicacion {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   max-width: 22rem;
+  min-height: 2rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: #4b5563;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tabla-objetos-ubicacion:hover {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.tabla-objetos-ubicacion:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.tabla-objetos-ubicacion__icono {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.tabla-objetos-ubicacion__texto {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #4b5563;
 }
 
 .tabla-objetos-contenedor {

@@ -1,0 +1,416 @@
+/* =============================================================================
+   MODAL «MINIMAPA 2D DE UBICACIÓN» (ModalMinimapaUbicacion) · /objetos
+   -----------------------------------------------------------------------------
+   Hoja PROPIA del popover que se abre al tocar la celda «Ubicación» del modo
+   📄 Tabla / Compacta (markup en lib/objetos/minimapaUbicacionVista.ts, eventos
+   en lib/objetos/minimapaUbicacionModal.ts).
+
+   ESTRUCTURA:
+     .modal-minimapa-ubicacion                 overlay fijo (fondo + panel)
+       __fondo                                 backdrop (toque = cerrar)
+       __panel                                 lámina (columna: cabecera/cuerpo/pie)
+         __cabecera / __cuerpo / __pie
+
+   MÓVIL (< 640px): hoja INFERIOR a ancho completo, alto máximo 92dvh, cuerpo
+   con scroll propio, pie apilado con botones de 44px y la cadena de minimapas
+   como tira deslizable con snap (cada nivel se toca y se arrastra con el dedo).
+
+   Los minimapas NO se redibujan acá: heredan el motor canónico (SVG de
+   lib/minimapa.ts) montado por lib/rutaCajaMinimapas.ts; esta hoja sólo los
+   agranda y le da al nodo EXACTO el borde naranja fluorescente del estándar.
+   ============================================================================= */
+
+.modal-minimapa-ubicacion {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.modal-minimapa-ubicacion__fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.modal-minimapa-ubicacion__panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 40rem;
+  max-height: min(88dvh, 44rem);
+  overflow: hidden;
+  border-radius: 1.15rem;
+  background: #ffffff;
+  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.55);
+  animation: modal-minimapa-entrada 0.18s ease-out;
+}
+
+/* -------------------------- CABECERA -------------------------- */
+.modal-minimapa-ubicacion__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+}
+
+.modal-minimapa-ubicacion__titulos {
+  min-width: 0;
+}
+
+.modal-minimapa-ubicacion__eyebrow {
+  margin: 0 0 0.15rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #b45309;
+}
+
+.modal-minimapa-ubicacion__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+
+.modal-minimapa-ubicacion__cerrar {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modal-minimapa-ubicacion__cerrar:hover {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.modal-minimapa-ubicacion__cerrar:focus-visible,
+.modal-minimapa-ubicacion__btn-secundario:focus-visible,
+.modal-minimapa-ubicacion__btn-mapa:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* --------------------------- CUERPO --------------------------- */
+.modal-minimapa-ubicacion__cuerpo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem 1.1rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* ------------------ BREADCRUMB (➔ por nivel) ------------------ */
+.modal-minimapa-ubicacion__lista-migas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  list-style: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+}
+
+.modal-minimapa-ubicacion__miga {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+.modal-minimapa-ubicacion__miga--actual {
+  color: #c2410c;
+  font-weight: 800;
+}
+
+.modal-minimapa-ubicacion__miga-flecha {
+  font-size: 0.7rem;
+  line-height: 1;
+  color: #f97316;
+}
+
+/* ------------- CADENA DE MINIMAPAS (agrandada + resalte) ------------- */
+/* Cada nivel es un mini-plano del motor canónico; el nodo EXACTO lleva el
+   anillo naranja con halo (borde fluorescente) y los de procedencia quedan
+   atenuados para que la ubicación buscada se lea de inmediato. */
+.modal-minimapa-ubicacion__cadena .mini-anidados-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid #fde68a;
+  border-radius: 0.9rem;
+  background: #fffbeb;
+}
+
+.modal-minimapa-ubicacion__cadena .mini-anidado {
+  max-width: 9rem;
+  opacity: 0.72;
+  filter: grayscale(0.4);
+}
+
+.modal-minimapa-ubicacion__cadena .mini-anidado-activo {
+  opacity: 1;
+  filter: none;
+}
+
+.modal-minimapa-ubicacion__cadena .mini-anidado-lienzo {
+  width: 7rem;
+}
+
+.modal-minimapa-ubicacion__cadena .mini-anidado-activo .mini-anidado-lienzo svg {
+  outline: 3px solid #f97316;
+  outline-offset: 2px;
+  border-radius: 4px;
+  filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.8));
+}
+
+.modal-minimapa-ubicacion__cadena .mini-anidado-nombre {
+  max-width: 100%;
+  font-size: 0.6875rem;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.modal-minimapa-ubicacion__cadena .mini-anidado-flecha {
+  align-self: center;
+  font-size: 0.9rem;
+  color: #fb923c;
+}
+
+/* ------------------ CASILLERO EXACTO (grilla F·C) ------------------ */
+.modal-minimapa-ubicacion__bloque--casillero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.9rem;
+  background: #f8fafc;
+}
+
+.modal-minimapa-ubicacion__subtitulo {
+  margin: 0;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #92400e;
+}
+
+.modal-minimapa-ubicacion__casillero-lienzo {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 15rem;
+}
+
+.modal-minimapa-ubicacion__casillero-lienzo svg {
+  width: 100%;
+  height: auto;
+}
+
+.modal-minimapa-ubicacion__detalle {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  color: #475569;
+}
+
+/* Aviso honesto (sin plano dibujable): nunca un cajón vacío. */
+.modal-minimapa-ubicacion__aviso {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid #fde68a;
+  border-radius: 0.9rem;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* ----------------------------- PIE ----------------------------- */
+.modal-minimapa-ubicacion__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #f1f5f9;
+  background: #ffffff;
+}
+
+/* Objetivos táctiles de 44px (mínimo recomendado) en ambos botones. */
+.modal-minimapa-ubicacion__btn-secundario {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.modal-minimapa-ubicacion__btn-secundario:hover {
+  background: #f8fafc;
+}
+
+.modal-minimapa-ubicacion__btn-mapa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  background: #f97316;
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+  touch-action: manipulation;
+  box-shadow: 0 8px 18px -10px rgba(249, 115, 22, 0.9);
+  transition: background-color 0.15s ease;
+}
+
+.modal-minimapa-ubicacion__btn-mapa:hover {
+  background: #ea580c;
+  color: #ffffff;
+}
+
+/* ------------------------- ANIMACIÓN ------------------------- */
+@keyframes modal-minimapa-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modal-minimapa-hoja-entrada {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* ------------------------ MÓVIL (< 640px) ------------------------
+   Hoja inferior a ancho completo: se abre con el pulgar, el cuerpo scrollea
+   solo y la cadena de minimapas pasa a ser una TIRA DESLIZABLE con snap (los
+   niveles se tocan y se arrastran con el dedo, sin zoom accidental).
+   ------------------------------------------------------------------ */
+@media (max-width: 639px) {
+  .modal-minimapa-ubicacion {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-minimapa-ubicacion__panel {
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: 1.15rem 1.15rem 0 0;
+    animation: modal-minimapa-hoja-entrada 0.22s ease-out;
+  }
+
+  .modal-minimapa-ubicacion__cabecera {
+    padding: 0.8rem 0.9rem;
+  }
+
+  .modal-minimapa-ubicacion__titulo {
+    font-size: 0.9375rem;
+  }
+
+  .modal-minimapa-ubicacion__cuerpo {
+    gap: 0.7rem;
+    padding: 0.75rem 0.9rem 1rem;
+  }
+
+  .modal-minimapa-ubicacion__cadena .mini-anidados-barra {
+    flex-wrap: nowrap;
+    padding-bottom: 0.85rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .modal-minimapa-ubicacion__cadena .mini-anidado {
+    flex: 0 0 auto;
+    max-width: none;
+    scroll-snap-align: center;
+  }
+
+  .modal-minimapa-ubicacion__cadena .mini-anidado-lienzo {
+    width: 6.25rem;
+  }
+
+  .modal-minimapa-ubicacion__cadena .mini-anidado-nombre {
+    font-size: 0.75rem;
+  }
+
+  /* Pie apilado: la acción principal (mapa) queda arriba, al alcance del pulgar. */
+  .modal-minimapa-ubicacion__pie {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .modal-minimapa-ubicacion__btn-mapa,
+  .modal-minimapa-ubicacion__btn-secundario {
+    width: 100%;
+  }
+}
+
+/* Respeta la preferencia del sistema de reducir movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  .modal-minimapa-ubicacion__panel {
+    animation: none;
+  }
+}

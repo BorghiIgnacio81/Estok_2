@@ -77,6 +77,17 @@ export interface ContenedorRuta {
   ui_top?: string | null;
   ui_width?: string | null;
   ui_height?: string | null;
+  /**
+   * GRILLA INTERNA real del contenedor (casilleros/estantes donde viven sus
+   * objetos): filas totales, columnas por defecto y la configuración asimétrica
+   * por fila (`grid_filas_config`, ej: [3,2,2]). La consume el minimapa 2D de
+   * ubicación (lib/objetos/minimapaUbicacionVista.ts) para resaltar el
+   * casillero EXACTO de un objeto. `null` = sin grilla declarada (nunca se
+   * inventa un plano de relleno).
+   */
+  grid_filas?: number | null;
+  grid_columnas?: number | null;
+  grid_filas_config?: number[] | null;
 }
 
 /**
@@ -188,6 +199,13 @@ export function cargarContextoRutaCaja(): Promise<void> {
           ui_top: cssONull(c.ui_top),
           ui_width: cssONull(c.ui_width),
           ui_height: cssONull(c.ui_height),
+          // GRILLA INTERNA (casilleros/estantes) del contenedor: la usa el
+          // minimapa 2D de ubicación para resaltar el casillero exacto.
+          grid_filas: c.grid_filas != null ? Number(c.grid_filas) : null,
+          grid_columnas: c.grid_columnas != null ? Number(c.grid_columnas) : null,
+          grid_filas_config: Array.isArray(c.grid_filas_config)
+            ? (c.grid_filas_config as number[])
+            : null,
         });
       }
 
@@ -375,6 +393,43 @@ export function entidadUbicableDeContenedor(
   return { ubicacion, contenedor: hoja.id };
 }
 
+/**
+ * GRILLA INTERNA REAL de un contenedor del contexto ya cargado.
+ *
+ * Insumo del MINIMAPA 2D DE UBICACIÓN: con las filas/columnas reales (incluida
+ * la configuración asimétrica por fila) y el casillero del objeto, la pantalla
+ * resalta la subdivisión/estante exacto donde está guardado el elemento.
+ *
+ * Devuelve `null` cuando el contenedor no declaró ninguna grilla (o el contexto
+ * geográfico todavía no se cargó): NUNCA se inventa un plano de relleno.
+ */
+export interface GrillaContenedor {
+  /** Nombre legible del contenedor dueño de la grilla. */
+  nombre: string;
+  /** Filas totales de la grilla interna (1..12). */
+  filas: number;
+  /** Columnas por fila (asimetría real; simétrica = todas iguales). */
+  columnasPorFila: number[];
+}
+
+/** Grilla interna de un contenedor del contexto, o null si no la declara. */
+export function grillaDeContenedor(
+  contenedorId: string | null | undefined,
+): GrillaContenedor | null {
+  const contenedor = contenedorId ? contenedoresPorId.get(String(contenedorId)) : undefined;
+  if (!contenedor) return null;
+  const filas = Math.round(Number(contenedor.grid_filas) || 0);
+  const base = Math.round(Number(contenedor.grid_columnas) || 0);
+  if (filas < 1 || base < 1) return null;
+  const config = contenedor.grid_filas_config ?? null;
+  const columnasPorFila = Array.from({ length: Math.min(12, filas) }, (_, indice) => {
+    const deConfig = config ? Math.floor(Number(config[indice])) : 0;
+    const columnas = deConfig > 0 ? deConfig : base;
+    return Math.max(1, Math.min(12, columnas));
+  });
+  return { nombre: contenedor.nombre, filas: columnasPorFila.length, columnasPorFila };
+}
+
 /** Entidad ubicable del inventario: su ambiente y el contenedor más profundo. */
 export interface EntidadUbicable {
   /** ID de la Ubicación (habitación/ambiente) donde reside. */
@@ -406,6 +461,18 @@ export interface RutaGeografica {
   hayRuta: boolean;
 }
 
+/** Opciones del resolutor de ruta (retrocompatibles: objeto opcional). */
+export interface OpcionesRutaGeografica {
+  /**
+   * `true` (default) → TODOS los mapas de la cadena conservan su resalte naranja
+   * (tarjetas del listado: la ruta se lee de un vistazo).
+   * `false` → sólo el ÚLTIMO nodo (la ubicación EXACTA del elemento) va en
+   * naranja y los de procedencia quedan atenuados: lo usa el minimapa 2D de
+   * ubicación para destacar la subdivisión/estante/caja puntual.
+   */
+  todosActivos?: boolean;
+}
+
 /**
  * RUTA GEOGRÁFICA de una entidad: resuelve el ambiente real (por el propio
  * contenedor cuando el payload no lo trae) y la cadena completa de contenedores
@@ -414,7 +481,10 @@ export interface RutaGeografica {
  * en NARANJA #f97316). Sin ambiente ni contenedores devuelve `hayRuta: false`:
  * la tarjeta muestra entonces su estado «sin ubicación», nunca un plano falso.
  */
-export function resolverRutaGeografica(entidad: EntidadUbicable): RutaGeografica {
+export function resolverRutaGeografica(
+  entidad: EntidadUbicable,
+  opciones: OpcionesRutaGeografica = {},
+): RutaGeografica {
   const cadena = cadenaContenedores(entidad.contenedor);
   const ubicacionId = entidad.ubicacion || cadena.map((c) => c.ubicacion).find(Boolean) || null;
   const habitacion = ubicacionId ? ubicacionesPorId.get(ubicacionId) : undefined;
@@ -439,7 +509,9 @@ export function resolverRutaGeografica(entidad: EntidadUbicable): RutaGeografica
     texto,
     // Con un solo nodo (la casita) no hay fila que desplegar: el widget degrada
     // a una etiqueta de texto simple.
-    minimapas: nodos.length > 1 ? renderMinimapasAnidados(nodos, { todosActivos: true }) : '',
+    minimapas: nodos.length > 1
+      ? renderMinimapasAnidados(nodos, { todosActivos: opciones.todosActivos !== false })
+      : '',
     hayRuta: Boolean(habitacion) || cadena.length > 0,
   };
 }

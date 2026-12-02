@@ -94,18 +94,46 @@ function envolverMenu(contenido: string, nombre: string): string {
 }
 
 /**
+ * LÍNEA DE UBICACIÓN del renglón móvil.
+ *
+ * Con ambiente conocido es un BOTÓN (🗺️) que abre el modal «Minimapa 2D de
+ * ubicación» (lib/objetos/minimapaUbicacionModal.ts): el plano de la
+ * habitación/mueble con la subdivisión o el casillero exacto resaltado. Sin
+ * ambiente queda como texto plano —nunca un disparador que no lleva a nada—.
+ */
+function ubicacionFilaHtml(item: ItemListaMovil): string {
+  const textoUbicacion = item.ubicacion ? '📍 ' + item.ubicacion : '📍 Sin ubicación';
+  if (!item.ubicacion || !item.ubicacionId) {
+    return '<p class="mt-0.5 truncate text-[11px] leading-tight text-gray-500" title="'
+      + esc(textoUbicacion) + '">' + esc(textoUbicacion) + '</p>';
+  }
+  return '<button type="button" data-minimapa-ubicacion'
+    + ' data-objeto-id="' + esc(item.id) + '"'
+    + ' data-objeto-nombre="' + esc(item.nombre) + '"'
+    + ' data-ubicacion-id="' + esc(item.ubicacionId) + '"'
+    + ' data-contenedor-id="' + esc(item.contenedorMapa) + '"'
+    + ' data-grid-fila="' + (item.gridFila ?? '') + '"'
+    + ' data-grid-columna="' + (item.gridColumna ?? '') + '"'
+    + ' data-ubicacion-texto="' + esc(item.ubicacion) + '"'
+    + ' title="Ver el minimapa 2D de «' + esc(item.ubicacion) + '»"'
+    + ' class="lista-movil-ubicacion -ml-1 mt-0.5 inline-flex min-h-8 max-w-full min-w-0 cursor-pointer items-center gap-1 rounded-lg px-1.5 py-1 text-left text-[11px] font-medium leading-tight text-gray-500 transition-colors hover:bg-amber-100 hover:text-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 active:scale-[0.99]">'
+    + '<span class="shrink-0" aria-hidden="true">🗺️</span>'
+    + '<span class="truncate">' + esc(item.ubicacion) + '</span>'
+    + '</button>';
+}
+
+/**
  * Renglón compacto de la lista: [minifoto] [nombre + ubicación/categoría]
  * [badge de estado/decisión + menú de acciones].
  */
 export function filaItemMovilHtml(item: ItemListaMovil): string {
   const nombre = esc(item.nombre);
-  const ubicacion = item.ubicacion ? '📍 ' + esc(item.ubicacion) : '📍 Sin ubicación';
   return '<article class="flex items-center gap-2.5 px-3 py-2.5 transition-colors hover:bg-amber-50/60">'
     + '<img src="' + esc(item.foto) + '" alt="" class="h-12 w-12 shrink-0 rounded-lg bg-slate-100 object-cover" loading="lazy" />'
     + '<div class="min-w-0 flex-1">'
     + '<a href="' + esc(item.href) + '" class="block truncate text-sm font-semibold leading-tight text-gray-900 hover:text-blue-700 hover:underline" '
     + 'title="' + nombre + '">' + nombre + '</a>'
-    + '<p class="mt-0.5 truncate text-[11px] leading-tight text-gray-500" title="' + ubicacion + '">' + ubicacion + '</p>'
+    + ubicacionFilaHtml(item)
     + '<div class="mt-1 flex flex-wrap items-center gap-1">' + chipsCentroHtml(item) + '</div>'
     + '</div>'
     + '<div class="flex shrink-0 flex-col items-end gap-1">'

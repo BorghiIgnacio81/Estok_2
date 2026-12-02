@@ -37,6 +37,10 @@ import { seccionObjetosEnContenedorHtml } from './listadoObjetosEnContenedor';
 // clase CSS del modo activo. La preferencia vive en lib/objetos/vistaObjetosModo.
 import { tablaObjetosHtml } from './objetos/tablaObjetosRender';
 import { initTablaObjetosOrden, reaplicarOrdenTablasObjetos } from './objetos/tablaObjetosOrden';
+// MODAL «MINIMAPA 2D DE UBICACIÓN»: la celda 🗺️ de la columna Ubicación abre el
+// plano de la habitación/mueble con la subdivisión/casillero exacto resaltado.
+// Delegación global (idempotente): sobrevive a cada re-render de la tabla.
+import { initMinimapaUbicacion } from './objetos/minimapaUbicacionModal';
 import {
   aplicarClaseModoVista,
   initSelectorModoVistaObjetos,
@@ -287,12 +291,15 @@ export function ocultarSecciones(refs: RefsInventario): void {
 }
 
 /**
- * Conecta el SELECTOR DE 3 MODOS DE VISTA y el ordenamiento por columna de la
- * tabla compacta. Se llama UNA vez al inicializar la pantalla de objetos
- * (idempotente): al elegir otro modo, `alCambiarModo` re-pinta el inventario con
- * el último payload (sin refetch) desde el controlador.
+ * Conecta el SELECTOR DE 3 MODOS DE VISTA, el ordenamiento por columna y el
+ * MODAL «MINIMAPA 2D DE UBICACIÓN» de la tabla compacta. Se llama UNA vez al
+ * inicializar la pantalla de objetos (idempotente): al elegir otro modo,
+ * `alCambiarModo` re-pinta el inventario con el último payload (sin refetch)
+ * desde el controlador.
  */
 export function initModosVistaObjetos(alCambiarModo: () => void): void {
   initTablaObjetosOrden();
+  // Celda 🗺️ de la columna Ubicación → minimapa 2D de la habitación/mueble.
+  initMinimapaUbicacion();
   initSelectorModoVistaObjetos(alCambiarModo);
 }

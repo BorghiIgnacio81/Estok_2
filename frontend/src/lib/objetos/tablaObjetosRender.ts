@@ -10,6 +10,10 @@
 // columna activa):
 //   Nombre · Ubicación / Caja · Categoría · Estado · Fecha
 //
+// La celda «Ubicación / Caja» es INTERACTIVA (🗺️): emite un <button> con los IDs
+// reales y el casillero F·C del objeto que abre el modal con el minimapa 2D de
+// la habitación/mueble (lib/objetos/minimapaUbicacionModal.ts).
+//
 // El ordenamiento real lo aplica lib/objetos/tablaObjetosOrden.ts sobre los
 // `data-orden-*` de cada <tr>: acá sólo se normalizan los valores para que
 // comparar sea trivial (minúsculas, sin tildes e ISO para las fechas).
@@ -76,6 +80,32 @@ function estadoTexto(obj: ObjetoArbol): string {
   return ETIQUETA_ESTADO[clave]?.texto || clave;
 }
 
+/**
+ * CELDA «UBICACIÓN» INTERACTIVA (🗺️): botón que abre el modal con el minimapa
+ * 2D de la habitación/mueble donde vive el objeto y resalta la subdivisión,
+ * estante o casillero exacto (lib/objetos/minimapaUbicacionModal.ts).
+ *
+ * El payload viaja en `data-*` (IDs reales + casillero F·C + texto de respaldo):
+ * la delegación global lee de ahí, así el re-render de la tabla (filtros, orden,
+ * cambio de modo) no necesita re-enlazar nada.
+ */
+function ubicacionCeldaHtml(obj: ObjetoArbol, ubicacion: string): string {
+  const fila = Math.floor(Number(obj.parent_grid_row) || 0);
+  const columna = Math.floor(Number(obj.parent_grid_col) || 0);
+  return '<button type="button" class="tabla-objetos-ubicacion" data-minimapa-ubicacion'
+    + ' data-objeto-id="' + esc(obj.id) + '"'
+    + ' data-objeto-nombre="' + esc(obj.nombre || '') + '"'
+    + ' data-ubicacion-id="' + esc(obj.ubicacion ?? '') + '"'
+    + ' data-contenedor-id="' + esc(obj.contenedor ?? '') + '"'
+    + ' data-grid-fila="' + (fila > 0 ? fila : '') + '"'
+    + ' data-grid-columna="' + (columna > 0 ? columna : '') + '"'
+    + ' data-ubicacion-texto="' + esc(ubicacion) + '"'
+    + ' title="Ver el minimapa 2D de «' + esc(ubicacion) + '»">'
+    + '<span class="tabla-objetos-ubicacion__icono" aria-hidden="true">🗺️</span>'
+    + '<span class="tabla-objetos-ubicacion__texto">' + esc(ubicacion) + '</span>'
+    + '</button>';
+}
+
 /** Valor «sin dato» de una celda: guion tenue, nunca una celda muda. */
 function vacioHtml(texto = '—'): string {
   return '<span class="tabla-objetos-vacio">' + esc(texto) + '</span>';
@@ -126,7 +156,7 @@ function filaHtml(obj: ObjetoArbol): string {
     + '<td>'
     + '<div class="tabla-objetos-celda">'
     + (ubicacion
-      ? '<span class="tabla-objetos-ubicacion" title="' + esc(ubicacion) + '">📍 ' + esc(ubicacion) + '</span>'
+      ? ubicacionCeldaHtml(obj, ubicacion)
       : vacioHtml('Sin ubicación'))
     + insignia
     + '</div>'

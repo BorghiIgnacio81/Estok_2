@@ -68,6 +68,21 @@ export interface ItemListaMovil {
   ubicacion: string;
   /** Clave del filtro «Ubicación» ('' = sin ubicación registrada). */
   ubicacionClave: string;
+  /**
+   * ID real de la Ubicación (habitación/ambiente). Alimenta el MODAL «Minimapa
+   * 2D de ubicación» que abre el renglón al tocar la ubicación ('' = sin
+   * ambiente: el modal muestra su aviso, nunca un plano inventado).
+   */
+  ubicacionId: string;
+  /**
+   * ID del contenedor que se RESALTA en el minimapa: para un Objeto es el que
+   * lo aloja (`contenedor`); para una caja/mueble es la pieza misma (se
+   * ilumina como sector del ambiente). '' = sin contenedor.
+   */
+  contenedorMapa: string;
+  /** Casillero F·C del Objeto dentro de su contenedor (null si no tiene). */
+  gridFila: number | null;
+  gridColumna: number | null;
   /** Insignia del contenedor que lo aloja («📦 En Caja 02»), si aplica. */
   contenedor: string;
   categoria: string;
@@ -153,6 +168,12 @@ function itemObjeto(obj: ObjetoArbol, origen: OrigenItemMovil): ItemListaMovil {
     foto: fotoObjeto(obj),
     ubicacion: texto(obj.ubicacion_display) || ubicacionClave || contenedor,
     ubicacionClave,
+    // Payload del modal «Minimapa 2D de ubicación»: ambiente + contenedor que
+    // aloja al objeto + su casillero F·C dentro de ese contenedor.
+    ubicacionId: texto(obj.ubicacion),
+    contenedorMapa: texto(obj.contenedor),
+    gridFila: Number(obj.parent_grid_row) || null,
+    gridColumna: Number(obj.parent_grid_col) || null,
     contenedor,
     categoria,
     categoriaClave: categoriaId || (categoria ? 'n:' + normalizarTexto(categoria) : ''),
@@ -187,6 +208,13 @@ function itemContenedor(nodo: Record<string, any>, origen: 'caja' | 'mueble'): I
       || (origen === 'mueble' ? ASSET_MUEBLE : ASSET_CAJA),
     ubicacion: ubicacionClave,
     ubicacionClave,
+    // La PIEZA se resalta a sí misma como sector del ambiente (su casillero
+    // `parent_grid_*` es relativo a la grilla del PADRE, no a la propia: el
+    // modal no dibuja un casillero que no le corresponde).
+    ubicacionId: texto(nodo.ubicacion),
+    contenedorMapa: id,
+    gridFila: null,
+    gridColumna: null,
     contenedor: '',
     categoria: '',
     categoriaClave: '',
