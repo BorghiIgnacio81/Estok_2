@@ -19,6 +19,7 @@ from ....models import Objeto, Ubicacion, Contenedor, FotoObjeto, BOTON_COMPARAR
 from ...serializers import FotoObjetoUploadSerializer
 from ....services.mercadolibre_oauth import get_valid_access_token
 from ....services.precio_referencia_service import obtener_precio_referencia_ml
+from ....services import donacion_service
 from ...plan_acceso import exigir_boton
 from .decisiones_actions import respuesta_decision_denegada
 
@@ -69,8 +70,14 @@ class UtilsActionsMixin(UtilsEstadisticasMixin):
         if denegada is not None:
             return denegada
 
+        # Se limpia la decisión Y el destino de la donación (si la tenía): al
+        # volver a «pendiente» no deben quedar destinatario/modo de envío
+        # huérfanos (services/donacion_service.py es la fuente única).
+        campos = ['owner_action', 'updated_at']
+        if objeto.owner_action == donacion_service.DECISION_DONAR:
+            campos += donacion_service.limpiar_donacion(objeto, guardar=False)
         objeto.owner_action = None
-        objeto.save(update_fields=['owner_action'])
+        objeto.save(update_fields=campos)
 
         return Response({
             "mensaje": "Decisión eliminada. El objeto vuelve a estado pendiente.",

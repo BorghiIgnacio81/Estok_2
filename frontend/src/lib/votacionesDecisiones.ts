@@ -71,6 +71,7 @@ const OPCIONES: Array<{ valor: string; etiqueta: string; icono: string }> = [
   { valor: 'vender', etiqueta: 'Vender', icono: '💰' },
   { valor: 'conservar', etiqueta: 'Conservar', icono: '📦' },
   { valor: 'tirar', etiqueta: 'Tirar', icono: '🗑️' },
+  { valor: 'donar', etiqueta: 'Donar', icono: '🎁' },
 ];
 
 /** Estado en memoria de la pestaña (una votación abierta por vez por tarjeta). */

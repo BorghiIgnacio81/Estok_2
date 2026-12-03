@@ -30,7 +30,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from ....api.tenant_activo import estok_id_de_request
-from ....services import cierre_service, descarte_service
+from ....services import cierre_service, descarte_service, donacion_service
 
 
 def _nombre_usuario(usuario):
@@ -285,6 +285,9 @@ class CierreActionsMixin:
             venta (`usuario_vendedor`).
           · TIRADOS / DONADOS → objeto con baja lógica y decisión `tirar`
             conservada: fecha del descarte definitivo.
+          · DONACIONES → objetos con decisión `donar` y su DESTINO
+            (usuario registrado o tercero/externe), modo de envío y estado de
+            despacho (pestaña «🎁 Donaciones» del historial).
 
         Cada fila incluye el HAYSTACK de la barra de filtros de la página
         (nombre, marca, categoría y propietario) para que el buscador funcione
@@ -311,14 +314,33 @@ class CierreActionsMixin:
                 **_datos_filtro_objeto(objeto),
             })
 
-        total = len(vendidos) + len(tirados)
+        # 🎁 DONACIONES · historial/despacho: destino, envío y estado. El
+        # payload del destino es el MISMO del tablero (fuente única:
+        # services/donacion_service.payload_donacion).
+        donaciones = []
+        for objeto in donacion_service.donaciones_del_estok(estok_id):
+            donaciones.append({
+                'id': str(objeto.id),
+                'nombre': objeto.nombre,
+                'foto_principal': _foto_principal(objeto),
+                **donacion_service.payload_donacion(objeto),
+                'despachado_en': (
+                    objeto.despachado_en.isoformat() if objeto.despachado_en else None
+                ),
+                'despachado_por_nombre': _nombre_usuario(objeto.despachado_por),
+                **_datos_filtro_objeto(objeto),
+            })
+
+        total = len(vendidos) + len(tirados) + len(donaciones)
         return Response({
             'count': total,
             'vendidos': vendidos,
             'tirados': tirados,
+            'donaciones': donaciones,
             'resumen': {
                 'vendidos': len(vendidos),
                 'tirados': len(tirados),
+                'donaciones': len(donaciones),
                 'total': total,
                 'recaudado': str(recaudado),
             },

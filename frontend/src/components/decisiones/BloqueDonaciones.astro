@@ -1,0 +1,30 @@
+---
+// =============================================================================
+// BLOQUE «🎁 Con decisión de Donar» (Sección 1 · Decisiones tomadas)
+// -----------------------------------------------------------------------------
+// Cada donación muestra su DESTINO (usuario registrado o tercero/externe), el
+// modo de envío y el estado del despacho de la entrega.
+//
+// Este componente aporta SÓLO el markup: las tarjetas y el botón de despacho
+// los pinta src/lib/decisionesDonaciones.ts (fuente única compartida con el
+// histórico de donaciones). El bloque se extrajo de la página para mantener
+// /alertas-stock por debajo del límite de modularidad del proyecto.
+// =============================================================================
+---
+
+<div class="mt-10">
+  <div class="flex flex-wrap items-center gap-2 mb-1">
+    <h2 class="text-base font-semibold text-gray-900">🎁 Con decisión de Donar</h2>
+    <span id="donarCount"
+      class="hidden px-2 py-0.5 rounded-full bg-pink-100 text-pink-800 text-xs font-bold">0</span>
+  </div>
+  <p class="text-xs text-gray-500 mb-2">
+    Destino de cada donación (usuario registrado o tercero/externe), modo de envío y
+    estado de la entrega. El <strong>despacho</strong> lo registra el Administrador Físico.
+  </p>
+  <div id="donarGrid"
+    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+  <p id="donarVacio" class="hidden text-sm text-gray-400">
+    No hay objetos marcados para donar.
+  </p>
+</div>

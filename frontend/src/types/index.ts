@@ -13,7 +13,7 @@ export type EstadoConservacion = 'excelente' | 'bueno' | 'regular' | 'malo' | 'm
 
 export type EstadoCarga = 'completo' | 'incompleto' | 'pendiente_ia';
 
-export type OwnerAction = 'vender' | 'conservar' | 'tirar' | 'mudar' | 'recuperar' | null;
+export type OwnerAction = 'vender' | 'conservar' | 'tirar' | 'donar' | 'mudar' | 'recuperar' | null;
 
 export type PlataformaPublicacion = 'facebook' | 'instagram' | 'mercadolibre';
 

@@ -10,6 +10,7 @@ from .base import ObjetoViewSetBase
 from .cierre_actions import CierreActionsMixin
 from .decisiones_actions import DecisionesActionsMixin
 from .descarte_actions import DescarteActionsMixin
+from .donacion_actions import DonacionActionsMixin
 from .export_actions import ExportActionsMixin
 from .ia_actions import IAActionsMixin
 from .stock_actions import StockActionsMixin
@@ -21,6 +22,7 @@ class ObjetoViewSet(
     DecisionesActionsMixin,
     CierreActionsMixin,
     DescarteActionsMixin,
+    DonacionActionsMixin,
     ExportActionsMixin,
     IAActionsMixin,
     StockActionsMixin,

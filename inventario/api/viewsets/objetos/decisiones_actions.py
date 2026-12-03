@@ -41,6 +41,7 @@ from rest_framework.response import Response
 from ....models import DecisionVotacion, Mensaje, Objeto
 from ....api.tenant_activo import estok_id_de_request
 from ....services import descarte_service, decisiones_service
+from ....services import donacion_service
 from ....services import mercadolibre_estado
 from ....services.espejo_contenedor import (
     q_objeto_es_espejo,
@@ -215,6 +216,11 @@ def payload_objeto_decision(obj, request):
         "owner_action_label": (
             obj.get_owner_action_display() if obj.owner_action else None
         ),
+        # --- DONACIÓN (decisión 'donar'): destino + estado de despacho ---
+        # Fuente única del payload: services/donacion_service.payload_donacion,
+        # compartida con el histórico (la tarjeta y el historial muestran los
+        # mismos datos del destinatario y del modo de envío).
+        **donacion_service.payload_donacion(obj),
         # --- Período de gracia del descarte (Alerta Rojo + Bloque 4) ---
         "descartado_en": obj.descartado_en.isoformat() if obj.descartado_en else None,
         "fecha_limite_descarte": (
@@ -334,6 +340,8 @@ class DecisionesActionsMixin:
             Objeto.objects.select_related(
                 'ubicacion', 'contenedor', 'dueno_original', 'beneficiario',
                 'categoria', 'despachado_por',
+                # Destino de la donación (decisión 'donar') sin N+1.
+                'usuario_donacion',
                 # Estado real de la publicación en Mercado Libre sin N+1.
                 'publicacion_ml',
             )
@@ -371,7 +379,14 @@ class DecisionesActionsMixin:
         """
         Decisión INDIVIDUAL del propietario sobre su propio objeto.
 
-        POST /api/objetos/{id}/tomar_decision/   { "action": "vender" | "conservar" | "tirar" }
+        POST /api/objetos/{id}/tomar_decision/   { "action": "vender" | "conservar" | "tirar" | "donar" }
+
+        DONAR viaja con su DESTINO en el mismo POST (modal de donación):
+          · usuario_donacion_id       → miembro del Estok que recibe el objeto
+            (se transfiere la propiedad: pasa a ser su beneficiario).
+          · destinatario_donacion / direccion_donacion / email_donacion /
+            modo_envio ('en_mano' | 'paqueteria') → tercero/externe.
+        La validación y la persistencia viven en services/donacion_service.py.
 
         Blindaje (endpoint ÚNICO de la decisión patrimonial):
           · objeto con dueño USUARIO ≠ usuario autenticado → HTTP 403
@@ -403,8 +418,32 @@ class DecisionesActionsMixin:
         if denegada is not None:
             return denegada
 
-        objeto.owner_action = action_val
-        objeto.save(update_fields=['owner_action'])
+        # ------------------------------------------------------------------
+        # PERSISTENCIA DE LA DECISIÓN
+        # ------------------------------------------------------------------
+        if action_val == donacion_service.DECISION_DONAR:
+            # DONAR: el destino viaja en el mismo POST. El servicio valida que
+            # el receptor sea miembro del Estok, transfiere la propiedad y
+            # persiste los campos de envío en una sola operación.
+            try:
+                donacion_service.aplicar_donacion(
+                    objeto,
+                    request.data,
+                    estok_id=self._estok_id(request),
+                    usuario_actual=request.user,
+                )
+            except ValueError as error:
+                return Response(
+                    {"error": str(error)}, status=status.HTTP_400_BAD_REQUEST,
+                )
+        else:
+            # Cambiar desde Donar a otra decisión LIMPIA el destino anterior
+            # (no quedan destinatario/modo de envío huérfanos en la ficha).
+            campos = ['owner_action', 'updated_at']
+            if objeto.owner_action == donacion_service.DECISION_DONAR:
+                campos += donacion_service.limpiar_donacion(objeto, guardar=False)
+            objeto.owner_action = action_val
+            objeto.save(update_fields=campos)
 
         action_labels = dict(Objeto.OWNER_ACTION_CHOICES)
         return Response({
@@ -603,6 +642,8 @@ class DecisionesActionsMixin:
           - vender_publicados   → decisión Vender y ya publicados (link 🔗).
           - tirar               → decisión Tirar (en espera de la ejecución
             física o del fin del tiempo de reclamo).
+          - donar               → decisión Donar: destino (usuario registrado o
+            tercero/externe), modo de envío y estado de despacho.
           - conservar           → lista de protección (Bloque 5).
           - en_mudanza          → reclamados antes del descarte para mudarse.
           - descartes_en_gracia → subconjunto de `tirar` con plazo de reclamo
@@ -620,6 +661,7 @@ class DecisionesActionsMixin:
             'vender_sin_publicar': [],
             'vender_publicados': [],
             'tirar': [],
+            'donar': [],
             'conservar': [],
             'en_mudanza': [],
         }
@@ -640,6 +682,10 @@ class DecisionesActionsMixin:
                 grupos['tirar'].append(payload)
                 if payload['en_periodo_gracia']:
                     descartes.append(payload)
+            elif accion == donacion_service.DECISION_DONAR:
+                # DONAR tiene su propio bloque (destino + despacho): sin esta
+                # rama la decisión caía por defecto en «Conservar».
+                grupos['donar'].append(payload)
             elif accion == 'mudar':
                 grupos['en_mudanza'].append(payload)
             else:

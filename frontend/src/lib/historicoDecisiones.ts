@@ -1,5 +1,5 @@
 // =============================================================================
-// SECCIÓN 5 · 📜 HISTÓRICO: OBJETOS VENDIDOS Y TIRADOS (/alertas-stock)
+// SECCIÓN 5 · 📜 HISTÓRICO: OBJETOS VENDIDOS, TIRADOS Y DONADOS (/alertas-stock)
 // -----------------------------------------------------------------------------
 // Objetos que COMPLETARON su ciclo patrimonial:
 //
@@ -8,6 +8,8 @@
 //                 asiento `VentaObjeto` creado por «✅ Marcar como Vendido».
 //   🗑️ TIRADOS / DONADOS → fecha del descarte/donación definitivos (baja lógica
 //                 del objeto con la decisión `tirar` conservada).
+//   🎁 DONACIONES → destino de la decisión `donar` (usuario registrado o
+//                 tercero/externe), modo de envío y estado del despacho.
 //
 // Datos: GET /api/objetos/historico/ (inventario/api/viewsets/objetos/
 // cierre_actions.py → services/cierre_service.py).
@@ -31,6 +33,9 @@ import { formatearMoneda } from './formatoMoneda';
 import { EVENTO_DECISION_CAMBIADA } from './eventosDecisiones';
 import { EVENTO_CAMBIO_DESCARTE } from './descarteGracia';
 import { atributosFiltroObjeto } from './filtrosDecisiones';
+// DESTINO de la donación: helper ÚNICO compartido con el tablero de Decisiones
+// (misma regla de «usuario registrado» vs «tercero/externe»).
+import { destinatarioDonacion } from './decisionesDonaciones';
 
 /** Asiento de venta que ya cerró el ciclo del objeto. */
 interface VentaHistorico {
@@ -63,14 +68,42 @@ interface TiradoHistorico {
   dueno_nombre: string | null;
 }
 
+/**
+ * Donación con su DESTINO y estado de despacho (pestaña «🎁 Donaciones»).
+ * Los campos del destino son los MISMOS que expone el tablero (fuente única:
+ * services/donacion_service.payload_donacion en el backend).
+ */
+interface DonacionHistorico {
+  id: string;
+  nombre: string;
+  foto_principal: string | null;
+  donado_en: string | null;
+  usuario_donacion: string | null;
+  usuario_donacion_nombre: string | null;
+  destinatario_donacion: string;
+  direccion_donacion: string;
+  email_donacion: string;
+  modo_envio: string;
+  modo_envio_label: string | null;
+  donacion_despachada: boolean;
+  despachado_en: string | null;
+  despachado_por_nombre: string | null;
+  marca: string | null;
+  categoria_nombre: string | null;
+  dueno_id: string | null;
+  dueno_nombre: string | null;
+}
+
 /** Respuesta de GET /api/objetos/historico/. */
 interface RespuestaHistorico {
   count: number;
   vendidos: VentaHistorico[];
   tirados: TiradoHistorico[];
+  donaciones: DonacionHistorico[];
   resumen?: {
     vendidos?: number;
     tirados?: number;
+    donaciones?: number;
     total?: number;
     recaudado?: string;
   };
@@ -170,6 +203,50 @@ function filaTiradoHtml(objeto: TiradoHistorico): string {
     </article>`;
 }
 
+/** Fila de una DONACIÓN: destino, modo de envío y estado del despacho. */
+function filaDonacionHtml(donacion: DonacionHistorico): string {
+  const filtro = atributosFiltroObjeto({
+    nombre: donacion.nombre,
+    marca: donacion.marca,
+    categoria: donacion.categoria_nombre,
+    duenoId: donacion.dueno_id,
+  });
+
+  const destinatario = destinatarioDonacion(donacion);
+  const registrado = Boolean(donacion.usuario_donacion || donacion.usuario_donacion_nombre);
+  const modo = (donacion.modo_envio_label || '').trim();
+  const direccion = (donacion.direccion_donacion || '').trim();
+  const email = (donacion.email_donacion || '').trim();
+
+  const destino = destinatario
+    ? `${registrado ? '👤' : '📦'} ${escapar(destinatario)}`
+    : '📦 Destinatario sin especificar';
+  const detalle = [
+    destino,
+    modo ? `🚚 ${escapar(modo)}` : '',
+    direccion ? `📍 ${escapar(direccion)}` : '',
+    email ? `✉️ ${escapar(email)}` : '',
+  ].filter(Boolean).join(' · ');
+
+  const estado = donacion.donacion_despachada
+    ? `✅ Despachada${donacion.despachado_por_nombre ? ` por ${escapar(donacion.despachado_por_nombre)}` : ''}`
+      + `${donacion.despachado_en ? ` · ${formatearFecha(donacion.despachado_en)}` : ''}`
+    : '🎁 Pendiente de despacho';
+
+  return `
+    <article class="flex items-start gap-3 bg-white rounded-xl border border-pink-200 shadow-sm p-2.5" ${filtro}>
+      ${fotoHtml(donacion.foto_principal)}
+      <div class="min-w-0 flex-1 flex flex-col gap-0.5">
+        <p class="text-sm font-semibold text-gray-900 truncate" title="${escapar(donacion.nombre)}">${escapar(donacion.nombre)}</p>
+        ${contextoHtml(donacion.categoria_nombre, donacion.dueno_nombre)}
+        <p class="text-[11px] text-gray-600 truncate" title="${detalle}">${detalle}</p>
+        <p class="text-[11px] text-gray-500 truncate">📅 Donado el ${formatearFecha(donacion.donado_en)}</p>
+        <p class="text-[11px] font-semibold ${donacion.donacion_despachada ? 'text-emerald-700' : 'text-pink-700'} truncate">${estado}</p>
+      </div>
+      <span class="shrink-0 rounded-full border border-pink-200 bg-pink-50 px-2 py-0.5 text-[10px] font-semibold text-pink-800">🎁 Donar</span>
+    </article>`;
+}
+
 // -----------------------------------------------------------------------------
 // Render
 // -----------------------------------------------------------------------------
@@ -177,7 +254,8 @@ function filaTiradoHtml(objeto: TiradoHistorico): string {
 function render(): void {
   const vendidos = datos?.vendidos ?? [];
   const tirados = datos?.tirados ?? [];
-  const total = vendidos.length + tirados.length;
+  const donaciones = datos?.donaciones ?? [];
+  const total = vendidos.length + tirados.length + donaciones.length;
   const recaudado = formatearMoneda(datos?.resumen?.recaudado ?? null);
 
   // Badge del acordeón + resumen del encabezado.
@@ -189,7 +267,8 @@ function render(): void {
   const detalle = el('historicoResumen');
   if (detalle) {
     detalle.textContent = total
-      ? `${vendidos.length} vendido(s) · ${tirados.length} tirado(s)/donado(s) · Recaudado ${recaudado}`
+      ? `${vendidos.length} vendido(s) · ${tirados.length} tirado(s)/donado(s) · `
+        + `${donaciones.length} donación(es) · Recaudado ${recaudado}`
       : '';
   }
 
@@ -215,6 +294,16 @@ function render(): void {
   const gridTirados = el('historicoTiradosGrid');
   if (gridTirados) gridTirados.innerHTML = tirados.map(filaTiradoHtml).join('');
   mostrar('historicoTiradosBloque', tirados.length > 0);
+
+  // 🎁 Donaciones (historial/despacho)
+  const badgeDonaciones = el('historicoDonacionesCount');
+  if (badgeDonaciones) {
+    badgeDonaciones.textContent = String(donaciones.length);
+    badgeDonaciones.classList.toggle('hidden', donaciones.length === 0);
+  }
+  const gridDonaciones = el('historicoDonacionesGrid');
+  if (gridDonaciones) gridDonaciones.innerHTML = donaciones.map(filaDonacionHtml).join('');
+  mostrar('historicoDonacionesBloque', donaciones.length > 0);
 }
 
 // -----------------------------------------------------------------------------

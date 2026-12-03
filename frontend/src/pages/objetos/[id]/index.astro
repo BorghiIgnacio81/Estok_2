@@ -247,7 +247,12 @@ export const prerender = false;
                 🔄 Conservar
               </button>
               <button class="owner-action-btn px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-base text-sm font-medium" data-action="tirar">
-                🗑️ Tirar / Donar
+                🗑️ Tirar
+              </button>
+              <!-- 🎁 Donar: abre el modal de destino (usuario registrado /
+                   tercero-externe) desde lib/objetos/objetoDetalleDecision.ts -->
+              <button class="owner-action-btn px-4 py-2 bg-pink-100 text-pink-800 rounded-lg hover:bg-pink-200 transition-base text-sm font-medium" data-action="donar">
+                🎁 Donar
               </button>
             </div>
           </div>
@@ -674,7 +679,7 @@ export const prerender = false;
   // EVENTOS: DECISIÓN PATRIMONIAL DEL OBJETO (los 3 casos de propiedad)
   // ===========================================================================
   // El cableado y las acciones viven en lib/objetos/objetoDetalleDecision.ts:
-  //   · propietario → tomar_decision (Vender / Conservar / Tirar y Donar)
+  //   · propietario → tomar_decision (Vender / Conservar / Tirar / Donar)
   //   · sin dueño   → iniciar_votacion (decisión compartida del grupo)
   //   · objeto ajeno → aviso interno al propietario (modal)
   // Cada acción recarga el detalle para refrescar la decisión persistida.

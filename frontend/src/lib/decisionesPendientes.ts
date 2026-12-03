@@ -5,24 +5,22 @@
 // decisión (`owner_action` nulo) y NO están en votación democrática: cada
 // tarjeta muestra foto, título, ubicación actual (mini-guía analítica del mismo
 // motor que alimenta el componente global components/MinimapaRuta.astro) y la
-// botonera in-place 💰 Vender / 📦 Conservar / 🗑️ Tirar.
+// botonera in-place 💰 Vender / 📦 Conservar / 🗑️ Tirar / 🎁 Donar.
 //
 // El markup de la tarjeta NO se define acá: vive en lib/decisionesTarjeta.ts y
 // lo comparten todos los bloques de la pestaña.
 //
 // Cómo se fija la decisión en el backend (regla de PROPIEDAD del objeto):
-//   - 💰 Vender / 📦 Conservar / 🗑️ Tirar / Donar (Caso A · el objeto es del
-//     usuario): los 3 botones individuales se persisten con
+//   - 💰 Vender / 📦 Conservar / 🗑️ Tirar (Caso A · el objeto es del usuario):
 //     POST /api/objetos/{id}/tomar_decision/ (blindado: 403 si el objeto es de
-//     otro usuario). Tirar sigue abriendo el período de gracia
-//     (lib/descarteModales.ts → POST /api/objetos/{id}/ordenar_descarte/).
-//   - 🗳️ Iniciar votación (Caso B · objeto SIN propietario): no hay a quién
-//     pertenecer la decisión, así que se PROPONE al grupo familiar con
-//     POST /api/objetos/{id}/iniciar_votacion/ y el objeto pasa a «Votaciones
-//     pendientes del Estok».
-//   - 📩 Avisar al propietario (Caso C · objeto de OTRO usuario): no se puede
-//     decidir por él; se envía el aviso interno (lib/notificacionDueno.ts).
-// Qué botón corresponde lo decide lib/decisionesPropiedad.ts (fuente ÚNICA).
+//     otro usuario). Tirar abre el período de gracia (lib/descarteModales.ts).
+//   - 🎁 Donar (Caso A): modal de donación (lib/decisionesDonaciones.ts) y el
+//     destino viaja en el mismo POST /tomar_decision/.
+//   - 🗳️ Iniciar votación (Caso B · SIN propietario): se PROPONE al grupo con
+//     POST /api/objetos/{id}/iniciar_votacion/ (pasa a «Votaciones pendientes»).
+//   - 📩 Avisar al propietario (Caso C · objeto de OTRO usuario): aviso interno
+//     (lib/notificacionDueno.ts). Qué botón corresponde lo decide
+//     lib/decisionesPropiedad.ts (fuente ÚNICA).
 //
 // Datos: GET /api/objetos/pendientes_decision/ (DecisionesActionsMixin), que ya
 // excluye los objetos en votación: esos se resuelven votando en "Votaciones
@@ -44,6 +42,10 @@ import {
 } from './decisionesBotonera';
 import { solicitarDescarte } from './descarteModales';
 import { esErrorPermisoAjeno, ofrecerNotificarDueno } from './notificacionDueno';
+// DECISIÓN 🎁 DONAR: abre el modal de destino (usuario registrado / tercero) y
+// deja el objeto con el destino elegido. La fuente única del flujo y del
+// markup vive en lib/decisionesDonaciones.ts.
+import { solicitarDonacion } from './decisionesDonaciones';
 // Aviso "en caliente" para que la sección destacada de venta y el tablero de
 // decisiones tomadas se recarguen sin esperar a un refresh manual.
 import { notificarDecisionCambiada } from './eventosDecisiones';
@@ -233,6 +235,23 @@ async function decidir(obj: ObjetoPendiente, accion: string): Promise<void> {
         },
       },
     );
+    return;
+  }
+
+  // 🎁 Donar: la decisión NO se fija sola, viaja con su DESTINO. Se abre el
+  // modal de dos pestañas (usuario registrado / tercero-externe) y la tarjeta
+  // recién cambia cuando el usuario confirma. Si cierra el modal, se rehabilita.
+  if (accion === 'donar') {
+    solicitarDonacion(obj, {
+      alConfirmar: (resultado) => {
+        marcarTarjetaDecidida(obj, 'donar');
+        // Refresca los bloques de decisiones tomadas (el objeto donado aparece
+        // en «🎁 Con decisión de Donar»).
+        notificarDecisionCambiada();
+        mostrarAviso(resultado.mensaje);
+      },
+      alAbortar: () => bloquearBotones(obj.id, false),
+    });
     return;
   }
 

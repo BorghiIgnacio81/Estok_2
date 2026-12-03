@@ -4,7 +4,8 @@
 // Markup y estado DOM de la botonera in-place de las tarjetas SIN decisión, con
 // la regla de PROPIEDAD como fuente única (lib/decisionesPropiedad.ts):
 //
-//   Caso A · el objeto es del usuario  → 💰 Vender / 📦 Conservar / 🗑️ Tirar y Donar
+//   Caso A · el objeto es del usuario  → 💰 Vender / 📦 Conservar / 🗑️ Tirar
+//                                        / 🎁 Donar
 //   Caso B · objeto SIN propietario    → 🗳️ Iniciar votación (decisión compartida)
 //   Caso C · objeto de OTRO usuario    → 📩 Avisar al propietario
 //
@@ -15,6 +16,7 @@
 
 import type { ObjetoDecision } from './decisionesTarjeta';
 import { modoDecisionObjeto } from './decisionesPropiedad';
+import { escapeHtml as escapar } from './escapeHtml';
 
 /** Botonera in-place de una tarjeta sin decidir según la PROPIEDAD del objeto. */
 export function botoneraHtml(obj: ObjetoDecision): string {
@@ -51,10 +53,11 @@ export function botoneraHtml(obj: ObjetoDecision): string {
 
   // Caso A · el objeto es del usuario autenticado: decisión individual.
   return `
-    <div class="mt-auto flex items-stretch gap-1.5" data-botones-decision>
+    <div class="mt-auto flex flex-wrap items-stretch gap-1.5" data-botones-decision>
       ${boton('vender', 'Vender', '💰', 'bg-green-600 hover:bg-green-700')}
       ${boton('conservar', 'Conservar', '📦', 'bg-blue-600 hover:bg-blue-700')}
-      ${boton('tirar', 'Tirar / Donar', '🗑️', 'bg-red-600 hover:bg-red-700')}
+      ${boton('tirar', 'Tirar', '🗑️', 'bg-red-600 hover:bg-red-700')}
+      ${boton('donar', 'Donar', '🎁', 'bg-pink-600 hover:bg-pink-700')}
     </div>`;
 }
 
@@ -71,6 +74,19 @@ export function decididoHtml(obj: ObjetoDecision, accion: string): string {
           class="inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-base">
           📢 ${publicadoML ? 'Ver / republicar anuncio' : 'Publicar en ML o Facebook'}
         </button>
+      </div>`;
+  }
+  // 🎁 Donar: badge distintivo (verde/rosa) + destino ya asignado.
+  if (accion === 'donar') {
+    const destinatario = (obj.usuario_donacion_nombre || obj.destinatario_donacion || '').trim();
+    return `
+      <div class="mt-auto flex flex-col gap-1.5" data-botones-decision>
+        <span class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg bg-pink-100 text-pink-800 text-xs font-bold">
+          🎁 Donar
+        </span>
+        <span class="text-[11px] text-gray-500 truncate">
+          ${destinatario ? `Para ${escapar(destinatario)}` : 'Destino sin especificar'}
+        </span>
       </div>`;
   }
   return `

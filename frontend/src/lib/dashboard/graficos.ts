@@ -169,6 +169,7 @@ import type { DecisionPorUsuario } from './tipos';
     { key: 'vender_no_publicado', label: 'Vender · No publicado', cssClass: 'bg-green-700' },
     { key: 'conservar',           label: 'Conservar',             cssClass: 'bg-blue-600' },
     { key: 'tirar',               label: 'Tirar',                 cssClass: 'bg-red-600' },
+    { key: 'donar',               label: 'Donar',                 cssClass: 'bg-pink-500' },
     { key: 'sin_decision',        label: 'Sin decisión',          cssClass: 'bg-orange-500' },
   ];
 
@@ -186,7 +187,7 @@ import type { DecisionPorUsuario } from './tipos';
 
   function totalDecisiones(u: DecisionPorUsuario): number {
     return (u.vender_publicado || 0) + (u.vender_no_publicado || 0)
-      + (u.conservar || 0) + (u.tirar || 0) + (u.sin_decision || 0);
+      + (u.conservar || 0) + (u.tirar || 0) + (u.donar || 0) + (u.sin_decision || 0);
   }
 
   // Barras horizontales apiladas: una fila por usuario (dueño original),

@@ -9,7 +9,8 @@
 //   BARRA DE FILTROS · 🔍 texto (nombre/marca/categoría) + 👤 propietario
 //     → components/decisiones/BarraFiltrosDecisiones.astro + lib/filtrosDecisiones.ts
 //   SECCIÓN 1 · ✅ Decisiones tomadas (En proceso): 💰 Vender (cierra con el
-//     ingreso registrado), 🗑️ Tirar/Donar (sale del Estok) y 📦 Conservar.
+//     ingreso registrado), 🗑️ Tirar (sale del Estok), 🎁 Donar (destino +
+//     despacho de la entrega) y 📦 Conservar.
 //     → lib/decisionesGrupos.ts + lib/decisionesCierre.ts
 //       (GET /api/objetos/panel_decisiones/)
 //   SECCIÓN 2 · 🏷️ Listos para publicar → lib/ventasDestacadas.ts
@@ -46,6 +47,8 @@ import SeccionAcordeon from '../../components/decisiones/SeccionAcordeon.astro';
 // markup propio para que esta página quede por debajo del límite de 400 líneas.
 import BarraFiltrosDecisiones from '../../components/decisiones/BarraFiltrosDecisiones.astro';
 import SeccionHistorico from '../../components/decisiones/SeccionHistorico.astro';
+// BLOQUE «🎁 Con decisión de Donar» (destino + despacho de la entrega).
+import BloqueDonaciones from '../../components/decisiones/BloqueDonaciones.astro';
 // Estilos de la MINI-GUÍA ANALÍTICA (.mini-anidado*) que dibujan las tarjetas:
 // único archivo compartido con Almacenamiento y Objetos, no se duplican reglas.
 import '../../styles/almacenamiento-portales.css';
@@ -178,6 +181,8 @@ export const prerender = false;
               Todavía no hay objetos protegidos.
             </p>
           </div>
+          <!-- 🎁 Con decisión de Donar (destino + despacho de la entrega) -->
+          <BloqueDonaciones />
         </section>
       </div>
     </SeccionAcordeon>

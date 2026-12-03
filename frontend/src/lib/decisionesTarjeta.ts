@@ -79,9 +79,27 @@ export interface ObjetoDecision {
   ubicacion_nombre: string | null;
   contenedor: string | null;
   contenedor_nombre: string | null;
-  /** Decisión ya tomada (vender / conservar / tirar / mudar). */
+  /** Decisión ya tomada (vender / conservar / tirar / donar / mudar). */
   owner_action: string | null;
   owner_action_label: string | null;
+  /**
+   * DONACIÓN (decisión `donar`): destino elegido en el modal de donación.
+   * El backend los devuelve con `donacion_service.payload_donacion`, la MISMA
+   * fuente que usa el histórico de donaciones.
+   */
+  destinatario_donacion?: string;
+  direccion_donacion?: string;
+  email_donacion?: string;
+  /** 'en_mano' | 'paqueteria' (vacío cuando el destino es un usuario). */
+  modo_envio?: string;
+  modo_envio_label?: string | null;
+  /** Usuario registrado que recibe el objeto (transferencia de propiedad). */
+  usuario_donacion?: string | null;
+  usuario_donacion_nombre?: string | null;
+  /** Fecha en que se registró la donación. */
+  donado_en?: string | null;
+  /** True cuando el Administrador Físico ya registró la entrega. */
+  donacion_despachada?: boolean;
   /** Inicio del período de gracia del descarte. */
   descartado_en: string | null;
   /** Fecha y hora EXACTA en que vence el período de gracia (ISO 8601). */

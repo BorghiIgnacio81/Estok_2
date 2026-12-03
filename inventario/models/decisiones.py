@@ -52,11 +52,13 @@ class DecisionVotacion(models.Model):
     OPCION_VENDER = 'vender'
     OPCION_CONSERVAR = 'conservar'
     OPCION_TIRAR = 'tirar'
+    OPCION_DONAR = 'donar'
     OPCION_CHOICES = [
         (OPCION_ASIGNAR_BENEFICIARIO, 'Asignar beneficiario'),
         (OPCION_VENDER, 'Vender'),
         (OPCION_CONSERVAR, 'Conservar'),
         (OPCION_TIRAR, 'Tirar / Desechar'),
+        (OPCION_DONAR, 'Donar'),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

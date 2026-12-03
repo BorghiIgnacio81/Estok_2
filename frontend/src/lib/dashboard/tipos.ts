@@ -13,6 +13,7 @@
     vender_no_publicado: number;
     conservar: number;
     tirar: number;
+    donar: number;
     sin_decision: number;
   }
 

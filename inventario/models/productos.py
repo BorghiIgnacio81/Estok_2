@@ -325,13 +325,14 @@ class Objeto(ObjetoMetodosMixin, models.Model):
         help_text="Lista de campos que la IA no pudo determinar y requiere input del usuario"
     )
 
-    # Acción del dueño original (Vender / Conservar / Tirar / Mudar)
+    # Acción del dueño original (Conservar / Vender / Tirar / Donar / Mudar)
     # 'mudar' = el dueño RECLAMA el objeto antes de que venza el período de
     # gracia del descarte para trasladarlo a otro Estok (Mudanza Inter-Estok).
     OWNER_ACTION_CHOICES = [
         ('vender', 'Vender'),
         ('conservar', 'Conservar'),
         ('tirar', 'Tirar / Desechar'),
+        ('donar', 'Donar'),
         ('mudar', 'Mudar / Reclamar para mudanza'),
     ]
     owner_action = models.CharField(
@@ -340,7 +341,60 @@ class Objeto(ObjetoMetodosMixin, models.Model):
         null=True,
         blank=True,
         verbose_name="Acción del dueño original",
-        help_text="Decisión del dueño original sobre qué hacer con el objeto: Vender, Conservar o Tirar"
+        help_text=(
+            "Decisión del dueño original sobre qué hacer con el objeto: "
+            "Conservar, Vender, Tirar o Donar"
+        )
+    )
+
+    # ------------------------------------------------------------------
+    # DONACIÓN (decisión 'donar'): destino y despacho
+    # ------------------------------------------------------------------
+    # El modal de donación (components/objetos/ModalDonacion.tsx) permite dos
+    # destinos: un USUARIO REGISTRADO del Estok (se transfiere la propiedad y
+    # el objeto pasa a ser su beneficiario) o un TERCERO/EXTERNE (texto plano).
+    # La lógica vive en services/donacion_service.py (fuente única).
+    MODO_ENVIO_DONACION_CHOICES = [
+        ('en_mano', 'En mano'),
+        ('paqueteria', 'Paquetería privada'),
+    ]
+    usuario_donacion = models.ForeignKey(
+        'inventario.CustomUser',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='objetos_donados_recibidos',
+        verbose_name="Usuario registrado que recibe la donación",
+        help_text="Destino de la donación cuando se elige «Usuario registrado»."
+    )
+    destinatario_donacion = models.CharField(
+        max_length=200,
+        blank=True,
+        verbose_name="Destinatario / entidad de la donación",
+        help_text="Nombre de la persona o entidad que recibe el objeto donado."
+    )
+    direccion_donacion = models.CharField(
+        max_length=300,
+        blank=True,
+        verbose_name="Dirección de entrega de la donación"
+    )
+    email_donacion = models.CharField(
+        max_length=200,
+        blank=True,
+        verbose_name="Email de contacto de la donación"
+    )
+    modo_envio = models.CharField(
+        max_length=20,
+        choices=MODO_ENVIO_DONACION_CHOICES,
+        blank=True,
+        verbose_name="Modo de envío de la donación",
+        help_text="En mano o paquetería privada (solo para destinatarios externos)."
+    )
+    donado_en = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Donación registrada",
+        help_text="Momento en que el dueño marcó la decisión de donar el objeto."
     )
 
     # ------------------------------------------------------------------

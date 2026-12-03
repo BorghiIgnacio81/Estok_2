@@ -4,7 +4,8 @@
 // Bloque «Decisión patrimonial» de la ficha, con la MISMA regla de propiedad que
 // las tarjetas de /alertas-stock (lib/decisionesPropiedad.ts, fuente ÚNICA):
 //
-//   Caso A · el objeto es del usuario  → 💰 Vender / 🔄 Conservar / 🗑️ Tirar y Donar
+//   Caso A · el objeto es del usuario  → 💰 Vender / 🔄 Conservar / 🗑️ Tirar /
+//                                       🎁 Donar
 //                                       (POST /api/objetos/{id}/tomar_decision/)
 //   Caso B · objeto SIN propietario    → 🗳️ Iniciar votación (decisión compartida
 //                                       del grupo familiar)
@@ -20,12 +21,16 @@ import { getAuthHeaders, API_BASE_URL } from '../../services/auth';
 import { modoDecisionObjeto } from '../decisionesPropiedad';
 import { ofrecerNotificarDueno } from '../notificacionDueno';
 import { showToast } from '../toast';
+// DECISIÓN 🎁 DONAR: flujo y modal de destino (fuente única compartida con las
+// tarjetas de /alertas-stock).
+import { solicitarDonacion } from '../decisionesDonaciones';
 
 /** Etiquetas legibles de la decisión persistida en `owner_action`. */
 const ETIQUETAS_DECISION: Record<string, string> = {
   vender: '💰 Vender',
   conservar: '🔄 Conservar',
-  tirar: '🗑️ Tirar / Donar',
+  tirar: '🗑️ Tirar',
+  donar: '🎁 Donar',
   mudar: '🚚 Mudar / Reclamar para mudanza',
 };
 
@@ -37,6 +42,10 @@ export interface ObjetoDecisionFicha {
   dueno_original?: string | null;
   dueno_externo_nombre?: string | null;
   owner_action?: string | null;
+  /** Destino de la donación (nombre del receptor, registrado o externo). */
+  destinatario_donacion?: string | null;
+  /** 'en_mano' | 'paqueteria' cuando el destino es un tercero/externe. */
+  modo_envio?: string | null;
 }
 
 interface OpcionesBloqueDecision {
@@ -81,7 +90,13 @@ export function renderDecisionDetalleObjeto(objeto: ObjetoDecisionFicha): void {
 
   const etiqueta = el('ownerActionLabel');
   if (etiqueta) {
-    const texto = ETIQUETAS_DECISION[accion] || accion;
+    let texto = ETIQUETAS_DECISION[accion] || accion;
+    // 🎁 Donar: se muestra el DESTINO elegido (receptor registrado o externo)
+    // para que la ficha deje trazabilidad de la donación.
+    if (accion === 'donar') {
+      const destino = (objeto.destinatario_donacion || '').trim();
+      if (destino) texto = `${texto} → ${destino}`;
+    }
     etiqueta.textContent = modo === 'propietario'
       ? texto
       : `${texto} (decidido por el propietario)`;
@@ -216,7 +231,25 @@ export function iniciarDecisionDetalleObjeto(opciones: OpcionesBloqueDecision): 
   seccion.querySelectorAll<HTMLElement>('.owner-action-btn').forEach((boton) => {
     boton.addEventListener('click', () => {
       const accion = boton.getAttribute('data-action');
-      if (accion) void tomarDecision(accion, opciones);
+      if (!accion) return;
+
+      // 🎁 Donar: la decisión viaja con su DESTINO, así que se abre el modal
+      // (usuario registrado / tercero-externe) y se persiste al confirmar.
+      if (accion === 'donar') {
+        if (!objetoEnFicha?.id) return;
+        solicitarDonacion(
+          { id: objetoEnFicha.id, nombre: objetoEnFicha.nombre || '' },
+          {
+            alConfirmar: (resultado) => {
+              showToast(resultado.mensaje, 'success');
+              opciones.recargar();
+            },
+          },
+        );
+        return;
+      }
+
+      void tomarDecision(accion, opciones);
     });
   });
 

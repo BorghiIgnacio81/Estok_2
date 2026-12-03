@@ -335,7 +335,7 @@ def aplicar_resultado(votacion, resultado):
 
     - 'asignar_beneficiario' → completa `objeto.beneficiario` (Dueño lleno +
       Beneficiario lleno: deja de requerir votación).
-    - 'vender' / 'conservar' / 'tirar' → persiste `objeto.owner_action`.
+    - 'vender' / 'conservar' / 'tirar' / 'donar' → persiste `objeto.owner_action`.
     """
     objeto = votacion.objeto
     opcion = resultado.get('opcion_ganadora')

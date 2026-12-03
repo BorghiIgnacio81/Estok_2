@@ -9,7 +9,9 @@
 //                        (con su link 🔗 a la publicación).
 //   BLOQUE 4 · Tirar   → en espera de la ejecución física o del fin del tiempo
 //                        de reclamo (contador del período de gracia).
-//   BLOQUE 5 · Conservar → lista de protección (incluye los reclamados "Mudar").
+//   BLOQUE 5 · Donar   → destino de la donación (usuario registrado o tercero)
+//                        y despacho de la entrega.
+//   BLOQUE 6 · Conservar → lista de protección (incluye los reclamados "Mudar").
 //
 // El botón de confirmación del descarte físico y el de despacho de envíos
 // vendidos solo se dibujan si el usuario logueado es Administrador Físico; el
@@ -42,12 +44,16 @@ import { EVENTO_DECISION_CAMBIADA, EVENTO_PUBLICACION_ACTUALIZADA } from './even
 // llamadas viven en un módulo aparte (lib/decisionesCierre.ts).
 import { accionesCierreHtml, manejarClickCierre } from './decisionesCierre';
 import { renderVender } from './decisionesGruposVender';
+// DONACIONES: bloque «🎁 Con decisión de Donar» (destino + despacho) y acción
+// de despacho. El markup y el flujo NO se duplican acá ni en el histórico.
+import { despacharDonacion, renderDonar } from './decisionesDonaciones';
 
 /** Respuesta completa del tablero de la pestaña Decisiones. */
 interface PanelDecisiones {
   vender_sin_publicar: ObjetoDecision[];
   vender_publicados: ObjetoDecision[];
   tirar: ObjetoDecision[];
+  donar: ObjetoDecision[];
   conservar: ObjetoDecision[];
   en_mudanza: ObjetoDecision[];
   descartes_en_gracia: ObjetoDecision[];
@@ -110,17 +116,20 @@ function renderPanel(panel: PanelDecisiones): void {
     ...(panel.vender_sin_publicar || []),
     ...(panel.vender_publicados || []),
     ...(panel.tirar || []),
+    ...(panel.donar || []),
     ...(panel.conservar || []),
     ...(panel.en_mudanza || []),
   ];
 
   renderVender(panel);
   renderTirar(panel);
+  renderDonar(panel);
   renderConservar(panel);
 
   const total = (panel.vender_sin_publicar?.length || 0)
     + (panel.vender_publicados?.length || 0)
     + (panel.tirar?.length || 0)
+    + (panel.donar?.length || 0)
     + (panel.conservar?.length || 0)
     + (panel.en_mudanza?.length || 0);
 
@@ -131,10 +140,11 @@ function renderPanel(panel: PanelDecisiones): void {
   actualizarContador('venderCount', (panel.vender_sin_publicar?.length || 0)
     + (panel.vender_publicados?.length || 0));
   actualizarContador('tirarCount', panel.tirar?.length || 0);
+  actualizarContador('donarCount', panel.donar?.length || 0);
   actualizarContador('conservarCount', (panel.conservar?.length || 0)
     + (panel.en_mudanza?.length || 0));
   // BADGE del acordeón de la Sección 1: total de objetos con decisión tomada
-  // cuyo ciclo todavía no terminó (vender + tirar + conservar + mudanza).
+  // cuyo ciclo todavía no terminó (vender + tirar + donar + conservar + mudanza).
   actualizarContador('decisionesEnProcesoCount', total);
   const detalle = el('decisionesEnProcesoDetalle');
   if (detalle) {
@@ -143,6 +153,7 @@ function renderPanel(panel: PanelDecisiones): void {
       : `💰 ${panel.vender_sin_publicar?.length || 0} sin publicar · `
         + `🔗 ${panel.vender_publicados?.length || 0} publicados · `
         + `🗑️ ${panel.tirar?.length || 0} por tirar · `
+        + `🎁 ${panel.donar?.length || 0} en donación · `
         + `📦 ${(panel.conservar?.length || 0) + (panel.en_mudanza?.length || 0)} protegidos`;
   }
 }
@@ -235,7 +246,7 @@ function accionesDescarteHtml(obj: ObjetoDecision): string {
 }
 
 // -----------------------------------------------------------------------------
-// BLOQUE 5 · Con decisión de Conservar (lista de protección)
+// BLOQUE 6 · Con decisión de Conservar (lista de protección)
 // -----------------------------------------------------------------------------
 
 function renderConservar(panel: PanelDecisiones): void {
@@ -326,6 +337,16 @@ async function onPanelClick(evento: Event): Promise<void> {
     const objeto = objetoDe(despachar.dataset.despacharEnvio);
     if (!objeto) return;
     await ejecutarAccion(despachar, () => despacharEnvio(objeto.id));
+    return;
+  }
+
+  // 🎁 Donaciones: registrar la entrega física (solo Administrador Físico; el
+  // backend vuelve a validarlo y responde 403 si no corresponde).
+  const despacharDonacionBtn = objetivo?.closest<HTMLButtonElement>('[data-despachar-donacion]');
+  if (despacharDonacionBtn) {
+    const objeto = objetoDe(despacharDonacionBtn.dataset.despacharDonacion);
+    if (!objeto) return;
+    await ejecutarAccion(despacharDonacionBtn, () => despacharDonacion(objeto.id));
   }
 }
 

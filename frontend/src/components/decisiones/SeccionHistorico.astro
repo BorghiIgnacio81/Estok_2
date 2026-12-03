@@ -7,6 +7,8 @@
 //   💰 Vendidos         → precio final, fecha, canal y la ETIQUETA del usuario
 //                         que concretó la venta.
 //   🗑️ Tirados/Donados  → fecha del descarte/donación definitivos.
+//   🎁 Donaciones       → destino (usuario registrado o tercero/externe), modo
+//                         de envío y estado del despacho de la entrega.
 //
 // El acordeón arranca COLAPSADO (la pantalla carga limpia) y se llena solo:
 // al cerrar el ciclo desde «Decisiones tomadas» el objeto se mueve acá al
@@ -22,7 +24,7 @@ import SeccionAcordeon from './SeccionAcordeon.astro';
 <SeccionAcordeon
   id="seccionHistorico"
   emoji="📜"
-  titulo="Histórico: Objetos Vendidos y Tirados"
+  titulo="Histórico: Vendidos, Tirados y Donaciones"
   badgeId="historicoCount"
   detalleId="historicoResumen"
   detalle="Objetos que completaron su ciclo patrimonial."
@@ -71,5 +73,19 @@ import SeccionAcordeon from './SeccionAcordeon.astro';
       Objetos descartados o donados: se muestra la fecha en que se ejecutó la baja.
     </p>
     <div id="historicoTiradosGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+  </div>
+
+  <!-- 🎁 DONACIONES · historial/despacho: destino, modo de envío y entrega -->
+  <div id="historicoDonacionesBloque" class="hidden mt-8">
+    <div class="flex flex-wrap items-center gap-2 mb-1">
+      <h2 class="text-base font-semibold text-gray-900">🎁 Donaciones</h2>
+      <span id="historicoDonacionesCount"
+        class="px-2 py-0.5 rounded-full bg-pink-100 text-pink-800 text-xs font-bold">0</span>
+    </div>
+    <p class="text-xs text-gray-500 mb-3">
+      Objetos con decisión de Donar: a quién se entregan (usuario registrado o
+      tercero/externe), modo de envío y estado del despacho.
+    </p>
+    <div id="historicoDonacionesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
   </div>
 </SeccionAcordeon>

@@ -48,7 +48,7 @@ class UtilsEstadisticasMixin:
 
         # Decisiones por usuario (dueño original) para el gráfico de barras
         # horizontales apiladas del dashboard: Vender (Publicado / No
-        # publicado), Conservar, Tirar y Sin decisión.
+        # publicado), Conservar, Tirar, Donar y Sin decisión.
         decisiones_por_usuario: dict = {}
 
         for obj in objetos.select_related('categoria', 'dueno_original'):
@@ -76,6 +76,7 @@ class UtilsEstadisticasMixin:
                     "vender_no_publicado": 0,
                     "conservar": 0,
                     "tirar": 0,
+                    "donar": 0,
                     "sin_decision": 0,
                 })
                 if obj.owner_action == 'vender':
@@ -92,6 +93,8 @@ class UtilsEstadisticasMixin:
                     entry["conservar"] += 1
                 elif obj.owner_action == 'tirar':
                     entry["tirar"] += 1
+                elif obj.owner_action == 'donar':
+                    entry["donar"] += 1
                 else:
                     entry["sin_decision"] += 1
 
@@ -101,7 +104,7 @@ class UtilsEstadisticasMixin:
             decisiones_por_usuario.values(),
             key=lambda e: (
                 e["vender_publicado"] + e["vender_no_publicado"]
-                + e["conservar"] + e["tirar"] + e["sin_decision"]
+                + e["conservar"] + e["tirar"] + e["donar"] + e["sin_decision"]
             ),
             reverse=True,
         )
