@@ -9,6 +9,7 @@ from .models import (
     FeatureFlag,
     SuscripcionPago,
     VentaObjeto,
+    QrEliminado,
 )
 
 # Panel de Permisos y Cuotas Granulares por Botón (BotonPermiso / CuotaUsoUsuario).
@@ -167,6 +168,25 @@ class ContenedorAdmin(admin.ModelAdmin):
     list_filter = ['ubicacion']
     search_fields = ['nombre']
     readonly_fields = ['qr_code_image']
+
+
+# =============================================================================
+# ADMIN: HISTORIAL DE QRs ELIMINADOS (AUDITORÍA / TRAZABILIDAD)
+# Línea inmutable que responde «¿qué era esta etiqueta que escaneé?».
+# Sólo lectura: no se agregan ni se editan registros desde el panel.
+# =============================================================================
+@admin.register(QrEliminado)
+class QrEliminadoAdmin(admin.ModelAdmin):
+    list_display = ['nombre_original', 'tipo_entidad', 'ubicacion_original',
+                    'fecha_eliminacion', 'eliminado_por']
+    list_filter = ['tipo_entidad', 'fecha_eliminacion']
+    search_fields = ['nombre_original', 'eliminado_por', 'entidad_id']
+    readonly_fields = ['entidad_id', 'tipo_entidad', 'nombre_original',
+                       'ubicacion_original', 'fecha_eliminacion',
+                       'eliminado_por', 'estok_id']
+
+    def has_add_permission(self, request):
+        return False
 
 
 # =============================================================================

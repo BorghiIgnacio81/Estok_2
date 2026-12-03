@@ -28,6 +28,10 @@ export interface ContenedorApi {
   id: string;
   nombre: string;
   descripcion?: string | null;
+  /** UUID de la habitación/espacio al que pertenece (nombre del campo FK). */
+  ubicacion?: string | null;
+  /** Alias normalizado de `ubicacion` (lo usa el editor del escáner). */
+  ubicacion_id?: string | null;
   ubicacion_nombre?: string | null;
   parent_contenedor?: string | null;
   objetos_count?: number;

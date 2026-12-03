@@ -7,8 +7,11 @@
 //
 //   · Cabecera: nombre + insignia de tipo (Contenedor / Objeto) + descripción.
 //   · Ruta: «📍 Habitación › Mueble › Caja» (ruta completa, no sólo el padre).
-//   · Sub-cajas enlazadas a /contenedores/<id> y objetos a /objetos/<id>.
-//   · Pie: «Abrir ficha completa» + «Escanear otro».
+//   · Sub-cajas enlazadas a /contenedores/<id> y objetos a /objetos/<id>,
+//     con acceso directo «✏️» a la edición de cada objeto del contenido.
+//   · Pie: «✏️ Editar Caja / Contenedor» (destacado) + «Abrir ficha» + «Escanear otro».
+//   · `pintarResultadoEliminado`: alerta de trazabilidad cuando el QR
+//     corresponde a una caja/objeto ya eliminado.
 // =============================================================================
 
 import {
@@ -18,6 +21,7 @@ import {
   type ContenedorResuelto,
   type ObjetoApi,
 } from './escanerQrContenido';
+import { textoQrEliminado, type QrEliminadoInfo } from './escanerQrEliminados';
 
 /** Crea un nodo con clases y texto (SIEMPRE textContent: nunca HTML crudo). */
 function crear<K extends keyof HTMLElementTagNameMap>(
@@ -75,16 +79,27 @@ function miniaturaObjeto(objeto: ObjetoApi): HTMLElement {
   return img;
 }
 
-/** Fila enlazada de un objeto contenido. */
+/** Fila enlazada de un objeto contenido (+ acceso directo a su edición). */
 function filaObjeto(objeto: ObjetoApi): HTMLElement {
-  const enlace = crear('a', 'flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 hover:bg-gray-50 transition-base');
+  const fila = crear('div', 'flex items-stretch gap-2');
+
+  const enlace = crear('a', 'flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 hover:bg-gray-50 transition-base');
   enlace.href = `/objetos/${objeto.id}`;
   const datos = crear('div', 'min-w-0 flex-1');
   datos.append(crear('p', 'truncate text-sm font-semibold text-gray-900', objeto.nombre));
   datos.append(crear('p', 'truncate text-[11px] text-gray-500', objeto.categoria_nombre || 'Sin categoría'));
   enlace.append(miniaturaObjeto(objeto), datos);
   enlace.append(crear('span', 'shrink-0 text-xs font-semibold text-gray-700', formatearValor(objeto.valor_estimado)));
-  return enlace;
+
+  // Edición inmediata de la LISTA DE CONTENIDO: cada objeto del interior se
+  // corrige sin salir del escáner (ficha de edición ya existente del proyecto).
+  const editar = crear('a', 'shrink-0 inline-flex w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 transition-base', '✏️');
+  editar.href = `/objetos/${objeto.id}/editar`;
+  editar.title = `Editar «${objeto.nombre}»`;
+  editar.setAttribute('aria-label', `Editar ${objeto.nombre}`);
+
+  fila.append(enlace, editar);
+  return fila;
 }
 
 /** Fila enlazada de una sub-caja del contenedor. */
@@ -99,15 +114,45 @@ function filaSubcontenedor(sub: ContenedorApi): HTMLElement {
   return enlace;
 }
 
-/** Pie del resultado: ficha completa + «Escanear otro». */
-function pieResultado(href: string, etiqueta: string, alEscanearOtro: () => void): HTMLElement {
-  const pie = crear('div', 'flex flex-col sm:flex-row gap-2 pt-1');
-  const abrir = crear('a', 'flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 transition-base', etiqueta);
-  abrir.href = href;
+/** Opciones del pie del resultado (ficha, edición en caliente y reintento). */
+interface OpcionesPie {
+  /** Ficha completa de la entidad (se omite en el panel de eliminados). */
+  href?: string;
+  etiqueta?: string;
+  alEscanearOtro: () => void;
+  /** Sólo para CAJAS/CONTENEDORES: abre el editor in-situ. */
+  alEditar?: () => void;
+}
+
+/**
+ * Pie del resultado.
+ *
+ * «✏️ Editar Caja / Contenedor» es el botón DESTACADO (primera fila, ancho
+ * completo): la edición inmediata es la acción principal tras escanear. Debajo
+ * van la ficha completa y «🔄 Escanear otro».
+ */
+function pieResultado({ href, etiqueta, alEscanearOtro, alEditar }: OpcionesPie): HTMLElement {
+  const pie = crear('div', 'space-y-2 pt-1');
+
+  if (alEditar) {
+    const editar = crear('button', 'w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-3 text-sm font-bold text-white shadow-md hover:from-amber-600 hover:to-orange-600 transition-base', '✏️ Editar Caja / Contenedor');
+    editar.type = 'button';
+    editar.addEventListener('click', alEditar);
+    pie.append(editar);
+  }
+
+  const fila = crear('div', 'flex flex-col sm:flex-row gap-2');
+  if (href) {
+    const abrir = crear('a', 'flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 transition-base', etiqueta || '🔎 Abrir ficha completa');
+    abrir.href = href;
+    fila.append(abrir);
+  }
   const otro = crear('button', 'flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-base', '🔄 Escanear otro');
   otro.type = 'button';
   otro.addEventListener('click', alEscanearOtro);
-  pie.append(abrir, otro);
+  fila.append(otro);
+
+  pie.append(fila);
   return pie;
 }
 
@@ -119,6 +164,7 @@ export function pintarResultadoContenedor(
   host: HTMLElement,
   datos: ContenedorResuelto,
   alEscanearOtro: () => void,
+  alEditar?: () => void,
 ): string {
   const { contenedor, ruta, contenido } = datos;
 
@@ -141,7 +187,12 @@ export function pintarResultadoContenedor(
       ? 'No hay objetos sueltos: el contenido está dentro de las sub-cajas.'
       : 'Esta caja está vacía.',
   ));
-  bloque.append(pieResultado(`/contenedores/${contenedor.id}`, '🔎 Abrir ficha completa', alEscanearOtro));
+  bloque.append(pieResultado({
+    href: `/contenedores/${contenedor.id}`,
+    etiqueta: '🔎 Abrir ficha completa',
+    alEscanearOtro,
+    alEditar,
+  }));
 
   host.replaceChildren(bloque);
   host.classList.remove('hidden');
@@ -161,9 +212,59 @@ export function pintarResultadoObjeto(
   bloque.append(encabezadoResultado(objeto.nombre, 'Objeto', objeto.categoria_nombre || 'Sin categoría'));
   bloque.append(filaRuta(objeto.ubicacion_display || ''));
   bloque.append(filaObjeto(objeto));
-  bloque.append(pieResultado(`/objetos/${objeto.id}`, '🔎 Abrir ficha completa', alEscanearOtro));
+  bloque.append(pieResultado({
+    href: `/objetos/${objeto.id}`,
+    etiqueta: '🔎 Abrir ficha completa',
+    alEscanearOtro,
+  }));
 
   host.replaceChildren(bloque);
   host.classList.remove('hidden');
   return objeto.nombre;
+}
+
+/**
+ * Alerta de TRAZABILIDAD para el QR de un elemento ya eliminado.
+ *
+ * Reemplaza el genérico «no se encontró» por la ficha del historial:
+ * «El QR corresponde a la caja «Caja 4» que fue eliminada el 03/12/2026 por Ygumy44.»
+ * Devuelve el nombre original para el estado `aria-live`.
+ */
+export function pintarResultadoEliminado(
+  host: HTMLElement,
+  info: QrEliminadoInfo,
+  alEscanearOtro: () => void,
+): string {
+  const bloque = crear('div', 'space-y-3');
+
+  const alerta = crear('div', 'rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3');
+  const titulo = crear('p', 'flex items-center gap-2 text-sm font-bold text-red-800');
+  const icono = crear('span', '', '🗑️');
+  icono.setAttribute('aria-hidden', 'true');
+  titulo.append(icono, crear('span', '', 'QR de un elemento eliminado'));
+  alerta.append(titulo);
+  alerta.append(crear('p', 'mt-1 text-[13px] font-medium leading-snug text-red-900', textoQrEliminado(info)));
+
+  const esObjeto = (info.tipo_entidad || '').toLowerCase() === 'objeto';
+  const detalle = crear('dl', 'mt-3 space-y-1 rounded-lg bg-white/70 px-3 py-2 text-[11px] text-gray-600');
+  const filas: Array<[string, string]> = [
+    ['Tipo', esObjeto ? 'Objeto' : 'Caja / Contenedor'],
+    ['Elemento', info.nombre_original || 'Sin nombre'],
+  ];
+  if (info.ubicacion_original) filas.push(['Estaba en', info.ubicacion_original]);
+  if (info.eliminado_por) filas.push(['Eliminado por', info.eliminado_por]);
+  filas.forEach(([clave, valor]) => {
+    const fila = crear('div', 'flex items-start justify-between gap-3');
+    fila.append(crear('dt', 'font-semibold text-gray-500', clave));
+    fila.append(crear('dd', 'min-w-0 break-words text-right font-semibold text-gray-800', valor));
+    detalle.append(fila);
+  });
+  alerta.append(detalle);
+
+  bloque.append(alerta);
+  bloque.append(pieResultado({ alEscanearOtro }));
+
+  host.replaceChildren(bloque);
+  host.classList.remove('hidden');
+  return info.nombre_original || '';
 }

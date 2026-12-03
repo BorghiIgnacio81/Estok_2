@@ -36,6 +36,7 @@ from .viewsets import (
 from .viewsets.mudanza import MudanzaView
 from .viewsets.mudanza_masiva import MudanzaMasivaView
 from .viewsets.decisiones_publicas import ObjetoRemotoDecisionView
+from .viewsets.qr_estado import EstadoQrView
 
 
 
@@ -116,6 +117,12 @@ urlpatterns = [
     # AllowAny: la única credencial es el token FIRMADO de un solo uso.
     path('public/objeto-remoto-decision/',
          ObjetoRemotoDecisionView.as_view(), name='objeto-remoto-decision'),
+    # ESTADO ESTRUCTURADO DE UN QR ESCANEADO (trazabilidad de eliminados).
+    # Lo consulta el escáner cuando la ficha ya no existe y devuelve
+    # `status: 'eliminado'` con nombre_original / fecha_eliminacion /
+    # eliminado_por (services/qr_eliminados.py).
+    path('qr/', EstadoQrView.as_view(), name='qr-estado'),
+    path('qr/estado/', EstadoQrView.as_view(), name='qr-estado-alias'),
     path('api-auth/', include('rest_framework.urls')),
 ]
 

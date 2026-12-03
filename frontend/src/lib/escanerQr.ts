@@ -25,6 +25,8 @@ import {
   fetchQrConTimeout,
   mensajeErrorCamara,
 } from './qrComun';
+// Trazabilidad de etiquetas de elementos eliminados (misma frase que el modal).
+import { textoQrEliminado, type QrEliminadoInfo } from './escanerQrEliminados';
 
 /** Lado máximo del frame que se pasa a jsQR (más píxeles = menos fps). */
 const DIMENSION_MAX_ESCANEO = 640;
@@ -262,6 +264,14 @@ async function procesarQR(qrData: string): Promise<void> {
     );
     if (res.ok) {
       const data = await res.json();
+      // QR de un elemento YA ELIMINADO: el backend responde el estado
+      // estructurado con nombre_original, fecha y usuario (ver
+      // services/qr_eliminados.py). Se muestra la trazabilidad, no un 404.
+      if (data.status === 'eliminado') {
+        ui.resultSpinner.classList.add('hidden');
+        mostrarNoEncontrado(`🗑️ ${textoQrEliminado(data as QrEliminadoInfo)}`);
+        return;
+      }
       if (data.contenedor?.id) {
         ui.resultSpinner.classList.add('hidden');
         ui.resultText.textContent = '✅ Contenedor encontrado. Redirigiendo...';

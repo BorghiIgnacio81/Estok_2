@@ -13,6 +13,7 @@ from .decisiones import DecisionVotacionViewSet
 from .estok import EstokViewSet, CodigoInvitacionViewSet, CambiarEstokActivoView
 from .chat import MensajeViewSet
 from .version import VersionViewSet
+from .qr_estado import EstadoQrView
 from .categorias import CategoriaViewSet
 from .mercadolibre_views import MercadoLibreViewSet
 from .suscripciones import SuscripcionViewSet
@@ -45,6 +46,7 @@ __all__ = [
     'CambiarEstokActivoView',
     'MensajeViewSet',
     'VersionViewSet',
+    'EstadoQrView',
     'CategoriaViewSet',
     'MercadoLibreViewSet',
     'SuscripcionViewSet',

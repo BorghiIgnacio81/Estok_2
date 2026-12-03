@@ -354,6 +354,19 @@ class ObjetoViewSetBase(viewsets.ModelViewSet):
             'categoria', 'objeto_padre',
         ).prefetch_related('fotos')
 
+    def destroy(self, request, *args, **kwargs):
+        """
+        DELETE /api/objetos/{id}/ → soft delete + trazabilidad del código QR.
+
+        `Objeto.delete()` marca `deleted_at` y registra la línea de auditoría
+        del QR (nombre, ubicación, fecha). Acá se le pasa el username del
+        operador para que el historial responda «eliminado por Ygumy44» cuando
+        alguien escanee la etiqueta (services/qr_eliminados.py).
+        """
+        instance = self.get_object()
+        instance.delete(eliminado_por=getattr(request.user, 'username', '') or '')
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     # ------------------------------------------------------------------
     # Helpers compartidos
     # ------------------------------------------------------------------

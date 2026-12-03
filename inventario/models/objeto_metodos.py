@@ -84,10 +84,22 @@ class ObjetoMetodosMixin:
             return None
         return int((self.fecha_limite_descarte - timezone.now()).total_seconds())
 
-    def delete(self, using=None, keep_parents=False):
-        """Soft delete: marca como eliminado en lugar de borrar."""
+    def delete(self, using=None, keep_parents=False, eliminado_por=None):
+        """
+        Soft delete: marca como eliminado en lugar de borrar.
+
+        TRAZABILIDAD DEL QR: antes de desaparecer del inventario se registra la
+        línea de auditoría del código (nombre, ubicación, fecha y username del
+        operador). Así, escanear la etiqueta de una caja registrada como Objeto
+        devuelve `status: 'eliminado'` en lugar de un «no se encontró»
+        (services/qr_eliminados.py). `eliminado_por` lo aporta el ViewSet; si
+        la baja la dispara una tarea interna queda vacío.
+        """
         self.deleted_at = timezone.now()
         self.save()
+
+        from inventario.services.qr_eliminados import registrar_objeto_eliminado
+        registrar_objeto_eliminado(self, eliminado_por=eliminado_por or '')
 
     def hard_delete(self, using=None, keep_parents=False):
         """Eliminación física real (uso con precaución)."""

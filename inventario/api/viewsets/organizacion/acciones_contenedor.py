@@ -13,11 +13,11 @@ from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.shortcuts import get_object_or_404
 
 from ....models import Contenedor, Estok, Objeto
 from ...serializers import ObjetoListSerializer, PropiedadesObjetoEspacioSerializer
 from ....services.qr_service import QRService
+from ....services.qr_eliminados import estado_qr_eliminado
 from ....services.mudanza_service import asegurar_ubicacion_limbo
 from ....services.arbol_inventario_service import construir_arbol_estok
 from ....services.objeto_espacio import (
@@ -305,6 +305,12 @@ class AccionesContenedorMixin:
         Endpoint para escanear un QR de contenedor.
         Recibe el ID del contenedor (desde el QR escaneado) y
         retorna los objetos dentro de ese contenedor.
+
+        TRAZABILIDAD: si el contenedor ya NO existe pero su QR figura en el
+        historial de eliminados, responde 200 con el estado estructurado
+        `status: 'eliminado'` (nombre_original / fecha_eliminacion /
+        eliminado_por) en lugar del genérico «no se encontró». La etiqueta
+        puede seguir pegada en la caja física.
         """
         qr_data = request.query_params.get('qr_data')
         contenedor_id = request.query_params.get('contenedor_id')
@@ -318,8 +324,17 @@ class AccionesContenedorMixin:
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        contenedor = Contenedor.objects.filter(id=contenedor_id).select_related('ubicacion').first()
+        if contenedor is None:
+            eliminado = estado_qr_eliminado(contenedor_id)
+            if eliminado is not None:
+                return Response(eliminado)
+            return Response(
+                {"status": "no_encontrado", "entidad_id": str(contenedor_id)},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
         try:
-            contenedor = get_object_or_404(Contenedor, id=contenedor_id)
             objetos = Objeto.objects.filter(
                 contenedor=contenedor,
                 deleted_at__isnull=True
@@ -328,6 +343,7 @@ class AccionesContenedorMixin:
             serializer = ObjetoListSerializer(objetos, many=True, context={'request': request})
 
             return Response({
+                "status": "activo",
                 "contenedor": {
                     "id": str(contenedor.id),
                     "nombre": contenedor.nombre,

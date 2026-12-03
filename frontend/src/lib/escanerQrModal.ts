@@ -17,8 +17,19 @@
 import { refOpcional } from './dom';
 import { extraerReferenciaQr } from './qrComun';
 import { crearCamaraQr, type CamaraQr } from './escanerQrCamara';
-import { resolverContenedor, resolverObjeto } from './escanerQrContenido';
-import { pintarResultadoContenedor, pintarResultadoObjeto } from './escanerQrResultado';
+import {
+  resolverContenedor,
+  resolverObjeto,
+  type ContenedorResuelto,
+  type ObjetoApi,
+} from './escanerQrContenido';
+import {
+  pintarResultadoContenedor,
+  pintarResultadoEliminado,
+  pintarResultadoObjeto,
+} from './escanerQrResultado';
+import { consultarQrEliminado } from './escanerQrEliminados';
+import { abrirEditorCaja } from './escanerQrEditor';
 
 /** Referencias del markup del modal (components/escaner/EscanerQrModal.astro). */
 interface RefsModal {
@@ -112,30 +123,92 @@ async function iniciarCamara(): Promise<void> {
 // RESOLUCIÓN DEL QR (contenedor ⇄ objeto)
 // =============================================================================
 
+/** Pinta la ficha de un objeto escaneado y fija el estado `aria-live`. */
+function pintarObjeto(objeto: ObjetoApi): void {
+  const refs = ui;
+  if (!refs) return;
+  const nombre = pintarResultadoObjeto(refs.resultado, objeto, () => void iniciarCamara());
+  refs.camara.classList.add('hidden');
+  fijarEstado(`✅ ${nombre}`);
+}
+
+/**
+ * EDICIÓN IN-SITU de la caja escaneada (nombre, ubicación y descripción).
+ *
+ * Se hace sobre el mismo panel de resultado: el operador no necesita salir a
+ * /almacenamiento, buscar la caja y abrir su ficha. Al guardar se re-resuelve
+ * la ficha para repintar el resultado con los datos ya persistidos.
+ */
+function editarContenedor(datos: ContenedorResuelto): void {
+  const refs = ui;
+  if (!refs) return;
+
+  const volverAlResultado = (): void => {
+    const nombre = pintarResultadoContenedor(
+      refs.resultado, datos, () => void iniciarCamara(), () => editarContenedor(datos),
+    );
+    fijarEstado(`✅ ${nombre}`);
+  };
+
+  abrirEditorCaja(refs.resultado, datos, {
+    alGuardar: (nombre: string) => {
+      // Re-resuelve contra la API: nombre/ubicación/descripción ya persistidos.
+      void mostrarContenedor(datos.contenedor.id);
+      fijarEstado(`✅ ${nombre}`);
+    },
+    alCancelar: volverAlResultado,
+  });
+  fijarEstado(`✏️ Editando ${datos.contenedor.nombre}`);
+}
+
+/**
+ * TRAZABILIDAD DEL QR: si el id figura en el historial de eliminados, pinta la
+ * alerta descriptiva («… fue eliminada el DD/MM/YYYY por <usuario>») en lugar
+ * del genérico «no se encontró». Devuelve `true` si mostró algo.
+ */
+async function mostrarSiEliminado(id: string): Promise<boolean> {
+  const refs = ui;
+  if (!refs) return false;
+
+  const eliminado = await consultarQrEliminado(id);
+  if (!eliminado) return false;
+
+  const nombre = pintarResultadoEliminado(refs.resultado, eliminado, () => void iniciarCamara());
+  refs.camara.classList.add('hidden');
+  fijarEstado(`🗑️ ${nombre} fue eliminado`);
+  return true;
+}
+
 async function mostrarContenedor(id: string): Promise<void> {
-  if (!ui) return;
+  const refs = ui;
+  if (!refs) return;
+
   const datos = await resolverContenedor(id);
 
   if (!datos) {
     // Compatibilidad: un id que no es contenedor puede ser una ficha de OBJETO.
     const objeto = await resolverObjeto(id);
     if (objeto) {
-      const nombre = pintarResultadoObjeto(ui.resultado, objeto, () => void iniciarCamara());
-      ui.camara.classList.add('hidden');
-      fijarEstado(`✅ ${nombre}`);
+      pintarObjeto(objeto);
       return;
     }
+    // QR huérfano: puede ser la etiqueta de algo ya eliminado.
+    if (await mostrarSiEliminado(id)) return;
     mostrarError('El QR no corresponde a una caja, contenedor u objeto de este Estok.');
     return;
   }
 
-  const nombre = pintarResultadoContenedor(ui.resultado, datos, () => void iniciarCamara());
-  ui.camara.classList.add('hidden');
+  const nombre = pintarResultadoContenedor(
+    refs.resultado,
+    datos,
+    () => void iniciarCamara(),
+    () => editarContenedor(datos),
+  );
+  refs.camara.classList.add('hidden');
   fijarEstado(`✅ ${nombre}`);
 }
 
 async function mostrarObjeto(id: string): Promise<void> {
-  if (!ui) return;
   const objeto = await resolverObjeto(id);
 
   if (!objeto) {
@@ -143,9 +216,7 @@ async function mostrarObjeto(id: string): Promise<void> {
     return;
   }
 
-  const nombre = pintarResultadoObjeto(ui.resultado, objeto, () => void iniciarCamara());
-  ui.camara.classList.add('hidden');
-  fijarEstado(`✅ ${nombre}`);
+  pintarObjeto(objeto);
 }
 
 /** Punto único de entrada de un código ya decodificado (cámara o foto). */

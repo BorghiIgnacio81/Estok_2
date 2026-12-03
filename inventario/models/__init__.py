@@ -11,6 +11,7 @@ from .clasificacion import Categoria
 from .espacios import Contenedor
 from .ubicaciones import Ubicacion
 from .productos import Objeto, HistorialPrecio
+from .qr_eliminado import QrEliminado
 
 from .multimedia import FotoObjeto
 from .notificaciones import AlertaStock
@@ -43,6 +44,7 @@ __all__ = [
     'Contenedor',
     'Objeto',
     'HistorialPrecio',
+    'QrEliminado',
 
     'FotoObjeto',
     'AlertaStock',

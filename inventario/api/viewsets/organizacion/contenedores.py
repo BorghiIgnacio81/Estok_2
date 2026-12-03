@@ -30,6 +30,7 @@ from ....services.taxonomia_contenedor import (
 )
 from ..base import HasRolePermission
 from ..fusion_espacial import ids_del_grupo
+from ....services.qr_eliminados import registrar_contenedores_eliminados
 from .acciones_contenedor import AccionesContenedorMixin
 from .filtros_bandeja import aplicar_filtro_bandeja
 from .helpers_organizacion import OrganizacionHelpersMixin, _validar_membresia, filtrar_por_espacio_padre
@@ -227,7 +228,14 @@ class ContenedorViewSet(AccionesQrEtiquetasMixin, AccionesContenedorMixin, Organ
             tipo=TIPO_MUEBLE_MOVIL,
         )
 
-        # 3) Eliminación física de TODAS las partes del macro-espacio.
+        # 3) TRAZABILIDAD DEL QR (soft delete del código): el contenedor se borra
+        #    físicamente, pero su etiqueta puede seguir pegada en la caja. Se
+        #    registra nombre/ubicación/fecha/usuario ANTES del DELETE para que
+        #    escanear ese QR devuelva `status: 'eliminado'`
+        #    (services/qr_eliminados.py · GET /api/qr/).
+        registrar_contenedores_eliminados(ids_grupo, request.user, estok_id_uuid)
+
+        # 4) Eliminación física de TODAS las partes del macro-espacio.
         Contenedor.objects.filter(id__in=ids_grupo).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
