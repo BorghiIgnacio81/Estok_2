@@ -11,7 +11,6 @@ import GodModales from '../components/dashboard/GodModales.astro';
 // Panel ÚNICO de Administración Global (usuarios, estoks, permisos por botón y
 // feature flags en pestañas internas; sin ventanas externas al Admin de Django).
 import AdminGlobalPanel from '../components/dashboard/AdminGlobalPanel.astro';
-import AdminGlobalPanel from '../components/dashboard/AdminGlobalPanel.astro';
 // Modal de cámara del escáner QR (botón gráfico de la barra de acciones).
 import EscanerQrModal from '../components/escaner/EscanerQrModal.astro';
 // Iconografía de interfaz: rutas canónicas (WebP optimizados) en UN solo módulo.
@@ -122,9 +121,12 @@ const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/
     <div id="dashboardContent" class="hidden space-y-8">
       <!-- ================================================================ -->
       <!-- MOSAICOS DE TOTALES (fila horizontal responsiva - arriba de todo) -->
-      <!-- Total de Objetos · Valor Estimado · Ubicaciones · Contenedores    -->
+      <!-- Total de Objetos · Ubicaciones · Contenedores                     -->
+      <!-- El «Valor Estimado Total» NO se muestra acá (privacidad/seguridad):-->
+      <!-- los cálculos de valor viven en Informes, Panel de Decisiones de    -->
+      <!-- Venta y la exportación de Reportes/Tablas.                        -->
       <!-- ================================================================ -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         <!-- Total de Objetos -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-5 flex items-center gap-3">
           <div class="w-10 h-10 shrink-0 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -135,19 +137,6 @@ const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/
           <div class="min-w-0">
             <p class="text-xs sm:text-sm text-gray-500 font-medium truncate">Total de Objetos</p>
             <p id="kpiTotalObjetos" class="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight">—</p>
-          </div>
-        </div>
-
-        <!-- Valor Estimado -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-5 flex items-center gap-3">
-          <div class="w-10 h-10 shrink-0 bg-green-100 rounded-lg flex items-center justify-center">
-            <svg class="w-5 h-5 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <p class="text-xs sm:text-sm text-gray-500 font-medium truncate">Valor Estimado</p>
-            <p id="kpiValorTotal" class="text-2xl sm:text-3xl font-bold text-green-700 leading-tight">—</p>
           </div>
         </div>
 
@@ -165,8 +154,8 @@ const isMobile = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/
           </div>
         </div>
 
-        <!-- Contenedores -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-5 flex items-center gap-3">
+        <!-- Contenedores (en móvil ocupa la fila completa: 2ª fila sin huecos) -->
+        <div class="col-span-2 sm:col-span-1 bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-5 flex items-center gap-3">
           <div class="w-10 h-10 shrink-0 bg-amber-100 rounded-lg flex items-center justify-center">
             <svg class="w-5 h-5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />

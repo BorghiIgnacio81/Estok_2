@@ -73,8 +73,10 @@ import { ASSET_MUDANZA } from '../assetsUi';
       const data = (await response.json()) as EstadisticasDashboard;
 
       // === Mosaicos de totales ===
+      // El «Valor Estimado Total» NO se pinta en el Dashboard (privacidad y
+      // seguridad): la cifra acumulada se consulta en Informes, en el Panel de
+      // Decisiones de Venta y en la exportación de Reportes/Tablas.
       document.getElementById('kpiTotalObjetos')!.textContent = data.total_objetos.toString();
-      document.getElementById('kpiValorTotal')!.textContent = `$${Number(data.valor_total_inventario).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
       document.getElementById('kpiUbicaciones')!.textContent = data.total_ubicaciones.toString();
       document.getElementById('kpiContenedores')!.textContent = (data.total_contenedores ?? 0).toString();
 
