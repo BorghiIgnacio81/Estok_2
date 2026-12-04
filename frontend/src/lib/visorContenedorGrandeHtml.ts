@@ -124,21 +124,70 @@ function etiquetaTransitoHtml(): string {
 }
 
 /**
- * Objetos sueltos colgados directamente del mueble.
+ * OBJETOS DEL MUEBLE — SUBÁRBOL COMPLETO con su división de origen.
+ *
+ * Devuelve cada objeto guardado en el mueble MÁS los que viven dentro de sus
+ * divisiones internas (estantes, cajones, sub-estantes), anotando el nombre
+ * exacto del compartimento («Estante 1», «Estante 2 › Cajón Superior»). El
+ * recorrido usa los sub-contenedores ya cargados del cuarto: sin fetch extra.
+ */
+function objetosDelMueble(
+  m: MuebleVisor,
+  objs: SubObjVisor[],
+  conts: SubContVisor[],
+): { objeto: SubObjVisor; division: string }[] {
+  const hijosPorPadre = new Map<string, SubContVisor[]>();
+  conts.forEach((c) => {
+    const padre = c.parent_contenedor;
+    if (!padre) return;
+    const lista = hijosPorPadre.get(padre) ?? [];
+    lista.push(c);
+    hijosPorPadre.set(padre, lista);
+  });
+  // División de cada contenedor del subárbol ('' = el propio mueble).
+  const divisionPorContenedor = new Map<string, string>([[m.id, '']]);
+  const recorrer = (padreId: string, ruta: string[]): void => {
+    (hijosPorPadre.get(padreId) ?? []).forEach((hijo) => {
+      if (divisionPorContenedor.has(hijo.id)) return;
+      const nuevaRuta = [...ruta, hijo.nombre];
+      divisionPorContenedor.set(hijo.id, nuevaRuta.join(' › '));
+      recorrer(hijo.id, nuevaRuta);
+    });
+  };
+  recorrer(m.id, []);
+  return objs
+    .filter((o) => o.contenedor != null && divisionPorContenedor.has(o.contenedor))
+    .map((o) => ({
+      objeto: o,
+      division: divisionPorContenedor.get(o.contenedor as string) ?? '',
+    }));
+}
+
+/**
+ * Objetos guardados en el mueble (listado COMPLETO): los sueltos en el cuerpo
+ * del mueble y los que están dentro de cualquiera de sus divisiones, cada uno
+ * con la insignia del compartimento exacto donde vive.
  *
  * Cada ítem es un BOTÓN interactivo: abre el modal de edición del objeto
  * (datos · ubicación · eliminar) sin salir del visor. La MINIFOTO muestra la
  * foto real cuando existe y, si no, el ícono canónico de la categoría. El
  * arrastre hacia la canasta sigue intacto (`draggable` + `data-mueble-obj-dnd`).
  */
-function muebleObjetosHtml(m: MuebleVisor, objs: SubObjVisor[]): string {
-  const directos = objs.filter((o) => o.contenedor === m.id);
-  if (!directos.length) return '';
+function muebleObjetosHtml(
+  m: MuebleVisor,
+  objs: SubObjVisor[],
+  conts: SubContVisor[] = [],
+): string {
+  const items = objetosDelMueble(m, objs, conts);
+  if (!items.length) return '';
   return `<div class="mueble-objetos-sueltos">
-    <span class="mueble-objetos-titulo">Objetos sueltos</span>
-    ${directos
-      .map(
-        (o) => `<span class="mueble-item mueble-item-objeto${o.en_transito_interno ? ' mueble-item-transito-fila' : ''}" draggable="true" data-mueble-obj-dnd="${o.id}" title="Tocá «${escapeHtml(o.nombre)}» para editarlo · arrastralo para reacomodarlo o extraerlo a la bandeja">
+    <span class="mueble-objetos-titulo">📦 Objetos guardados</span>
+    ${items
+      .map(({ objeto: o, division }) => {
+        const insignia = division
+          ? `<span class="inline-flex max-w-[150px] items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800" title="División exacta: ${escapeHtml(division)}">🗄️ <span class="truncate">${escapeHtml(division)}</span></span>`
+          : '';
+        return `<span class="mueble-item mueble-item-objeto${o.en_transito_interno ? ' mueble-item-transito-fila' : ''}" draggable="true" data-mueble-obj-dnd="${o.id}" title="Tocá «${escapeHtml(o.nombre)}» para editarlo · arrastralo para reacomodarlo o extraerlo a la bandeja">
         <button type="button" class="mueble-item-abrir" data-objeto-editar="${o.id}" title="Editar «${escapeHtml(o.nombre)}» (datos, ubicación o eliminar)">
           ${minifotoObjetoHtml(o, {
             clases: 'mueble-item-img mueble-item-img-objeto',
@@ -147,9 +196,10 @@ function muebleObjetosHtml(m: MuebleVisor, objs: SubObjVisor[]): string {
           })}
         </button>
         <span class="mueble-item-nombre">${escapeHtml(o.nombre)}</span>
+        ${insignia}
         ${o.en_transito_interno ? etiquetaTransitoHtml() : ''}
-      </span>`,
-      )
+      </span>`;
+      })
       .join('')}
   </div>`;
 }
@@ -251,7 +301,7 @@ export function muebleCardHtml(
       ${m.es_inmueble ? '<span class="mueble-inmueble">📌 Mueble fijo</span>' : ''}
       ${abrirHtml}
     </div>
-    <div class="mueble-grilla">${muebleLienzoHtml(m, conts)}${muebleCajasHtml(m, conts)}${muebleObjetosHtml(m, objs)}</div>
+    <div class="mueble-grilla">${muebleLienzoHtml(m, conts)}${muebleCajasHtml(m, conts)}${muebleObjetosHtml(m, objs, conts)}</div>
   </div>`;
 }
 

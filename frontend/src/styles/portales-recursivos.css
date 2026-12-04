@@ -339,8 +339,9 @@
    -----------------------------------------------------------------------------
    Se despliega DENTRO de la línea del disyuntor de movilidad, tanto en el
    editor elástico como en el bloque monolítico, y sólo cuando la pieza está
-   declarada «Mueble / Objeto». Grilla auto-ajustable: 2 columnas en escritorio
-   y 1 columna en celular.
+   declarada «Mueble / Objeto». Es un ACORDEÓN (`<details>`): nace COLAPSADO
+   para no abrumar la pantalla y se abre a demanda. Grilla auto-ajustable: 2
+   columnas en escritorio y 1 columna en celular.
    --------------------------------------------------------------------------- */
 .portal-objeto-propiedades {
   margin-top: 10px;
@@ -353,10 +354,22 @@
   display: none;
 }
 .portal-objeto-propiedades-titulo {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 12px;
   font-weight: 700;
   color: #374151;
+  cursor: pointer;
+  list-style: none;
+}
+.portal-objeto-propiedades-titulo::-webkit-details-marker {
+  display: none;
+}
+.portal-objeto-propiedades-titulo:hover {
+  color: #c2410c;
+}
+/* Desplegado: el título gana aire antes de la grilla de campos. */
+.portal-objeto-propiedades[open] > .portal-objeto-propiedades-titulo {
+  margin-bottom: 8px;
 }
 .portal-objeto-propiedades-grid {
   display: grid;

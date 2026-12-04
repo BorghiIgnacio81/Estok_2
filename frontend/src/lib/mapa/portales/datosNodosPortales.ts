@@ -80,12 +80,36 @@ export interface ObjetoDto {
   categoria_slug: string | null;
 }
 
+/**
+ * Objeto real del padrón ANOTADO con la división/compartimento que lo aloja.
+ *
+ * `divisionId = null` significa que el objeto está guardado DIRECTO en el nodo
+ * activo (sin subdivisión). Es lo que permite que el listado interior muestre
+ * TODO el mueble, con una columna que declara el estante/cajón exacto.
+ */
+export interface ObjetoEnDivision extends ObjetoDto {
+  /** UUID de la división contenedora (null = directo en el nodo activo). */
+  divisionId: string | null;
+  /** Nombre de la división/compartimento («Estante 1», «Cajón Superior»). */
+  divisionNombre: string;
+  /** Ruta completa desde el nodo activo («Estante 1 › Cajón Superior»). */
+  divisionRuta: string;
+}
+
 /** Interior resuelto de un nodo: hijos jerárquicos + objetos reales directos. */
 export interface InteriorNodo {
   /** Hijos directos (estantes, cajones, cajas) ya proyectados como nodos. */
   piezas: NodoPortal[];
   /** Objetos que cuelgan DIRECTAMENTE del nodo (sin estante fino). */
   objetos: ObjetoDto[];
+  /**
+   * LISTADO ÍNTEGRO DEL MUEBLE: todos los objetos guardados en el nodo MÁS los
+   * que viven dentro de sus divisiones internas (recursivo), cada uno anotado
+   * con la división/compartimento de origen. Es la fuente del bloque «📦 Objetos
+   * guardados» del panel interior: ningún objeto queda oculto por estar en un
+   * estante o cajón en particular.
+   */
+  objetosProfundos: ObjetoEnDivision[];
   /** Geometría real de los hijos (alimenta el minimapa del panel derecho). */
   geometriaHijos: ItemGeometria[];
   /** Grilla elástica del nodo (filas internas asimétricas). */
@@ -327,6 +351,68 @@ export async function objetosDeContenedor(contenedorId: string): Promise<ObjetoD
   return objetos.filter((o) => o.contenedor === contenedorId);
 }
 
+/**
+ * OBJETOS DEL SUBÁRBOL completo de un contenedor, cada uno con su división.
+ *
+ * POR QUÉ EXISTE
+ *   El listado interior de un mueble subdividido (ej. «Armario Espejo» con sus
+ *   estantes) sólo mostraba los objetos colgados DIRECTAMENTE del mueble: todo
+ *   lo guardado dentro de un estante/cajón quedaba invisible salvo que el
+ *   operador descendiera nivel por nivel. Este recorrido acumula el inventario
+ *   de TODAS las divisiones internas para poder listarlo completo.
+ *
+ * CÓMO
+ *   Recorre `parent_contenedor` (padre → hijos) sobre el padrón YA CACHEADO y
+ *   anota en cada objeto el nombre del compartimento exacto (`divisionNombre`),
+ *   su UUID (`divisionId`) y la ruta completa (`divisionRuta`). Sin N+1: no hace
+ *   red, sólo lee `cargarContenedores()` / `cargarObjetos()`.
+ */
+export async function objetosDelSubarbol(
+  contenedorId: string,
+): Promise<ObjetoEnDivision[]> {
+  const id = String(contenedorId ?? '').trim();
+  if (!id) return [];
+  const [conts, objetos] = await Promise.all([cargarContenedores(), cargarObjetos()]);
+
+  // Índices en memoria: hijos directos por padre + objetos directos por contenedor.
+  const hijosPorPadre = new Map<string, ContenedorDto[]>();
+  conts.forEach((c) => {
+    const padre = c.parent_contenedor;
+    if (!padre) return;
+    const lista = hijosPorPadre.get(padre) ?? [];
+    lista.push(c);
+    hijosPorPadre.set(padre, lista);
+  });
+  const objetosPorContenedor = new Map<string, ObjetoDto[]>();
+  objetos.forEach((o) => {
+    if (!o.contenedor) return;
+    const lista = objetosPorContenedor.get(o.contenedor) ?? [];
+    lista.push(o);
+    objetosPorContenedor.set(o.contenedor, lista);
+  });
+
+  const salida: ObjetoEnDivision[] = [];
+  const visitados = new Set<string>();
+  const recorrer = (padreId: string, ruta: string[]): void => {
+    // Defensa ante ciclos del padrón: cada contenedor se visita una sola vez.
+    if (visitados.has(padreId)) return;
+    visitados.add(padreId);
+    (objetosPorContenedor.get(padreId) ?? []).forEach((objeto) => {
+      salida.push({
+        ...objeto,
+        divisionId: padreId === id ? null : padreId,
+        divisionNombre: ruta.length ? ruta[ruta.length - 1] : '',
+        divisionRuta: ruta.join(' › '),
+      });
+    });
+    (hijosPorPadre.get(padreId) ?? []).forEach((hijo) => {
+      recorrer(String(hijo.id), [...ruta, hijo.nombre]);
+    });
+  };
+  recorrer(id, []);
+  return salida;
+}
+
 /** Objetos de una habitación que NO viven dentro de ningún contenedor. */
 export async function objetosSueltosDeUbicacion(ubicacionId: string): Promise<ObjetoDto[]> {
   const objetos = await cargarObjetos();
@@ -431,9 +517,23 @@ export async function cargarInteriorDeNodo(nodo: NodoPortal): Promise<InteriorNo
     nodo.tipo === 'habitacion'
       ? await objetosSueltosDeUbicacion(nodo.id)
       : await objetosDeContenedor(nodo.id);
+  // LISTADO COMPLETO: en un CONTENEDOR se recorre todo su subárbol (el mueble y
+  // todas sus divisiones internas) para poder listar el inventario íntegro con
+  // la columna «División». La habitación no tiene subdivisiones propias: sus
+  // objetos viven directo en el cuarto (los de cada mueble se ven al abrirlo).
+  const objetosProfundos: ObjetoEnDivision[] =
+    nodo.tipo === 'contenedor'
+      ? await objetosDelSubarbol(nodo.id)
+      : objetos.map((o) => ({
+          ...o,
+          divisionId: null,
+          divisionNombre: '',
+          divisionRuta: '',
+        }));
   return {
     piezas: hijos.map((c) => nodoDesdeContenedor(c)),
     objetos,
+    objetosProfundos,
     geometriaHijos: geometriaDe(hijos),
     filas: nodo.filas,
     columnasPorFila: nodo.columnasPorFila,

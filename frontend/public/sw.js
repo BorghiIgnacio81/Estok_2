@@ -16,7 +16,26 @@
 // y descargar los assets frescos desde la red.
 // =============================================================================
 const CACHE_VERSION = 21;
-const CACHE_NAME = 'estok-cache-v' + CACHE_VERSION;
+
+// =============================================================================
+// BUILD ID DINÁMICO → INVALIDACIÓN AUTOMÁTICA DE LA CACHÉ DE ASSETS
+// -----------------------------------------------------------------------------
+// El cliente registra este SW como `/sw.js?v=<VITE_APP_BUILD_ID>` (ver
+// src/lib/layout/serviceWorker.ts). Cada despliegue tiene un build distinto, así
+// que:
+//   1. cambia la URL del script → el navegador instala un SW NUEVO;
+//   2. el nombre de caché incluye ese build → `activate` borra TODAS las cachés
+//      que no coincidan (assets viejos fuera, sin tocar CACHE_VERSION a mano).
+// Sin `?v=` (acceso directo al archivo) se conserva el nombre histórico.
+// =============================================================================
+const BUILD_ID = (() => {
+  try {
+    return new URL(self.location.href).searchParams.get('v') || '';
+  } catch (error) {
+    return '';
+  }
+})();
+const CACHE_NAME = 'estok-cache-v' + CACHE_VERSION + (BUILD_ID ? '-' + BUILD_ID : '');
 
 // =============================================================================
 // ASSETS DE INTERFAZ (imágenes de botones e iconos)

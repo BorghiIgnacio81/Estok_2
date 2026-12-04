@@ -1,8 +1,14 @@
 // =============================================================================
 // REDEPLOY BANNER - Detecta un nuevo deploy y ofrece recargar
 // Extraído de layouts/BaseLayout.astro (Fase A · refactor preventivo).
+//
+// El aviso muestra el NÚMERO REAL DE COMPILACIÓN del despliegue nuevo:
+//   «Versión 1.1.0 (Build 261204.1530-da8ef2f)»
+// El build sale del `deploy_timestamp` que publica `/api/version/` (formateado
+// YYMMDD.HHMM); si el backend no lo expone, se usa el build inyectado por Vite.
 // =============================================================================
 import { getToken } from '../../services/auth';
+import { APP_BUILD_ID, etiquetaVersionBuild, selloDeTimestamp } from './buildInfo';
 
 const token = getToken();
 
@@ -43,6 +49,13 @@ const token = getToken();
   function mostrarBannerRedeploy(versionInfo: { version: string; commit: string; deploy_timestamp: string | null }) {
     if (document.getElementById('redeployBanner')) return;
 
+    // BUILD del despliegue nuevo: sello YYMMDD.HHMM del timestamp del backend
+    // (o el hash corto del commit si el sello no se puede formatear).
+    const build =
+      selloDeTimestamp(versionInfo.deploy_timestamp) ||
+      String(versionInfo.commit || '').slice(0, 7) ||
+      APP_BUILD_ID;
+
     const banner = document.createElement('div');
     banner.id = 'redeployBanner';
     banner.className = 'fixed bottom-0 left-0 right-0 z-[9999] bg-blue-600 text-white px-4 py-3 shadow-2xl transform translate-y-full transition-transform duration-500 ease-out';
@@ -54,7 +67,7 @@ const token = getToken();
           </svg>
           <div>
             <p class="text-sm font-semibold">🚀 Nueva versión desplegada</p>
-            <p class="text-xs text-blue-200">Versión ${versionInfo.version} — Se recomienda recargar para ver los cambios.</p>
+            <p class="text-xs text-blue-200">${etiquetaVersionBuild(build, versionInfo.version)} — Se recomienda recargar para ver los cambios.</p>
           </div>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">

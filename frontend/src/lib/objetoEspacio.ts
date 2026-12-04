@@ -32,19 +32,29 @@ export interface NodoEspacioObjeto {
 }
 
 /**
- * Markup del bloque de propiedades. Nace OCULTO salvo que la pieza ya esté
- * declarada (`visible = declarado_movible`): el `change` del checkbox lo
- * muestra/oculta sin recargar.
+ * ACORDEÓN PLEGADO POR DEFECTO: el bloque de propiedades nace MINIMIZADO para
+ * no abrumar la pantalla al abrir una pieza, y se recuerda entre repintados
+ * (`conectarPropiedadesObjetoEspacio` repone el estado que dejó el operador).
+ */
+let acordeonPropiedadesAbierto = false;
+
+/**
+ * Markup del bloque de propiedades como ACORDEÓN (`<details>`).
+ *
+ * - Nace OCULTO salvo que la pieza ya esté declarada (`visible =
+ *   declarado_movible`): el `change` del checkbox lo muestra/oculta sin recargar.
+ * - Nace COLAPSADO (`open` sólo si el operador lo había abierto): el título es el
+ *   único contenido visible y los campos se despliegan a demanda.
  */
 export function propiedadesObjetoEspacioHtml(visible: boolean): string {
-  return `<div class="portal-objeto-propiedades" data-objeto-propiedades${visible ? '' : ' hidden'}>
-    <p class="portal-objeto-propiedades-titulo">🧾 Propiedades del objeto declarado</p>
+  return `<details class="portal-objeto-propiedades" data-objeto-propiedades${visible ? '' : ' hidden'}${acordeonPropiedadesAbierto ? ' open' : ''}>
+    <summary class="portal-objeto-propiedades-titulo" title="Desplegar u ocultar los datos del objeto (dueño, categoría, estado, valor estimado, notas y fotos)">🧾 Propiedades del objeto declarado</summary>
     ${camposObjetoEspacioHtml()}
     <div class="portal-objeto-propiedades-pie">
       <button type="button" class="portal-objeto-guardar" data-objeto-guardar>💾 Guardar datos del objeto</button>
       <span class="portal-objeto-guardado" data-objeto-guardado role="status"></span>
     </div>
-  </div>`;
+  </details>`;
 }
 
 /**
@@ -58,7 +68,7 @@ export function conectarPropiedadesObjetoEspacio(
   // Sólo los Contenedores tienen Objeto espejo (la Ubicación no lo expone).
   if (nodo.tipo !== 'contenedor') return;
 
-  const bloque = scope.querySelector<HTMLElement>('[data-objeto-propiedades]');
+  const bloque = scope.querySelector<HTMLDetailsElement>('[data-objeto-propiedades]');
   const casilla = scope.querySelector<HTMLInputElement>('[data-mueble-movil]');
   if (!bloque || !casilla) return;
 
@@ -100,13 +110,23 @@ export function conectarPropiedadesObjetoEspacio(
     return cargando;
   };
 
+  // ACORDEÓN: repone el plegado que dejó el operador (un guardado repinta el
+  // panel) y precarga los datos recién cuando el bloque está desplegado: cerrado
+  // no consume red ni pisa el formulario.
+  bloque.open = acordeonPropiedadesAbierto;
+  bloque.addEventListener('toggle', () => {
+    acordeonPropiedadesAbierto = bloque.open;
+    if (bloque.open && casilla.checked) void cargarDatos();
+  });
+
   reflejarVisibilidad();
   casilla.addEventListener('change', () => {
     reflejarVisibilidad();
-    if (casilla.checked) void cargarDatos();
+    if (casilla.checked && bloque.open) void cargarDatos();
   });
-  // Precarga inmediata: una pieza ya declarada abre el espacio con sus datos.
-  if (casilla.checked) void cargarDatos();
+  // Precarga inicial: una pieza ya declarada con el acordeón abierto (estado que
+  // dejó el operador) abre el espacio con sus datos ya cargados.
+  if (casilla.checked && bloque.open) void cargarDatos();
 
 
 

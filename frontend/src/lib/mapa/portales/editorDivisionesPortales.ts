@@ -57,9 +57,13 @@ import {
   desvincularSubespacioDePadre,
   puedeDesvincularse,
 } from './desvincularSubespacio';
-// «📋 Ver contenido interno»: inventario de objetos guardados en la caja/nodo
-// activo (punto 2 de las pruebas móviles) + acceso a la ficha del contenedor.
-import { contenidoInternoHtml, selectorPiezasHtml } from './contenidoInternoNodo';
+// «📦 Objetos guardados»: LISTADO COMPLETO del nodo (objetos sueltos + los de
+// cada división interna, con columna «División») + filtro por división.
+import {
+  contenidoInternoHtml,
+  initContenidoInterno,
+  selectorPiezasHtml,
+} from './contenidoInternoNodo';
 // Barra DESTACADA del contenedor activo: «🔎 Abrir ficha completa» del
 // inventario interno + la zona de suelta que recibe los objetos arrastrados
 // desde la bandeja del mismo panel.
@@ -361,7 +365,12 @@ export function pintarEditorDivisiones(
     selectorPiezasHtml(interior.piezas, {
       permiteDesvincular: nodo.tipo === 'contenedor',
     }) +
-    contenidoInternoHtml(nodo, interior.objetos);
+    // LISTADO COMPLETO DEL MUEBLE: todos los objetos del subárbol (nodo +
+    // divisiones internas) con la columna «División» y el filtro por división.
+    contenidoInternoHtml(nodo, interior.objetos, interior.objetosProfundos);
+  // FILTRO POR DIVISIÓN del listado: se conecta después del `innerHTML` (los
+  // nodos viejos mueren con el repintado, así que no hay listeners acumulados).
+  initContenidoInterno(host);
   // ACORDEÓN: repone el estado de plegado que tenía el operador antes del repintado
   // y memoriza cada toggle, para que un guardado no cierre la configuración.
   const acordeon = host.querySelector<HTMLDetailsElement>('[data-portal-divisiones]');

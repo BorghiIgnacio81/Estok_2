@@ -1,7 +1,19 @@
 // =============================================================================
 // PWA · SERVICE WORKER + BANNER DE NUEVA VERSIÓN
 // Extraído de layouts/BaseLayout.astro (Fase A · refactor preventivo).
+//
+// BUILD ID: el SW se registra como `/sw.js?v=<VITE_APP_BUILD_ID>`. Al cambiar el
+// build en cada despliegue cambia la URL del script → el navegador instala un SW
+// NUEVO (sw.js usa ese `?v=` como nombre de caché) → en `activate` borra las
+// cachés viejas. Resultado: la caché de assets se invalida sola en cada deploy,
+// sin subir CACHE_VERSION a mano.
 // =============================================================================
+
+import {
+  APP_BUILD_ID,
+  buildIdDeServiceWorker,
+  etiquetaVersionBuild,
+} from './buildInfo';
 
 
   // ===========================================================================
@@ -22,8 +34,9 @@
       window.location.reload();
     });
 
-    // Registrar el Service Worker
-    navigator.serviceWorker.register('/sw.js').then((registration) => {
+    // Registrar el Service Worker CON el build ID en la URL de registro: cada
+    // despliegue estrena URL de script y por lo tanto caché de assets nueva.
+    navigator.serviceWorker.register(`/sw.js?v=${encodeURIComponent(APP_BUILD_ID)}`).then((registration) => {
       swRegistration = registration;
 
       // =====================================================================
@@ -96,6 +109,13 @@
     // Evitar duplicados
     if (document.getElementById('updateBanner')) return;
 
+    // BUILD DEL DESPLIEGUE NUEVO: viaja en la URL del SW que quedó en `waiting`
+    // (`/sw.js?v=<build>`). Si no se puede leer, se usa el build del bundle.
+    const buildNuevo =
+      buildIdDeServiceWorker(registration.waiting?.scriptURL) ??
+      buildIdDeServiceWorker(registration.active?.scriptURL) ??
+      APP_BUILD_ID;
+
     const banner = document.createElement('div');
     banner.id = 'updateBanner';
     banner.className = 'fixed bottom-0 left-0 right-0 z-[9999] bg-green-600 text-white px-4 py-3 shadow-2xl transform translate-y-full transition-transform duration-500 ease-out';
@@ -107,7 +127,7 @@
           </svg>
           <div>
             <p class="text-sm font-semibold">🆕 Nueva versión disponible</p>
-            <p class="text-xs text-green-200">Hay una actualización de Estok lista para instalar.</p>
+            <p class="text-xs text-green-200">${etiquetaVersionBuild(buildNuevo)} — lista para instalar.</p>
           </div>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
