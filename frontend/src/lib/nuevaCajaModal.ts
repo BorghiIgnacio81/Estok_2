@@ -29,13 +29,11 @@ import { API_BASE_URL, enviarFormData, getAuthHeaders } from '../services/auth';
 import { showToast } from './toast';
 // LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
 import { notificarObjetosCambiados } from './latidoInventario';
+// DTOs de Ubicación: contrato ÚNICO en src/types/dominio.ts.
+import type { UbicacionDTO } from '../types/dominio';
 
 /** Opción mínima del selector de espacios (GET /api/ubicaciones/). */
-interface UbicacionOpcion {
-  id: string;
-  nombre: string;
-  es_espacio_virtual?: boolean;
-}
+type UbicacionOpcion = Pick<UbicacionDTO, 'id' | 'nombre' | 'es_espacio_virtual'>;
 
 /** Foto elegida para esta alta (se limpia en cada apertura/cierre). */
 let fotoSeleccionada: File | null = null;

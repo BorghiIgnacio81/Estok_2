@@ -5,10 +5,12 @@
 // =============================================================================
 
 export interface Props {
+  /** Ruta de destino del redirect (hoy el guard siempre manda a `/login`). */
   redirectTo?: string;
 }
 
-const { redirectTo = '/login' } = Astro.props;
+// El destino real lo fija el script del guard (REDIRECT_TO = '/login'): el prop
+// `redirectTo` queda en el contrato pero no se consume (variable muerta).
 ---
 
 <!-- AuthGuard: protege la ruta redirigiendo al login si no hay sesión -->

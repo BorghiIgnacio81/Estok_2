@@ -29,6 +29,8 @@ import {
 import { esHabitacionLimbo } from './taxonomiaContenedor';
 // LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
 import { notificarObjetosCambiados } from './latidoInventario';
+// DTOs de Ubicación/Contenedor: contrato ÚNICO en src/types/dominio.ts.
+import type { ContenedorDTO, UbicacionDTO } from '../types/dominio';
 
 /** Valor del selector que representa el limbo de mudanza (sin espacio fijo). */
 export const DESTINO_TRANSITO = '__transito__';
@@ -51,20 +53,10 @@ export interface DestinoCaja {
 }
 
 /** Forma mínima de una Ubicación del listado (`/ubicaciones/`). */
-interface UbicacionDto {
-  id: string;
-  nombre: string;
-  es_espacio_virtual?: boolean;
-}
+type UbicacionDto = UbicacionDTO;
 
 /** Forma mínima de un Contenedor del listado (`/contenedores/`). */
-interface ContenedorDto {
-  id: string;
-  nombre: string;
-  tipo?: string;
-  parent_contenedor?: string | null;
-  ubicacion_nombre?: string | null;
-}
+type ContenedorDto = ContenedorDTO;
 
 /** Una sola consulta de destinos por Estok cada 30 s (el panel repinta mucho). */
 let cacheDestinos: { estok: string | null; at: number; lista: DestinoCaja[] } | null = null;

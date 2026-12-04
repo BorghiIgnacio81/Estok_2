@@ -163,11 +163,9 @@ import AuthGuard from '../components/AuthGuard.astro';
       statusText.textContent = 'Verificando conexión con el motor de IA...';
       
       try {
-        const start = Date.now();
         const response = await fetch(`${API_BASE_URL}/objetos/test_ia_stress/`, {
           headers: getAuthHeaders(),
         });
-        const elapsed = Date.now() - start;
         const data = await response.json();
 
         if (response.ok && data.status === 'ok') {

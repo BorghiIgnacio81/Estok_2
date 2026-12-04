@@ -15,7 +15,6 @@ Uso:
 
 from django.core.management.base import BaseCommand
 from django.contrib.auth.hashers import make_password
-from django.utils import timezone
 from inventario.models import (
     Role, CustomUser, Estok, Membresia,
     Ubicacion, Contenedor,

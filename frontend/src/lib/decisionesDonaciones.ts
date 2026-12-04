@@ -21,6 +21,8 @@ import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 import { escapeHtml as escapar } from './escapeHtml';
 // Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
 import { el } from './dom';
+// FECHAS: helper ÚNICO del frontend (src/utils/formatoFecha.ts).
+import { fechaCorta } from '../utils/formatoFecha';
 import { puedeAdministrarFisico } from './descarteGracia';
 import { tarjetaObjetoHtml } from './decisionesTarjeta';
 import type { ObjetoDecision } from './decisionesTarjeta';
@@ -47,18 +49,6 @@ export interface DestinoDonacion {
 export function badgeDonacionHtml(): string {
   return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full '
     + 'bg-pink-100 text-pink-800 text-[11px] font-bold">🎁 Donar</span>';
-}
-
-/** Fecha corta es-AR (dd/mm/aaaa) de un ISO 8601 del backend. */
-function fechaCorta(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return '';
-  return fecha.toLocaleDateString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
 }
 
 /** Nombre del destinatario registrado o externo ('' si no hay dato). */
@@ -93,7 +83,7 @@ export function pieDonacionHtml(obj: ObjetoDecision): string {
 
   const despachada = Boolean(obj.donacion_despachada);
   const estado = despachada
-    ? `✅ Entrega despachada${obj.despachado_en ? ` · ${fechaCorta(obj.despachado_en)}` : ''}`
+    ? `✅ Entrega despachada${obj.despachado_en ? ` · ${fechaCorta(obj.despachado_en, '')}` : ''}`
     : '🎁 Pendiente de despacho';
 
   return `

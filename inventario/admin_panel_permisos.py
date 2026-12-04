@@ -18,7 +18,7 @@ La lógica NO vive acá: `services/permisos_botones.py` (reglas) y
 import logging
 import uuid
 
-from django.contrib import admin, messages
+from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse

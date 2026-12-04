@@ -22,6 +22,8 @@
 // =============================================================================
 
 import { escapeHtml as esc } from '../escapeHtml';
+// FECHAS: helper ÚNICO del frontend (src/utils/formatoFecha.ts).
+import { fechaCortaSinZona } from '../../utils/formatoFecha';
 import { chipEstado, ETIQUETA_ESTADO, fotoDe } from '../listadoObjetosPiezas';
 import type { ObjetoArbol } from '../listadoObjetosPiezas';
 
@@ -65,13 +67,7 @@ function ubicacionTexto(obj: ObjetoArbol): string {
   return String(obj.ubicacion_display || obj.ubicacion_nombre || obj.contenedor_etiqueta || '').trim();
 }
 
-/** Fecha de registro en formato dd/mm/aaaa ('' si el payload no la trae). */
-function fechaTexto(obj: ObjetoArbol): string {
-  const iso = String(obj.fecha_registro || '').trim();
-  const partes = iso.slice(0, 10).split('-');
-  if (partes.length !== 3 || partes.some((parte) => !parte)) return '';
-  return partes[2] + '/' + partes[1] + '/' + partes[0];
-}
+/** Fecha de registro del objeto en dd/mm/aaaa ('' si el payload no la trae). */
 
 /** Texto visible del estado de conservación ('' si no tiene estado cargado). */
 function estadoTexto(obj: ObjetoArbol): string {
@@ -133,7 +129,7 @@ function filaHtml(obj: ObjetoArbol): string {
   const contenedor = String(obj.contenedor_etiqueta || '').trim();
   const categoria = String(obj.categoria_nombre || '').trim();
   const estado = estadoTexto(obj);
-  const fecha = fechaTexto(obj);
+  const fecha = fechaCortaSinZona(obj.fecha_registro, '');
 
   const insignia = contenedor
     ? '<span class="tabla-objetos-contenedor" title="' + esc(contenedor) + '">'

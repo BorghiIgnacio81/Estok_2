@@ -16,6 +16,8 @@ import { contenedorToastFijo, mostrarToastFijo } from '../toastFijo';
 // ESCAPADO HTML: helper ÚNICO del frontend (lib/escapeHtml). Se re-exporta con
 // el nombre histórico porque otros módulos del mapa lo importan desde acá.
 import { escapeHtml } from '../escapeHtml';
+// DTOs de Ubicación: contrato ÚNICO en src/types/dominio.ts.
+import type { UbicacionDTO } from '../../types/dominio';
 
 export { escapeHtml };
 
@@ -46,47 +48,12 @@ export interface EstokConfig {
   grid_columnas: number;
 }
 
-export interface UbicacionPlano {
-  id: string;
-  nombre: string;
-  piso?: string;
-  /** Pared donde se colocó la puerta arrastrable (TOP | BOTTOM | LEFT | RIGHT). */
-  posicion_puerta?: string | null;
-  /** División padre del Mapa Estok donde se encastra esta habitación. */
-  parent_ubicacion?: string | null;
-  parent_ubicacion_nombre?: string | null;
-  parent_grid_row?: number | null;
-  parent_grid_col?: number | null;
-  grid_colspan?: number | null;
-  grid_rowspan?: number | null;
-  /** Sub-grilla interna de la división: filas internas / columnas / asimétrica. */
-  grid_filas?: number | null;
-  grid_columnas?: number | null;
-  grid_filas_config?: number[] | null;
-  largo?: string | number | null;
-  ancho?: string | number | null;
-  alto?: string | number | null;
-  foto?: string | null;
-  /** Medidas visuales de la tarjeta en el lienzo interactivo (resizing en vivo). */
-  ui_width?: string | null;
-  ui_height?: string | null;
-  /** Coordenadas elásticas del rectángulo libre (Modo Planta Única). */
-  ui_left?: string | null;
-  ui_top?: string | null;
-  /** ID relacional del grupo de fusión (espacios en "L"): mismo valor = mismo espacio. */
-  fusion_grupo?: string | null;
-  /** «Espacio Único»: bloque monolítico sin subdivisiones internas. */
-  espacio_unico?: boolean;
-  /**
-   * ESPACIO VIRTUAL / DE SISTEMA (limbo «En Tránsito» o «Zona de Mudanza»).
-   * Lo expone `UbicacionSerializer.es_espacio_virtual` y lo consume
-   * `lib/ubicacionesVirtuales.ts` para NO dibujarlo dentro del plano.
-   */
-  es_espacio_virtual?: boolean;
-  contenedores_count?: number;
-  objetos_count?: number;
-  sububicaciones_count?: number;
-}
+/**
+ * Ubicación (planta, habitación, división o espacio virtual) del Mapa Estok.
+ * Contrato COMPLETO en src/types/dominio.ts: acá sólo se conserva el nombre
+ * histórico para no tocar a los consumidores del mapa.
+ */
+export type UbicacionPlano = UbicacionDTO;
 
 // =============================================================================
 // HELPERS

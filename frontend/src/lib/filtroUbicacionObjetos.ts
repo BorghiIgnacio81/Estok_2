@@ -27,6 +27,8 @@ import type {
   PayloadArbol,
 } from './listadoObjetosPiezas';
 import type { NodoCaja } from './rutaCajaMinimapas';
+// DTOs de Ubicación/Contenedor: contrato ÚNICO en src/types/dominio.ts.
+import type { ContenedorDTO, UbicacionDTO } from '../types/dominio';
 
 /** Naturaleza de la opción elegida en el combo «Filtro por Ubicación». */
 export type TipoSeleccionUbicacion = 'todas' | 'ubicacion' | 'contenedor';
@@ -38,18 +40,13 @@ export interface SeleccionUbicacion {
   id: string;
 }
 
-/** Contenedor mínimo que necesita el índice (lo satisface `ContenedorRuta`). */
-export interface ContenedorFiltro {
-  id: string;
-  ubicacion: string | null;
-  parent_contenedor: string | null;
-}
+/** Contenedor mínimo que necesita el índice (contrato: src/types/dominio.ts). */
+export type ContenedorFiltro = Required<
+  Pick<ContenedorDTO, 'id' | 'ubicacion' | 'parent_contenedor'>
+>;
 
-/** Ubicación mínima que necesita el índice (lo satisface `UbicacionPlano`). */
-export interface UbicacionFiltro {
-  id: string;
-  fusion_grupo?: string | null;
-}
+/** Ubicación mínima que necesita el índice (contrato: src/types/dominio.ts). */
+export type UbicacionFiltro = Pick<UbicacionDTO, 'id' | 'fusion_grupo'>;
 
 /** Índice espacial en memoria (contenedores + espacios fusionados). */
 export interface IndiceFiltroUbicacion {

@@ -170,7 +170,7 @@ export const prerender = false;
   let grillaInterna = { filas: 3, columnas: 3 };
   let haySeccionPadre = false;
 
-  import {getAuthHeaders, getToken, API_BASE_URL} from '../../../services/auth';
+  import {getAuthHeaders, API_BASE_URL} from '../../../services/auth';
   // MÓDULO UNIFICADO DE MINIMAPAS (modo visor): única autoridad de dibujo.
   import {
     celdasOcupadasDe,
@@ -181,6 +181,8 @@ export const prerender = false;
   // ESTADO DE CONSERVACIÓN: chip único (rótulo + color) derivado de
   // ETIQUETA_ESTADO — la misma presentación que /objetos y /objetos/<id>.
   import { badgeEstadoHtml } from '../../../lib/estadoConservacion';
+  // MONEDA: helper ÚNICO del frontend (sin formateos inline).
+  import { formatearMoneda } from '../../../lib/formatoMoneda';
 
 
   // ===========================================================================
@@ -321,7 +323,7 @@ export const prerender = false;
 
         const estadoBadge = badgeEstadoHtml(obj.estado_conservacion);
         const valor = obj.valor_estimado
-          ? `$${parseFloat(obj.valor_estimado).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`
+          ? formatearMoneda(obj.valor_estimado)
           : '—';
 
         return `

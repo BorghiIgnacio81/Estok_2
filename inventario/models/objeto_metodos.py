@@ -4,8 +4,6 @@ productos.py por debajo del limite de 400 lineas (Fase A refactor preventivo).
 """
 
 from .base import (
-    models,
-    uuid,
     timezone,
 )
 

@@ -30,6 +30,8 @@ import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 import { ASSET_MUEBLE } from './assetsUi';
 // Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
 import { el } from './dom';
+// FECHAS: helper ÚNICO del frontend (src/utils/formatoFecha.ts).
+import { fechaCorta } from '../utils/formatoFecha';
 import { escapeHtml as escapar } from './escapeHtml';
 import { formatearMoneda } from './formatoMoneda';
 import { EVENTO_DECISION_CAMBIADA } from './eventosDecisiones';
@@ -119,18 +121,6 @@ function mostrar(id: string, visible: boolean): void {
   el(id)?.classList.toggle('hidden', !visible);
 }
 
-/** Fecha corta es-AR (dd/mm/aaaa) de un ISO 8601 del backend. */
-function formatearFecha(iso: string | null): string {
-  if (!iso) return '—';
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return '—';
-  return fecha.toLocaleDateString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
 /** Foto de la fila (placeholder de mueble cuando el objeto no tiene fotos). */
 function fotoHtml(url: string | null): string {
   return `<img src="${url ? escapar(url) : ASSET_MUEBLE}" alt="" loading="lazy"
@@ -172,7 +162,7 @@ function filaVentaHtml(venta: VentaHistorico): string {
       <div class="min-w-0 flex-1 flex flex-col gap-0.5">
         <p class="text-sm font-semibold text-gray-900 truncate" title="${escapar(venta.nombre)}">${escapar(venta.nombre)}</p>
         ${contextoHtml(venta.categoria_nombre, venta.dueno_nombre)}
-        <p class="text-[11px] text-gray-500 truncate">📅 ${formatearFecha(venta.vendido_en)}${canal}</p>
+        <p class="text-[11px] text-gray-500 truncate">📅 ${fechaCorta(venta.vendido_en)}${canal}</p>
         <div class="mt-0.5">${vendedor}</div>
       </div>
       <div class="shrink-0 text-right">
@@ -196,7 +186,7 @@ function filaTiradoHtml(objeto: TiradoHistorico): string {
       <div class="min-w-0 flex-1 flex flex-col gap-0.5">
         <p class="text-sm font-semibold text-gray-900 truncate" title="${escapar(objeto.nombre)}">${escapar(objeto.nombre)}</p>
         ${contextoHtml(objeto.categoria_nombre, objeto.dueno_nombre)}
-        <p class="text-[11px] text-gray-500 truncate">📅 Descartado / donado el ${formatearFecha(objeto.descarte_en)}</p>
+        <p class="text-[11px] text-gray-500 truncate">📅 Descartado / donado el ${fechaCorta(objeto.descarte_en)}</p>
       </div>
       <span class="shrink-0 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-800">🗑️ Tirado / Donado</span>
     </article>`;
@@ -229,7 +219,7 @@ function filaDonacionHtml(donacion: DonacionHistorico): string {
 
   const estado = donacion.donacion_despachada
     ? `✅ Despachada${donacion.despachado_por_nombre ? ` por ${escapar(donacion.despachado_por_nombre)}` : ''}`
-      + `${donacion.despachado_en ? ` · ${formatearFecha(donacion.despachado_en)}` : ''}`
+      + `${donacion.despachado_en ? ` · ${fechaCorta(donacion.despachado_en)}` : ''}`
     : '🎁 Pendiente de despacho';
 
   return `
@@ -239,7 +229,7 @@ function filaDonacionHtml(donacion: DonacionHistorico): string {
         <p class="text-sm font-semibold text-gray-900 truncate" title="${escapar(donacion.nombre)}">${escapar(donacion.nombre)}</p>
         ${contextoHtml(donacion.categoria_nombre, donacion.dueno_nombre)}
         <p class="text-[11px] text-gray-600 truncate" title="${detalle}">${detalle}</p>
-        <p class="text-[11px] text-gray-500 truncate">📅 Donado el ${formatearFecha(donacion.donado_en)}</p>
+        <p class="text-[11px] text-gray-500 truncate">📅 Donado el ${fechaCorta(donacion.donado_en)}</p>
         <p class="text-[11px] font-semibold ${donacion.donacion_despachada ? 'text-emerald-700' : 'text-pink-700'} truncate">${estado}</p>
       </div>
       <span class="shrink-0 rounded-full border border-pink-200 bg-pink-50 px-2 py-0.5 text-[10px] font-semibold text-pink-800">🎁 Donar</span>

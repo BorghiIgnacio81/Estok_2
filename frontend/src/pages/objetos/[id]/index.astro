@@ -356,6 +356,9 @@ export const prerender = false;
   // ESTADO DE CONSERVACIÓN: rótulo + clase de color desde la fuente ÚNICA
   // compartida (ETIQUETA_ESTADO), igual que /objetos y /contenedores/<id>.
   import { etiquetaEstado } from '../../../lib/estadoConservacion';
+  // MONEDA y FECHAS: helpers ÚNICOS del frontend (sin formateos inline).
+  import { formatearMoneda } from '../../../lib/formatoMoneda';
+  import { fechaCorta, fechaLarga } from '../../../utils/formatoFecha';
 
   // ===========================================================================
   // MAPEOS VISUALES
@@ -409,10 +412,10 @@ export const prerender = false;
               const diffSign = diff > 0 ? '+' : '';
               return `
                 <tr class="border-b border-gray-100 hover:bg-gray-50">
-                  <td class="py-2 px-3 text-gray-600">${new Date(h.fecha_cambio).toLocaleDateString('es-AR')}</td>
-                  <td class="py-2 px-3 text-right text-gray-600">${h.valor_anterior ? `$${Number(h.valor_anterior).toLocaleString('es-AR')}` : '—'}</td>
-                  <td class="py-2 px-3 text-right font-medium">$${Number(h.valor_nuevo).toLocaleString('es-AR')}</td>
-                  <td class="py-2 px-3 text-right ${diffClass} font-medium">${diffSign}$${Number(diff).toLocaleString('es-AR')} (${h.porcentaje_cambio ? `${diffSign}${Number(h.porcentaje_cambio).toFixed(1)}%` : '—'})</td>
+                  <td class="py-2 px-3 text-gray-600">${fechaCorta(h.fecha_cambio)}</td>
+                  <td class="py-2 px-3 text-right text-gray-600">${h.valor_anterior ? formatearMoneda(h.valor_anterior) : '—'}</td>
+                  <td class="py-2 px-3 text-right font-medium">${formatearMoneda(h.valor_nuevo)}</td>
+                  <td class="py-2 px-3 text-right ${diffClass} font-medium">${diffSign}${formatearMoneda(diff)} (${h.porcentaje_cambio ? `${diffSign}${Number(h.porcentaje_cambio).toFixed(1)}%` : '—'})</td>
                   <td class="py-2 px-3 text-gray-600">${h.motivo || '—'}</td>
                 </tr>
               `;
@@ -538,11 +541,9 @@ export const prerender = false;
       estadoObj.className = `inline-block font-semibold text-sm px-2 py-0.5 rounded-full ${estadoInfo.clase}`;
       document.getElementById('colorObj')!.textContent = obj.color || '—';
       document.getElementById('valorObj')!.textContent = obj.valor_estimado
-        ? `$${Number(obj.valor_estimado).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`
+        ? formatearMoneda(obj.valor_estimado)
         : '—';
-      document.getElementById('fechaObj')!.textContent = new Date(obj.fecha_registro).toLocaleDateString('es-AR', {
-        year: 'numeric', month: 'long', day: 'numeric'
-      });
+      document.getElementById('fechaObj')!.textContent = fechaLarga(obj.fecha_registro);
       document.getElementById('ubicacionObj')!.textContent = obj.ubicacion_nombre || 'Sin ubicación';
       document.getElementById('contenedorObj')!.textContent = obj.contenedor_nombre || 'Sin contenedor';
 

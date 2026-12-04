@@ -12,10 +12,9 @@ import os
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework import status
-from django.db.models import Sum
 from django.core.cache import cache
 
-from ....models import Objeto, Ubicacion, Contenedor, FotoObjeto, BOTON_COMPARAR_PRECIO
+from ....models import Objeto, FotoObjeto, BOTON_COMPARAR_PRECIO
 from ...serializers import FotoObjetoUploadSerializer
 from ....services.mercadolibre_oauth import get_valid_access_token
 from ....services.precio_referencia_service import obtener_precio_referencia_ml

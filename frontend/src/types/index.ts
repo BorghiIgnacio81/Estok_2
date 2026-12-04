@@ -4,6 +4,14 @@
 // =============================================================================
 
 // =============================================================================
+// CONTRATO DEL BACKEND (DTO canónicos) — FUENTE ÚNICA de Ubicación, Contenedor,
+// Objeto y Foto. Los módulos de lib/ derivan de acá (Pick / extends) en vez de
+// redeclarar los campos por su cuenta (auditoría §3.2).
+// =============================================================================
+
+export type { ContenedorDTO, FotoDTO, ObjetoDTO, UbicacionDTO } from './dominio';
+
+// =============================================================================
 // ENUMS
 // =============================================================================
 

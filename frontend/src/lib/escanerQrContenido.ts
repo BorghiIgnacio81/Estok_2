@@ -17,43 +17,19 @@
 
 import { API_BASE_URL } from '../services/auth';
 import { fetchQrConTimeout } from './qrComun';
+// DTOs de Contenedor/Objeto: contrato ÚNICO en src/types/dominio.ts.
+import type { ContenedorDTO, ObjetoDTO } from '../types/dominio';
 
 /** Tope de ancestros que se recorren para armar la ruta de ubicación. */
 const PROFUNDIDAD_MAXIMA = 5;
 /** Filas por página al traer el contenido del contenedor escaneado. */
 const FILAS_POR_PAGINA = 50;
 
-/** Contrato mínimo del contenedor que devuelve /api/contenedores/<id>/. */
-export interface ContenedorApi {
-  id: string;
-  nombre: string;
-  descripcion?: string | null;
-  /** UUID de la habitación/espacio al que pertenece (nombre del campo FK). */
-  ubicacion?: string | null;
-  /** Alias normalizado de `ubicacion` (lo usa el editor del escáner). */
-  ubicacion_id?: string | null;
-  ubicacion_nombre?: string | null;
-  parent_contenedor?: string | null;
-  objetos_count?: number;
-  subcontenedores_count?: number;
-  /**
-   * FOTO DE PORTADA del mueble/caja (URL de `/media/contenedores/...`). Es la
-   * misma que se edita en el modal de /almacenamiento y se muestra como
-   * encabezado del resultado del escaneo.
-   */
-  foto?: string | null;
-}
+/** Contrato del contenedor que devuelve /api/contenedores/<id>/ (src/types/dominio.ts). */
+export type ContenedorApi = ContenedorDTO;
 
-/** Contrato mínimo del objeto que devuelve /api/objetos/<id>/ o su listado. */
-export interface ObjetoApi {
-  id: string;
-  nombre: string;
-  categoria_nombre?: string | null;
-  valor_estimado?: string | number | null;
-  ubicacion_display?: string | null;
-  foto_principal?: string | null;
-  fotos?: Array<{ imagen?: string; es_principal?: boolean }>;
-}
+/** Contrato del objeto que devuelve /api/objetos/<id>/ o su listado (src/types/dominio.ts). */
+export type ObjetoApi = ObjetoDTO;
 
 /** Contenido completo de una caja/contenedor. */
 export interface ContenidoContenedor {

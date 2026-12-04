@@ -169,7 +169,7 @@ export const prerender = false;
   // EDICIÓN DE UBICACIÓN
   // ===========================================================================
 
-  import {getAuthHeaders, getToken, API_BASE_URL} from '../../../../services/auth';
+  import {getAuthHeaders, API_BASE_URL} from '../../../../services/auth';
   // Panel unificado del mueble declarado dentro de esta ubicación.
   import { prepararObjetoUbicacion, recolectarObjetoUbicacion } from '../../../../lib/ubicacionEditarObjeto';
 
@@ -199,7 +199,6 @@ export const prerender = false;
   const fotoActualImg = document.getElementById('fotoActual') as HTMLImageElement;
 
   let fotoFile: File | null = null;
-  let fotoUrlOriginal: string | null = null;
 
   // ===========================================================================
   // CARGA DE DATOS
@@ -229,7 +228,6 @@ export const prerender = false;
 
       // Foto actual
       if (ubicacion.foto) {
-        fotoUrlOriginal = ubicacion.foto;
         fotoActualImg.src = ubicacion.foto;
         fotoActualContainer.classList.remove('hidden');
       }

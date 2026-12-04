@@ -6,7 +6,6 @@ lineas (Fase A refactor preventivo).
 from .base import (
     models,
     uuid,
-    timezone,
 )
 
 

@@ -16,63 +16,18 @@ import { getAuthHeaders, getToken, normalizarUrlApi, API_BASE_URL } from '../ser
 
 // =============================================================================
 // DTOs (respuestas de /api/ubicaciones/, /api/contenedores/ y /api/objetos/)
+// -----------------------------------------------------------------------------
+// El contrato de estas tres entidades vive en src/types/dominio.ts (FUENTE
+// ÚNICA). Los nombres históricos se conservan como alias para no tocar a los
+// consumidores de este módulo.
 // =============================================================================
 
-export interface UbicacionDto {
-  id: string;
-  nombre: string;
-  piso?: string;
-  parent_ubicacion?: string | null;
-  parent_grid_row?: number | null;
-  parent_grid_col?: number | null;
-  objetos_count?: number;
-  contenedores_count?: number;
-  sububicaciones_count?: number;
-  /** Geometría real persistida (% del lienzo): silueta proporcional del plano. */
-  ui_left?: string | null;
-  ui_top?: string | null;
-  ui_width?: string | null;
-  ui_height?: string | null;
-  /** Espacio VIRTUAL de sistema (limbo «En Tránsito»): fuera de todo plano. */
-  es_espacio_virtual?: boolean;
-}
+import type { ContenedorDTO, ObjetoDTO, UbicacionDTO } from '../types/dominio';
 
-export interface ContenedorDto {
-  id: string;
-  nombre: string;
-  ubicacion?: string | null;
-  procedencia_nombre?: string | null;
-  parent_contenedor?: string | null;
-  tipo?: string;
-  es_inmueble?: boolean;
-  /** 🔒 Lote 27 · Declaración explícita del operador (checkbox «🎒 Mueble Móvil /
-   *  Objeto»): `true` = bulto mudable; `false`/ausente = ARQUITECTURA del espacio,
-   *  excluida de la mudanza general y del modal «Mudar Todo el Stock». */
-  declarado_movible?: boolean | null;
-  objetos_count?: number;
-  subcontenedores_count?: number;
-  foto?: string | null;
-  /** Geometría real persistida (% del lienzo del ambiente que lo contiene). */
-  ui_left?: string | null;
-  ui_top?: string | null;
-  ui_width?: string | null;
-  ui_height?: string | null;
-}
+export type UbicacionDto = UbicacionDTO;
+export type ContenedorDto = ContenedorDTO;
+export type ObjetoDto = ObjetoDTO;
 
-export interface ObjetoDto {
-  id: string;
-  nombre: string;
-  estok?: string | null;
-  ubicacion?: string | null;
-  ubicacion_nombre?: string | null;
-  contenedor?: string | null;
-  contenedor_nombre?: string | null;
-  objeto_padre?: string | null;
-  es_contenedor?: boolean;
-  categoria_nombre?: string | null;
-  foto_principal?: string | null;
-  deleted_at?: string | null;
-}
 
 /** Elemento arrastrable: el `origen` indica la FK que espera el endpoint. */
 export interface ItemMudanza {

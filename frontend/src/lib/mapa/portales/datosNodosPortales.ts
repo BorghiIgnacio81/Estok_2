@@ -27,11 +27,13 @@ import { esEspacioVirtual, filtrarEspaciosDePlano } from '../../ubicacionesVirtu
 // FOTO REAL del objeto (foto_principal / foto / imagen_url): fuente ÚNICA de la
 // resolución de la imagen en todo el inventario.
 import { fotoRealObjeto } from '../../objetos/minifotoObjeto';
+// DTOs de Contenedor/Objeto: contrato ÚNICO en src/types/dominio.ts (acá sólo se
+// declaran los campos que este padrón exige OBLIGATORIOS).
+import type { ContenedorDTO, ObjetoDTO } from '../../../types/dominio';
 
-/** Contenedor del padrón, normalizado para la cascada. */
-export interface ContenedorDto {
-  id: string;
-  nombre: string;
+/** Contenedor del padrón, normalizado para la cascada (contrato: src/types/dominio.ts). */
+export interface ContenedorDto extends ContenedorDTO {
+  /** Tipo canónico del contenedor (obligatorio en este padrón). */
   tipo: string;
   es_inmueble: boolean;
   espacio_unico: boolean;
@@ -64,9 +66,7 @@ export interface ContenedorDto {
 }
 
 /** Objeto del padrón, normalizado para la cascada (grilla directa y tránsito). */
-export interface ObjetoDto {
-  id: string;
-  nombre: string;
+export interface ObjetoDto extends ObjetoDTO {
   contenedor: string | null;
   ubicacion: string | null;
   parent_grid_row: number | null;

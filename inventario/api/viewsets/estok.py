@@ -9,7 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from ...models import Estok, Membresia, CodigoInvitacion, Role, CustomUser
+from ...models import Estok, Membresia, CodigoInvitacion
 from ...services.email_service import (
     MENSAJE_DESTINATARIO_INEXISTENTE,
     enviar_invitacion_estok,
@@ -19,7 +19,7 @@ from ...services.mapa_estok_service import MapaEstokService
 from ..tenant_activo import estok_id_de_request
 from ..serializers import (
     EstokSerializer, EstokCreateSerializer,
-    MembresiaSerializer, CodigoInvitacionSerializer,
+    CodigoInvitacionSerializer,
     UnirseConCodigoSerializer, CambiarEstokActivoSerializer,
     MapaEstokSerializer,
 )

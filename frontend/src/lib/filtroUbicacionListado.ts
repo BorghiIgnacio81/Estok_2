@@ -27,6 +27,8 @@ import {
 } from './filtroUbicacionObjetos';
 import type { IndiceFiltroUbicacion } from './filtroUbicacionObjetos';
 import type { PayloadArbol } from './listadoObjetosPiezas';
+// DTOs de Ubicación/Contenedor: contrato ÚNICO en src/types/dominio.ts.
+import type { ContenedorDTO, UbicacionDTO } from '../types/dominio';
 
 /** Etiqueta legible de la naturaleza del contenedor en el combo. */
 const ETIQUETA_TIPO_CONTENEDOR: Record<string, string> = {
@@ -44,21 +46,13 @@ export interface RecorteUbicacion {
   activo: boolean;
 }
 
-/** Ubicación mínima que consume el combo. */
-interface UbicacionSelect {
-  id: string;
-  nombre: string;
-  parent_ubicacion_nombre?: string | null;
-}
+/** Ubicación mínima que consume el combo (contrato: src/types/dominio.ts). */
+type UbicacionSelect = Pick<UbicacionDTO, 'id' | 'nombre' | 'parent_ubicacion_nombre'>;
 
-/** Contenedor mínimo que consume el combo. */
-interface ContenedorSelect {
-  id: string;
-  nombre: string;
-  tipo: string;
-  ubicacion: string | null;
-  parent_contenedor: string | null;
-}
+/** Contenedor mínimo que consume el combo (contrato: src/types/dominio.ts). */
+type ContenedorSelect = Required<
+  Pick<ContenedorDTO, 'id' | 'nombre' | 'tipo' | 'ubicacion' | 'parent_contenedor'>
+>;
 
 let selectFiltro: HTMLSelectElement | null = null;
 let indice: IndiceFiltroUbicacion = indiceFiltroVacio();

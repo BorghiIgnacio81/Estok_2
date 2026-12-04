@@ -49,10 +49,6 @@ let fotoSeleccionadaUrl: string | null = null;
 // -----------------------------------------------------------------------------
 
 
-function formatUSD(val: string | null | undefined): string {
-  return formatearMoneda(val);
-}
-
 // -----------------------------------------------------------------------------
 // Pasos del modal
 // -----------------------------------------------------------------------------
@@ -78,7 +74,7 @@ export function abrirPublicarObjeto(objeto: ObjetoPublicable): void {
   const nombre = el('publicarObjetoNombre');
   if (nombre) nombre.textContent = objeto.nombre;
   const valor = el('publicarObjetoValor');
-  if (valor) valor.textContent = objeto.valor ? `Valor estimado: ${formatUSD(objeto.valor)}` : '';
+  if (valor) valor.textContent = objeto.valor ? `Valor estimado: ${formatearMoneda(objeto.valor)}` : '';
 
   el('publicarModal')?.classList.remove('hidden');
 }

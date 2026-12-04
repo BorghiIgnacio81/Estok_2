@@ -12,7 +12,6 @@ No se pierde capacidad de almacenamiento.
 from .base import (
     models,
     uuid,
-    timezone,
 )
 from .objeto_metodos import ObjetoMetodosMixin
 from .historial_precio import HistorialPrecio  # noqa: F401

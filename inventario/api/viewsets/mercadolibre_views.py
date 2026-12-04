@@ -9,7 +9,6 @@ import traceback
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.shortcuts import redirect
 
 from ...models import CustomUser, BOTON_SYNC_MERCADOLIBRE
 from ...services.mercadolibre_oauth import (

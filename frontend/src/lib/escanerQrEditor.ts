@@ -23,6 +23,8 @@ import { fetchQrConTimeout } from './qrComun';
 // /almacenamiento (una sola implementación de subida/cambio/eliminación).
 import { crearSeccionFotoPortada, eliminarFotoPortada, subirFotoPortada } from './fotoPortadaContenedor';
 import type { ContenedorResuelto } from './escanerQrContenido';
+// DTOs de Ubicación: contrato ÚNICO en src/types/dominio.ts.
+import type { UbicacionDTO } from '../types/dominio';
 
 /** Callbacks del editor: el modal decide qué repintar al guardar/cancelar. */
 export interface OpcionesEditorCaja {
@@ -31,10 +33,7 @@ export interface OpcionesEditorCaja {
 }
 
 /** Ubicación (habitación/espacio) ofrecida en el selector «Mover a…». */
-interface UbicacionApi {
-  id: string;
-  nombre: string;
-}
+type UbicacionApi = Pick<UbicacionDTO, 'id' | 'nombre'>;
 
 const CLASE_CONTROL =
   'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-slate-100 disabled:text-gray-400';

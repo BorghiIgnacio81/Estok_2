@@ -122,7 +122,7 @@ async function desplazarHermanoALaIzquierda(item: ItemADesplazar): Promise<boole
  *      de grid_filas_config, hermético al Estok activo vía headers.
  */
 export async function eliminarDivisionDeFilaEnGrid(opts: OpcionesQuitarDivision): Promise<boolean> {
-  const { subId, nombre, mueble, fila, col, columnasAnterior, aDesplazar } = opts;
+  const { subId, nombre, mueble, fila, columnasAnterior, aDesplazar } = opts;
 
   const borrado = await borrarContenedorApi(subId, nombre);
   if (!borrado) return false;

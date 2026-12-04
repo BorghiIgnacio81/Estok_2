@@ -19,9 +19,7 @@ from pathlib import Path
 from typing import Optional
 
 import qrcode
-from qrcode.image.pil import PilImage
 from django.conf import settings
-from django.core.files.base import ContentFile
 
 logger = logging.getLogger(__name__)
 

@@ -21,9 +21,6 @@ import {
   // ===========================================================================
 
   if ('serviceWorker' in navigator) {
-    // Variable para tracking de registro
-    let swRegistration: ServiceWorkerRegistration | null = null;
-
     // =====================================================================
     // CONTROLLERCHANGE: Cuando el nuevo SW toma control (después de que
     // el usuario hizo clic en "Actualizar ahora" y se llamó a
@@ -37,8 +34,6 @@ import {
     // Registrar el Service Worker CON el build ID en la URL de registro: cada
     // despliegue estrena URL de script y por lo tanto caché de assets nueva.
     navigator.serviceWorker.register(`/sw.js?v=${encodeURIComponent(APP_BUILD_ID)}`).then((registration) => {
-      swRegistration = registration;
-
       // =====================================================================
       // DETECCIÓN DE NUEVO SW (updatefound)
       // Cuando el browser detecta que el sw.js cambió (porque el hash o

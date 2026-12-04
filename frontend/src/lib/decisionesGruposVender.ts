@@ -17,6 +17,8 @@
 // =============================================================================
 
 import { refOpcional } from './dom';
+// FECHAS: helper ÚNICO del frontend (src/utils/formatoFecha.ts).
+import { fechaCorta } from '../utils/formatoFecha';
 import {
   botonPublicacionExternaHtml,
   escapar,
@@ -134,6 +136,6 @@ function pieDespachoHtml(obj: ObjetoDecision): string {
   const por = obj.despachado_por_nombre ? ` · ${escapar(obj.despachado_por_nombre)}` : '';
   return `
     <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-[11px] text-slate-600">
-      📦 Despachado el ${new Date(obj.despachado_en).toLocaleDateString('es-AR')}${por}
+      📦 Despachado el ${fechaCorta(obj.despachado_en, '')}${por}
     </div>`;
 }

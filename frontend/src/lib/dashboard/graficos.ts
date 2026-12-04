@@ -4,6 +4,9 @@
 // =============================================================================
 
 import { getAuthHeaders, API_BASE_URL } from '../../services/auth';
+// MONEDA y FECHAS: helpers ÚNICOS del frontend (sin formateos inline).
+import { formatearMoneda } from '../formatoMoneda';
+import { fechaHoraCorta } from '../../utils/formatoFecha';
 import type { DecisionPorUsuario } from './tipos';
 
   // ===========================================================================
@@ -90,9 +93,9 @@ import type { DecisionPorUsuario } from './tipos';
 
           <div class="flex-1 min-w-0">
             <p class="text-sm font-medium text-gray-900 truncate">${o.nombre}</p>
-            <p class="text-xs text-gray-400">${new Date(o.fecha_registro).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+            <p class="text-xs text-gray-400">${fechaHoraCorta(o.fecha_registro, '')}</p>
           </div>
-          ${o.valor_estimado ? `<span class="text-sm font-medium text-green-700">$${Number(o.valor_estimado).toLocaleString('es-AR')}</span>` : ''}
+          ${o.valor_estimado ? `<span class="text-sm font-medium text-green-700">${formatearMoneda(o.valor_estimado)}</span>` : ''}
         </a>
       `;
     }).join('');

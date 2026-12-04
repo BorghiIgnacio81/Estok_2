@@ -7,7 +7,6 @@ predicciones al dar ejemplos concretos del inventario del usuario.
 """
 
 import logging
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 

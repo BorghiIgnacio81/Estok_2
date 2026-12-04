@@ -29,7 +29,6 @@ import {
   const installPwaBtn = document.getElementById('installPwaBtn');
 
   const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const isSafari = /Safari/i.test(navigator.userAgent) && !/CriOS|FxiOS|OPiOS|mercury/i.test(navigator.userAgent);
 
   // ESTADO INICIAL DEL BOTÓN: si Estok ya está instalada (modo app standalone,
   // TWA de Android o `appinstalled` registrado en una sesión anterior) el botón

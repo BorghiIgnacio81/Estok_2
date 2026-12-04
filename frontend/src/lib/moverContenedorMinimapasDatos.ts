@@ -26,37 +26,23 @@ import { esEstructuraIngresable } from './taxonomiaContenedor';
 // Tipo del motor global: la cuadrícula interna del mueble se devuelve como
 // sectores proporcionales (misma geometría que dibuja todo minimapa del sistema).
 import type { SectorMinimapa } from './minimapa';
+// DTOs de Ubicación/Contenedor: contrato ÚNICO en src/types/dominio.ts.
+import type { ContenedorDTO } from '../types/dominio';
 
 /** Contenedor que el asistente va a reubicar (caja o mueble del listado). */
-export interface ContenedorMover {
-  id: string;
-  nombre: string;
+export interface ContenedorMover extends Pick<ContenedorDTO, 'id' | 'nombre'> {
   /** Ambiente (habitación) donde vive hoy: punto de partida del recorrido. */
   ubicacion?: string | null;
 }
 
 /** Contenedor destino candidato, con su geometría real de PostgreSQL. */
-export interface ContenedorDestino {
-  id: string;
-  nombre: string;
+export interface ContenedorDestino extends ContenedorDTO {
+  /** Tipo canónico del contenedor (obligatorio en este listado). */
   tipo: string;
+  /** Ambiente donde vive hoy (obligatorio en este listado). */
   ubicacion: string | null;
+  /** Contenedor padre si está anidado (obligatorio en este listado). */
   parent_contenedor: string | null;
-  ui_left?: string | null;
-  ui_top?: string | null;
-  ui_width?: string | null;
-  ui_height?: string | null;
-  /**
-   * Mueble FIJO adherido al inmueble (ropero/armario empotrado). El modal lo
-   * trata como MUEBLE ingresable aunque todavía no tenga divisiones creadas.
-   */
-  es_inmueble?: boolean;
-  /** Sub-contenedores directos (estantes/cajas internas): habilita «entrar». */
-  subcontenedores_count?: number;
-  /** Grilla interna del mueble (casilleros) que se dibuja al abrirlo. */
-  grid_filas?: number | string | null;
-  grid_columnas?: number | string | null;
-  grid_filas_config?: number[] | null;
 }
 
 /** Estructura espacial real del Estok activo, lista para navegar. */

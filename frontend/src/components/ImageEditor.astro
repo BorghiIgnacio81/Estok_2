@@ -9,7 +9,8 @@ export interface Props {
   imageSrc: string;
 }
 
-const { imageSrc } = Astro.props;
+// El editor lee la imagen del canvas del alta/edición, no del prop: `imageSrc`
+// queda en el contrato del componente pero no se consume (variable muerta).
 ---
 
 <div id="imageEditor" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">

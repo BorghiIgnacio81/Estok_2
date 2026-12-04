@@ -8,13 +8,10 @@ import os
 
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework import status
 from django.db.models import Sum
 from django.core.cache import cache
 
-from ....models import Objeto, Ubicacion, Contenedor, FotoObjeto
-from ...serializers import FotoObjetoUploadSerializer
-from .decisiones_actions import respuesta_decision_denegada
+from ....models import Objeto, Ubicacion, Contenedor
 
 
 logger = logging.getLogger(__name__)
