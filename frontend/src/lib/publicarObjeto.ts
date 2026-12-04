@@ -19,6 +19,8 @@ import { MercadoLibreError, publicarEnMercadoLibre } from '../services/mercadoli
 import { escaparHtml } from './invitacionEstok';
 // Importe con formato es-AR: helper ÚNICO (lib/formatoMoneda). Nunca duplicar.
 import { formatearMoneda } from './formatoMoneda';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 // Aviso "en caliente": al publicar (o marcar como publicado) se refrescan la
 // sección destacada de venta y el bloque de «ya publicados» del tablero.
 import { notificarPublicacionActualizada } from './eventosDecisiones';
@@ -46,9 +48,6 @@ let fotoSeleccionadaUrl: string | null = null;
 // Acceso al DOM (los elementos existen recién cuando el componente se monta)
 // -----------------------------------------------------------------------------
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function formatUSD(val: string | null | undefined): string {
   return formatearMoneda(val);

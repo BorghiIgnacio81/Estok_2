@@ -18,6 +18,8 @@
 // =============================================================================
 
 import { API_BASE_URL, getAuthHeaders } from '../services/auth';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 
 // -----------------------------------------------------------------------------
 // Ids del markup (components/objetos/ModalExportarDatos.astro)
@@ -39,9 +41,6 @@ interface AvisosGlobales {
   showError?: (mensaje: string) => void;
 }
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function avisos(): AvisosGlobales {
   return window as unknown as AvisosGlobales;

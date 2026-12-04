@@ -20,6 +20,8 @@
 import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 import { nombreUsuarioActual } from './decisionesPropiedad';
 import { showToast } from './toast';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 
 /**
  * True si el error corresponde al 403 patrimonial (objeto de otro usuario).
@@ -31,9 +33,6 @@ export function esErrorPermisoAjeno(mensaje: string): boolean {
   return (mensaje || '').toLowerCase().includes('no tienes permisos');
 }
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** Objeto sobre el que se está por enviar el aviso (id + nombre para el texto). */
 let objetoPendiente: { id: string; nombre: string } | null = null;

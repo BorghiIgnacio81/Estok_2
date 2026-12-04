@@ -21,6 +21,8 @@
 // =============================================================================
 
 import { showToast } from './toast';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 import {
   ETIQUETAS_POR_HOJA,
   SESION_EXPIRADA,
@@ -74,9 +76,6 @@ let ui: RefsModal | null = null;
 // =============================================================================
 // HELPERS DE DOM Y ESTADO
 // =============================================================================
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function mostrarError(mensaje: string): void {
   if (!ui) return;

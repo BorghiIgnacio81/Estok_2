@@ -353,6 +353,9 @@ export const prerender = false;
   } from '../../../lib/objetos/objetoDetalleDecision';
   // Modal del aviso interno al propietario (Caso C / puente del 403).
   import { iniciarModalNotificarDueno } from '../../../lib/notificacionDueno';
+  // ESTADO DE CONSERVACIÓN: rótulo + clase de color desde la fuente ÚNICA
+  // compartida (ETIQUETA_ESTADO), igual que /objetos y /contenedores/<id>.
+  import { etiquetaEstado } from '../../../lib/estadoConservacion';
 
   // ===========================================================================
   // MAPEOS VISUALES
@@ -369,14 +372,6 @@ export const prerender = false;
     return { icon: '📦', label: 'Objeto', color: 'bg-gray-100 text-gray-700' };
   }
 
-
-  const ESTADO_MAP: Record<string, { label: string; color: string }> = {
-    excelente: { label: 'Excelente', color: 'bg-green-100 text-green-700' },
-    bueno: { label: 'Bueno', color: 'bg-blue-100 text-blue-700' },
-    regular: { label: 'Regular', color: 'bg-yellow-100 text-yellow-700' },
-    malo: { label: 'Malo', color: 'bg-orange-100 text-orange-700' },
-    muy_malo: { label: 'Muy malo', color: 'bg-red-100 text-red-700' },
-  };
 
   const CARGA_MAP: Record<string, { label: string; color: string }> = {
     completo: { label: '✅ Completo', color: 'bg-green-100 text-green-700' },
@@ -519,7 +514,7 @@ export const prerender = false;
 
       // === Renderizar info básica ===
       const tipoInfo = getCategoriaInfo(obj);
-      const estadoInfo = ESTADO_MAP[obj.estado_conservacion] || { label: obj.estado_conservacion, color: 'bg-gray-100 text-gray-700' };
+      const estadoInfo = etiquetaEstado(obj.estado_conservacion);
       const cargaInfo = CARGA_MAP[obj.estado_carga] || { label: obj.estado_carga, color: 'bg-gray-100 text-gray-500' };
 
       document.getElementById('tipoBadge')!.innerHTML = `${tipoInfo.icon} ${tipoInfo.label}`;
@@ -537,7 +532,10 @@ export const prerender = false;
       document.getElementById('nombreObj')!.textContent = obj.nombre;
       // Texto vacío: el párrafo completo se oculta (ver renderVistaDetalle).
       document.getElementById('descripcionObj')!.textContent = obj.descripcion || '';
-      document.getElementById('estadoObj')!.textContent = estadoInfo.label;
+      // Estado: MISMO chip (texto + clase de color) que /objetos y /contenedores/<id>.
+      const estadoObj = document.getElementById('estadoObj')!;
+      estadoObj.textContent = estadoInfo.texto;
+      estadoObj.className = `inline-block font-semibold text-sm px-2 py-0.5 rounded-full ${estadoInfo.clase}`;
       document.getElementById('colorObj')!.textContent = obj.color || '—';
       document.getElementById('valorObj')!.textContent = obj.valor_estimado
         ? `$${Number(obj.valor_estimado).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`

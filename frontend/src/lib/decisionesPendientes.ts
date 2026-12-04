@@ -30,6 +30,8 @@
 
 import { getAuthHeaders, API_BASE_URL, normalizarUrlApi } from '../services/auth';
 import { cargarContextoRutaCaja } from './rutaCajaMinimapas';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 import { initRutaGeograficaDespliegue } from './rutaGeograficaDespliegue';
 import { abrirPublicarObjeto } from './publicarObjeto';
 import { tarjetaObjetoHtml } from './decisionesTarjeta';
@@ -79,9 +81,6 @@ const estado: EstadoPendientes = { objetos: [], cargando: true, error: null };
 // Helpers puros
 // -----------------------------------------------------------------------------
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** Paginación robusta reutilizando la normalización anti Mixed Content. */
 async function fetchTodos(url: string): Promise<ObjetoPendiente[]> {

@@ -3,6 +3,12 @@
 // Extraido de pages/index.astro (Fase A refactor preventivo).
 // =============================================================================
 
+// BASE DE LA API + HEADERS: fuentes ÚNICAS del frontend.
+// La base SIEMPRE se importa de services/auth/apiBase.ts (normalización anti
+// Mixed Content); NO se vuelve a resolver PUBLIC_API_URL acá (auditoría §4.3 #2).
+import { API_BASE_URL } from '../../services/auth/apiBase';
+import { getAuthHeaders } from '../../services/auth';
+
   // ===========================================================================
   // AI HEARTBEAT (PROTEGIDO)
   // ---------------------------------------------------------------------------
@@ -10,29 +16,27 @@
   // SIEMPRE por el backend (endpoint /objetos/test_ia_stress/) para no exponer
   // credenciales en el cliente ni disparar errores de conexión en bucle.
   //
-  // El chequeo se deriva EXCLUSIVAMENTE de la variable de entorno PUBLIC_API_URL
-  // (la misma que alimenta API_BASE_URL). Si NO está definida explícitamente en
-  // el build, el chequeo se DESACTIVA por completo: el badge queda en
-  // "Modo Manual" sin ningún fetch ni setInterval. Un fallo acá NUNCA aborta la
-  // inicialización del resto del Dashboard.
+  // El chequeo usa EXCLUSIVAMENTE la base compartida (API_BASE_URL): hereda la
+  // normalización anti Mixed Content y apunta al mismo origen de la página. El
+  // endpoint /ai/models/ es público en el backend, así que está siempre
+  // disponible; si falla, el badge queda en "Modo Manual". Un fallo acá NUNCA
+  // aborta la inicialización del resto del Dashboard.
   // ===========================================================================
 
-  const AI_MODELS_URL = import.meta.env.PUBLIC_API_URL
-    ? `${import.meta.env.PUBLIC_API_URL}/ai/models/`
-    : null;
+  const AI_MODELS_URL = `${API_BASE_URL}/ai/models/`;
 
   const aiStatusBadge = document.getElementById('aiStatusBadge')!;
   const aiStatusDot = document.getElementById('aiStatusDot')!;
   const aiStatusText = document.getElementById('aiStatusText')!;
 
   async function checkAIAvailability(): Promise<boolean> {
-    // Sin URL de IA derivada de PUBLIC_API_URL → chequeo deshabilitado.
-    if (!AI_MODELS_URL) return false;
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
       const response = await fetch(AI_MODELS_URL, {
         method: 'GET',
+        // Headers centralizados: Authorization + X-Estok-Id + X-CSRFToken.
+        headers: getAuthHeaders(),
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
@@ -55,7 +59,6 @@
     }
   }
 
-  // Estado inicial: si el chequeo está deshabilitado, badge "Modo Manual" al toque.
+  // Estado inicial: se pinta "Modo Manual" hasta que responda el chequeo.
   updateAIStatus();
-  // El intervalo SOLO se programa si existe una URL de IA configurada.
-  if (AI_MODELS_URL) setInterval(updateAIStatus, 30000);
+  setInterval(updateAIStatus, 30000);

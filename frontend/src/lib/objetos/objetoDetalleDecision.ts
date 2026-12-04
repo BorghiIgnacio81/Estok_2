@@ -21,6 +21,8 @@ import { getAuthHeaders, API_BASE_URL } from '../../services/auth';
 import { modoDecisionObjeto } from '../decisionesPropiedad';
 import { ofrecerNotificarDueno } from '../notificacionDueno';
 import { showToast } from '../toast';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from '../dom';
 // DECISIÓN 🎁 DONAR: flujo y modal de destino (fuente única compartida con las
 // tarjetas de /alertas-stock).
 import { solicitarDonacion } from '../decisionesDonaciones';
@@ -54,9 +56,6 @@ interface OpcionesBloqueDecision {
   recargar: () => void;
 }
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** Último objeto dibujado: lo necesitan los botones (id + nombre del aviso). */
 let objetoEnFicha: ObjetoDecisionFicha | null = null;

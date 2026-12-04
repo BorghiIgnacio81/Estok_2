@@ -20,6 +20,8 @@
 // =============================================================================
 
 import { getAuthHeaders, API_BASE_URL } from '../services/auth';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 import type { ObjetoDecision } from './decisionesTarjeta';
 
 /** Opción de tiempo de gracia ofrecida por el backend (no se hardcodea acá). */
@@ -55,9 +57,6 @@ let contextoEnCurso: Promise<ContextoDescarte> | null = null;
 let descartesEnGracia: ObjetoDecision[] = [];
 let temporizador: number | null = null;
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 // -----------------------------------------------------------------------------
 // Contexto (tiempos de gracia, padrón y permisos físicos)

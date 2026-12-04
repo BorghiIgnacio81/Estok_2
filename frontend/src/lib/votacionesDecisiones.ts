@@ -26,6 +26,8 @@ import { ordenarVotaciones } from './decisionesOrden';
 import { EVENTO_DECISION_CAMBIADA } from './eventosDecisiones';
 // ESCAPADO HTML: helper ÚNICO del frontend (lib/escapeHtml).
 import { escapeHtml as escapar } from './escapeHtml';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 
 // =============================================================================
 // TIPOS
@@ -95,9 +97,6 @@ const estado: EstadoVotaciones = {
 // HELPERS
 // =============================================================================
 
-function el(id: string): HTMLElement | null {
-  return document.getElementById(id);
-}
 
 function nombreUsuario(usuario: UsuarioEstok): string {
   return usuario.full_name || usuario.username || usuario.email || 'Usuario';

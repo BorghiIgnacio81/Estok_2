@@ -143,7 +143,9 @@ import AuthGuard from '../components/AuthGuard.astro';
   </div>
 
   <script>
-    import {getAuthHeaders, getToken, API_BASE_URL} from '../services/auth';
+    // AUTH CENTRALIZADO: getAuthHeaders() arma Authorization + X-Estok-Id +
+    // X-CSRFToken desde services/auth (nunca a mano en la página).
+    import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 
 
     
@@ -161,10 +163,9 @@ import AuthGuard from '../components/AuthGuard.astro';
       statusText.textContent = 'Verificando conexión con el motor de IA...';
       
       try {
-        const token = getToken();
         const start = Date.now();
         const response = await fetch(`${API_BASE_URL}/objetos/test_ia_stress/`, {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+          headers: getAuthHeaders(),
         });
         const elapsed = Date.now() - start;
         const data = await response.json();
@@ -235,12 +236,11 @@ import AuthGuard from '../components/AuthGuard.astro';
       const startTime = Date.now();
 
       try {
-        const token = getToken();
         const response = await fetch(`${API_BASE_URL}/objetos/analizar_imagen/`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
+            ...getAuthHeaders(),
           },
           body: JSON.stringify({
             imagen_base64: selectedBase64,

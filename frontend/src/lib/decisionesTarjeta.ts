@@ -29,6 +29,9 @@ import { formatearMoneda as formatUSD } from './formatoMoneda';
 // de /alertas-stock (lib/filtrosDecisiones.ts) viven en un ÚNICO lugar y se
 // aplican acá a TODAS las tarjetas del tablero.
 import { atributosFiltroObjeto } from './filtrosDecisiones';
+// BADGE DE ESTADO DE CONSERVACIÓN: presentación única derivada de
+// ETIQUETA_ESTADO (lib/estadoConservacion), sin paleta propia duplicada.
+import { claseEstado } from './estadoConservacion';
 
 export { escapar, formatUSD };
 
@@ -113,14 +116,6 @@ export interface ObjetoDecision {
 
 /** Foto de reemplazo cuando el objeto no tiene imágenes (asset público). */
 export const FOTO_PLACEHOLDER = ASSET_MUEBLE;
-
-const ESTADO_COLORS: Record<string, string> = {
-  excelente: 'bg-green-100 text-green-700',
-  bueno: 'bg-blue-100 text-blue-700',
-  regular: 'bg-yellow-100 text-yellow-700',
-  malo: 'bg-orange-100 text-orange-700',
-  muy_malo: 'bg-red-100 text-red-700',
-};
 
 /** Nombre del dueño/beneficiario mostrable en la tarjeta ('' si no hay). */
 export function nombreDueno(obj: ObjetoDecision): string {
@@ -237,7 +232,7 @@ export function tarjetaObjetoHtml(
   opciones: OpcionesTarjeta = {},
 ): string {
   const foto = obj.foto_principal ? escapar(obj.foto_principal) : FOTO_PLACEHOLDER;
-  const estadoClase = ESTADO_COLORS[obj.estado_conservacion] || 'bg-gray-100 text-gray-700';
+  const estadoClase = claseEstado(obj.estado_conservacion);
   const ubicacion = ubicacionTexto(obj);
   const dueno = nombreDueno(obj);
   // RUTA JERÁRQUICA INTERACTIVA: texto con flechas que despliega los minimapas

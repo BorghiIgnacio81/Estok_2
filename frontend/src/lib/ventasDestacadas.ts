@@ -30,6 +30,8 @@ import {
 import type { ObjetoDecision } from './decisionesTarjeta';
 import { estaPublicado, ordenarVentasDestacadas } from './decisionesOrden';
 import { abrirPublicarObjeto } from './publicarObjeto';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 import { cargarContextoRutaCaja } from './rutaCajaMinimapas';
 import { initRutaGeograficaDespliegue } from './rutaGeograficaDespliegue';
 import {
@@ -52,9 +54,6 @@ interface RespuestaVenta {
 let objetos: ObjetoDecision[] = [];
 let cargando = false;
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function mostrar(id: string, visible: boolean): void {
   el(id)?.classList.toggle('hidden', !visible);

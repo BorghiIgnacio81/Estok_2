@@ -20,3 +20,13 @@ export function ref<T extends HTMLElement>(id: string): T {
 export function refOpcional<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
+
+/**
+ * Alias con el nombre histórico `el(id)` de `refOpcional()`.
+ * FUENTE ÚNICA del helper: los módulos que traían su propia copia privada
+ * (`function el<T>(id) { ... }`) deben importarlo desde acá en vez de
+ * redeclararlo (auditoría §2.1: 15 copias de la misma función).
+ */
+export function el<T extends HTMLElement>(id: string): T | null {
+  return refOpcional<T>(id);
+}

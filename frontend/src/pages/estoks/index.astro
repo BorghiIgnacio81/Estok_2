@@ -108,6 +108,8 @@ import Paso1Estok from '../../components/onboarding/Paso1Estok.astro';
   // Destino canónico post-alta (FUENTE ÚNICA): manda al modelador interactivo
   // en vez del Dashboard seco. Ver lib/onboarding/destinos.ts.
   import { DESTINO_POST_ALTA } from '../../lib/onboarding/destinos';
+  // Cliente HTTP ÚNICO (lib/api.ts): getAuthHeaders() + API_BASE_URL adentro.
+  import { apiDelete } from '../../lib/api';
 
   // ===========================================================================
   // REFERENCIAS DOM
@@ -240,17 +242,12 @@ import Paso1Estok from '../../components/onboarding/Paso1Estok.astro';
           return;
         }
         try {
-          const token = localStorage.getItem('estok_access_token');
-          const response = await fetch(`/api/estoks/${estokId}/`, {
-            method: 'DELETE',
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-          });
-          if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error || `Error del servidor (${response.status})`);
+          // DELETE por el cliente HTTP único: apiDelete() envía Authorization,
+          // X-Estok-Id y X-CSRFToken (getAuthHeaders) y resuelve la base con
+          // API_BASE_URL. Nunca se lee el JWT de localStorage a mano.
+          const eliminado = await apiDelete(`/estoks/${estokId}/`);
+          if (!eliminado) {
+            throw new Error('No se pudo eliminar el Estok. Verificá que seas Administrador e intentá de nuevo.');
           }
           (window as any).showSuccess?.(`✅ Estok "${estokNombre}" eliminado correctamente`);
           // Recargar la lista

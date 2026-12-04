@@ -28,6 +28,8 @@
 
 import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 import { ASSET_MUEBLE } from './assetsUi';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 import { escapeHtml as escapar } from './escapeHtml';
 import { formatearMoneda } from './formatoMoneda';
 import { EVENTO_DECISION_CAMBIADA } from './eventosDecisiones';
@@ -112,9 +114,6 @@ interface RespuestaHistorico {
 let datos: RespuestaHistorico | null = null;
 let cargando = false;
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function mostrar(id: string, visible: boolean): void {
   el(id)?.classList.toggle('hidden', !visible);

@@ -31,10 +31,9 @@ import {
 } from './descarteGracia';
 import { escapar, tarjetaObjetoHtml, ubicacionTexto } from './decisionesTarjeta';
 import type { ObjetoDecision } from './decisionesTarjeta';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 // -----------------------------------------------------------------------------
 // MODAL 1 · ordenar el descarte eligiendo el tiempo de gracia

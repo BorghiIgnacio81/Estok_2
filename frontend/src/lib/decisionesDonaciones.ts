@@ -19,6 +19,8 @@
 
 import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 import { escapeHtml as escapar } from './escapeHtml';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 import { puedeAdministrarFisico } from './descarteGracia';
 import { tarjetaObjetoHtml } from './decisionesTarjeta';
 import type { ObjetoDecision } from './decisionesTarjeta';
@@ -161,10 +163,6 @@ export async function despacharDonacion(objetoId: string): Promise<string> {
 
 interface PanelDonaciones {
   donar?: ObjetoDecision[];
-}
-
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
 }
 
 /** Tarjeta de un objeto donado (destino + despacho de la entrega). */

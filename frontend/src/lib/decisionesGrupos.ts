@@ -19,6 +19,8 @@
 // =============================================================================
 import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 import { escapar, tarjetaObjetoHtml } from './decisionesTarjeta';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 import type { ObjetoDecision } from './decisionesTarjeta';
 import {
   EVENTO_CAMBIO_DESCARTE,
@@ -62,9 +64,6 @@ interface PanelDecisiones {
   tiempos_gracia: TiempoGracia[];
 }
 
-function el<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 // -----------------------------------------------------------------------------
 // Carga del tablero

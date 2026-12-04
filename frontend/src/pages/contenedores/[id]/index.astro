@@ -178,18 +178,9 @@ export const prerender = false;
     pintarCasillerosOcupados,
     pintarCeldaEnPadre,
   } from '../../../lib/contenedorDetalleMinimapas';
-
-  function getEstadoBadge(estado: string): string {
-    const map: Record<string, string> = {
-      excelente: 'bg-green-100 text-green-700',
-      bueno: 'bg-blue-100 text-blue-700',
-      regular: 'bg-yellow-100 text-yellow-700',
-      malo: 'bg-orange-100 text-orange-700',
-      muy_malo: 'bg-red-100 text-red-700',
-    };
-    const color = map[estado] || 'bg-gray-100 text-gray-700';
-    return `<span class="text-xs px-2 py-0.5 rounded-full font-medium ${color}">${estado}</span>`;
-  }
+  // ESTADO DE CONSERVACIÓN: chip único (rótulo + color) derivado de
+  // ETIQUETA_ESTADO — la misma presentación que /objetos y /objetos/<id>.
+  import { badgeEstadoHtml } from '../../../lib/estadoConservacion';
 
 
   // ===========================================================================
@@ -328,7 +319,7 @@ export const prerender = false;
       grid.innerHTML = objetos.map((obj: any) => {
         const fotoUrl = obj.foto_principal || '';
 
-        const estadoBadge = getEstadoBadge(obj.estado_conservacion);
+        const estadoBadge = badgeEstadoHtml(obj.estado_conservacion);
         const valor = obj.valor_estimado
           ? `$${parseFloat(obj.valor_estimado).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`
           : '—';

@@ -20,6 +20,8 @@
 
 import { getEstokActivoId } from '../services/auth';
 import { apiGet, fetchAllPages } from './api';
+// Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
+import { el } from './dom';
 import type { EstokConfig, UbicacionPlano } from './mapaJerarquico';
 import { habitacionesDeFila } from './espaciosDePlanta';
 // Espacios virtuales/de sistema (limbo «En Tránsito»): NUNCA se dibujan dentro
@@ -48,9 +50,6 @@ import type { ContenedorMinimapa } from './selectorMinimapaUbicacionEstado';
 
 export type { ContenedorMinimapa, EstadoSelector } from './selectorMinimapaUbicacionEstado';
 
-function el(id: string): HTMLElement | null {
-  return document.getElementById(id);
-}
 
 // =============================================================================
 // CARGA DE DATOS (tenant activo → espacios reales con geometría ui_*)
