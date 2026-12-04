@@ -41,6 +41,8 @@ import {
   liberarObjetoDeCasillero,
 } from './visorContenedorGrandeAcciones';
 import type { ItemADesplazar } from './visorContenedorGrandeAcciones';
+// FILTRO POR DIVISIÓN del listado de objetos del mueble (columna + selector).
+import { conectarFiltroDivision } from './visorMuebleDivisionFiltro';
 
 let roomActual: UbicacionPlano | null = null;
 let muebles: MuebleVisor[] = [];
@@ -336,6 +338,12 @@ function enlazar(): void {
   rootEl.querySelector<HTMLElement>('[data-mueble-atras]')?.addEventListener('click', () => {
     activarMueble(null);
   });
+
+  // FILTRO POR DIVISIÓN del listado «📦 Objetos guardados»: el selector de la
+  // barra y el clic sobre una división del lienzo dejan a la vista sólo los
+  // objetos de ese compartimento (incluidas sus sub-divisiones). El estado se
+  // reinicia solo al conmutar de mueble.
+  conectarFiltroDivision(rootEl, muebleActivoId ?? '');
 
   // Botón flotante verde «+» (extremo derecho de cada fila): suma una nueva
   // división/columna vacía a esa línea específica y la registra con POST.

@@ -521,6 +521,153 @@
   border-radius: 8px;
   padding: 2px 4px;
 }
+
+/* =============================================================================
+   LISTADO DE OBJETOS DEL MUEBLE POR DIVISIÓN (Visor Contenedor Grande)
+   -----------------------------------------------------------------------------
+   Tabla REAL de dos columnas —«Objeto» y «División / compartimento»— que lista
+   el subárbol completo del mueble activo (cuerpo + estantes + cajones anidados).
+   El filtro (lib/visorMuebleDivisionFiltro.ts) oculta filas con el atributo
+   `hidden`, por eso se fuerza `display:none` pese al `display:grid` de la fila.
+   ============================================================================= */
+.mueble-objetos-sueltos.mueble-objetos-panel {
+  display: block;
+  width: 100%;
+  padding: 8px 0 0;
+}
+.mueble-objetos-barra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mueble-objetos-conteo {
+  font-size: 10px;
+  font-weight: 700;
+  color: #0f766e;
+  background: #ccfbf1;
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.mueble-objetos-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7280;
+}
+.mueble-objetos-filtro-texto {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #9ca3af;
+}
+.mueble-objetos-select {
+  font-size: 11px;
+  padding: 2px 6px;
+  max-width: 220px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+}
+.mueble-objetos-select:focus {
+  outline: 2px solid #f97316;
+  outline-offset: 1px;
+}
+.mueble-objetos-tabla {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+.mueble-objetos-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 8px;
+}
+/* El filtro usa `hidden`: el display de la fila lo pisaría sin esta regla. */
+.mueble-objetos-fila[hidden] {
+  display: none !important;
+}
+.mueble-objetos-fila:not(.mueble-objetos-fila-cab):nth-child(even) {
+  background: #f9fafb;
+}
+.mueble-objetos-fila-cab {
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 4px;
+}
+.mueble-objetos-fila-cab .mueble-objetos-celda {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #9ca3af;
+}
+.mueble-objetos-celda {
+  min-width: 0;
+}
+.mueble-objetos-celda-objeto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mueble-objetos-celda-division {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+/* Dentro de la tabla el chip del objeto va en fila horizontal; la grilla del
+   mueble sigue usando el chip vertical de `.mueble-item`. */
+.mueble-objetos-tabla .mueble-item {
+  flex-direction: row;
+  align-items: center;
+  max-width: 100%;
+  text-align: left;
+}
+.mueble-objetos-tabla .mueble-item-nombre {
+  font-size: 11px;
+  color: #374151;
+  max-width: 190px;
+}
+.mueble-objetos-division {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 600;
+}
+.mueble-objetos-division-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mueble-objetos-division-vacia {
+  background: #f3f4f6;
+  color: #6b7280;
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  .mueble-objetos-fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mueble-objetos-fila-cab {
+    display: none;
+  }
+  .mueble-objetos-filtro {
+    margin-left: 0;
+  }
+}
 /* .mueble-item-transito migrado a `.estado-transito--interno` (inventario.css):
    la etiqueta «🔴 En tránsito interno» ya usa las clases semánticas. */
 /* =============================================================================
