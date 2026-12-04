@@ -36,6 +36,12 @@ export interface ContenedorApi {
   parent_contenedor?: string | null;
   objetos_count?: number;
   subcontenedores_count?: number;
+  /**
+   * FOTO DE PORTADA del mueble/caja (URL de `/media/contenedores/...`). Es la
+   * misma que se edita en el modal de /almacenamiento y se muestra como
+   * encabezado del resultado del escaneo.
+   */
+  foto?: string | null;
 }
 
 /** Contrato mínimo del objeto que devuelve /api/objetos/<id>/ o su listado. */

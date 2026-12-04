@@ -394,34 +394,12 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
                operador lo ve mientras modela los espacios (ver
                lib/muebleMovil.ts + lib/mapa/portales/editorDivisionesPortales.ts).
                El backend recibe el flag por PUT parcial al crear/editar la celda. -->
-            <label class="block text-sm font-medium text-gray-700 mb-1">Foto</label>
-            <div class="flex items-start gap-3">
-              <div id="editarFotoPreview" class="hidden w-16 h-16 rounded-lg overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center flex-shrink-0">
-                <img id="editarFotoPreviewImg" class="w-full h-full object-cover" alt="Vista previa de la foto" />
-              </div>
-              <div class="flex-1 min-w-0 space-y-2">
-                <!-- Selector de captura (móvil-first): cámara TRASERA directa vs.
-                     galería. Ambos inputs alimentan el MISMO `fotoSeleccionada`
-                     del tablero (lib/almacenamientoBoard.ts), así el submit no
-                     depende de cuál se usó. `capture="environment"` abre la
-                     cámara en tiempo real en iOS/Android. -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-blue-700 text-white text-sm font-semibold rounded-lg hover:bg-blue-800 transition-base cursor-pointer"
-                    aria-label="Tomar foto con la cámara del teléfono">
-                    <span class="text-base leading-none" aria-hidden="true">📷</span>
-                    Tomar foto
-                    <input id="editarFotoCamaraInput" type="file" accept="image/*" capture="environment" class="hidden" />
-                  </label>
-                  <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-gray-100 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-200 transition-base cursor-pointer"
-                    aria-label="Elegir una foto de la galería">
-                    <span class="text-base leading-none" aria-hidden="true">🖼️</span>
-                    Elegir de la Galería
-                    <input id="editarFotoInput" type="file" accept="image/*" class="hidden" />
-                  </label>
-                </div>
-                <span id="editarFotoLabel" class="block text-xs text-gray-400">Sin foto seleccionada</span>
-              </div>
-            </div>
+            <!-- 📷 FOTO DEL CONTENEDOR / MUEBLE: sección destacada generada por
+                 lib/fotoPortadaContenedor.ts (miniatura con «Cambiar foto» /
+                 «Eliminar» si ya tiene, o «Tomar foto» / «Subir imagen» si
+                 todavía no tiene). El archivo viaja en el MISMO PUT multipart
+                 del espacio y `foto=''` la elimina. -->
+            <div id="editarFotoHost"></div>
           </div>
           <!-- ================================================================
                PROPIEDADES DEL OBJETO (Mueble / Objeto declarado)

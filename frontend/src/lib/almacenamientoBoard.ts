@@ -43,6 +43,9 @@ import { escapeHtml } from './escapeHtml';
 // BADGE DE ESTADO de la caja (llena / con espacio / vacío): fuente ÚNICA
 // compartida con el listado de /objetos (lib/cajaEstadoBadge.ts).
 import { badgeEstadoCajaHtml } from './cajaEstadoBadge';
+// 📷 FOTO DE PORTADA del contenedor/mueble: MISMO bloque que usa el editor
+// in-situ del escáner QR (lib/escanerQrEditor.ts). Sin duplicar markup.
+import { crearSeccionFotoPortada, type SeccionFotoPortada } from './fotoPortadaContenedor';
 
 // =============================================================================
 // ICONOGRAFÍA LOCAL (especificación estricta del Lienzo de Mapeo)
@@ -197,13 +200,16 @@ export class AlmacenamientoBoard {
   private objetosPorContenedor = new Map<string, ObjetoDnD[]>();
   private dragTipo: 'contenedor' | 'objeto' | null = null;
   private dragId: string | null = null;
-  private previewObjectUrl: string | null = null;
   /**
    * Foto elegida en el modal técnico (contendor/ubicación). Puede venir de la
-   * CÁMARA DIRECTA (`capture="environment"`) o de la GALERÍA; ambos inputs
-   * escriben acá el MISMO File para que el submit no dependa de cuál se usó.
+   * CÁMARA DIRECTA (`capture="environment"`) o de la GALERÍA; el bloque
+   * compartido lib/fotoPortadaContenedor.ts escribe acá el MISMO File.
    */
   private fotoSeleccionada: File | null = null;
+  /** Bloque «📷 Foto del Contenedor / Mueble» montado en #editarFotoHost. */
+  private seccionFoto: SeccionFotoPortada | null = null;
+  /** El operador pulsó «🗑️ Eliminar foto» y todavía no guardó el formulario. */
+  private fotoEliminada = false;
   private cargarPromise: Promise<void> | null = null;
   /** Grilla (filas×columnas) del macro-Estok, usada para los minimapas de planta. */
   private estokFilas = 3;
@@ -1394,6 +1400,9 @@ export class AlmacenamientoBoard {
     // 🎒 DECLARACIÓN DE MOVILIDAD (Lote 26): ya NO viaja por este modal. El
     // control canónico vive en el panel de portales, debajo de «Espacio Único»
     // del nivel activo (lib/muebleMovil.ts → PUT parcial al Contenedor).
+    this.seccionFoto?.establecerTitulo(
+      tipo === 'ubicacion' ? '📷 Foto de la Ubicación / Espacio' : '📷 Foto del Contenedor / Mueble',
+    );
     this.precargarFoto(entidad.foto ?? null);
     // 🧾 MUEBLE / OBJETO DECLARADO: el formulario suma TODOS los campos del
     // Objeto espejo (Dueño, Categoría, Estado, Valor, Notas, patrimoniales y
@@ -1417,6 +1426,7 @@ export class AlmacenamientoBoard {
     this.celdaCreacionPendiente = detalle;
     const form = document.getElementById('editarForm') as HTMLFormElement | null;
     form?.reset();
+    this.seccionFoto?.establecerTitulo('📷 Foto del Contenedor / Mueble');
     this.precargarFoto(null);
     // El alta todavía no tiene Objeto espejo: la sección de objeto no aplica.
     prepararSeccionObjeto(null, false);
@@ -1585,9 +1595,11 @@ export class AlmacenamientoBoard {
       formData.append('esta_llena', estaLlena ? 'true' : 'false');
       formData.append('cantidad_objetos_lote', estaLlena && cantidadLote !== '' ? cantidadLote : '0');
     }
-    // FOTO del modal técnico: puede venir de la cámara directa o de la galería;
-    // el File único vive en `fotoSeleccionada` (mismo flujo para ambos inputs).
+    // FOTO del modal técnico: el File elegido (cámara o galería) viaja en este
+    // mismo PUT multipart. Si el operador pulsó «🗑️ Eliminar foto», se envía
+    // `foto=''` y el backend (FotoPortadaField) limpia la portada.
     if (this.fotoSeleccionada) formData.append('foto', this.fotoSeleccionada);
+    else if (this.fotoEliminada) formData.append('foto', '');
 
     // 🧾 PUT UNIFICADO DEL ESPACIO: los datos técnicos del Contenedor y las
     // propiedades del Objeto espejo viajan en la MISMA petición. El backend
@@ -1631,7 +1643,11 @@ export class AlmacenamientoBoard {
       }
       if (res.ok) {
         const actualizado = (await res.json().catch(() => null)) as (EntidadEditable & { foto?: string | null }) | null;
-        const nuevaFoto = actualizado?.foto ?? null;
+        // `foto: null` es una respuesta válida («se eliminó»): sólo se conserva
+        // la anterior cuando el backend NO informó el campo.
+        const fotoInformada = actualizado && 'foto' in actualizado
+          ? actualizado.foto ?? null
+          : undefined;
         const altoVal = alto !== '' ? alto : null;
         const anchoVal = ancho !== '' ? ancho : null;
         const largoVal = largo !== '' ? largo : null;
@@ -1645,7 +1661,7 @@ export class AlmacenamientoBoard {
             u.alto = altoVal;
             u.ancho = anchoVal;
             u.largo = largoVal;
-            u.foto = nuevaFoto ?? u.foto;
+            if (fotoInformada !== undefined) u.foto = fotoInformada;
           }
         } else {
           const c = this.contenedoresPorId.get(id);
@@ -1655,7 +1671,7 @@ export class AlmacenamientoBoard {
             c.alto = altoVal;
             c.ancho = anchoVal;
             c.largo = largoVal;
-            c.foto = nuevaFoto ?? c.foto;
+            if (fotoInformada !== undefined) c.foto = fotoInformada;
             if (gridFilas !== '') c.grid_filas = Number(gridFilas);
             if (gridColumnas !== '') c.grid_columnas = Number(gridColumnas);
             if (configNuevo) c.grid_filas_config = configNuevo;
@@ -1711,71 +1727,37 @@ export class AlmacenamientoBoard {
     document.getElementById('errorState')?.classList.add('hidden');
   }
 
-  /** Precarga la vista previa de la foto actual y limpia los inputs de archivo. */
+  /**
+   * Precarga la miniatura de la foto actual (o el recuadro vacío) y resetea el
+   * estado de borrado. La foto elegida viaja recién en el submit del formulario.
+   */
   private precargarFoto(fotoUrl: string | null): void {
-    if (this.previewObjectUrl) {
-      URL.revokeObjectURL(this.previewObjectUrl);
-      this.previewObjectUrl = null;
-    }
     this.fotoSeleccionada = null;
-    const preview = document.getElementById('editarFotoPreview');
-    const img = document.getElementById('editarFotoPreviewImg') as HTMLImageElement | null;
-    const inputGaleria = document.getElementById('editarFotoInput') as HTMLInputElement | null;
-    const inputCamara = document.getElementById('editarFotoCamaraInput') as HTMLInputElement | null;
-    const label = document.getElementById('editarFotoLabel');
-    if (inputGaleria) inputGaleria.value = '';
-    if (inputCamara) inputCamara.value = '';
-    if (label) {
-      label.textContent = fotoUrl
-        ? 'Foto actual · elegí otra para reemplazarla'
-        : 'Sin foto seleccionada';
-    }
-    if (!preview || !img) return;
-    if (fotoUrl) {
-      img.src = fotoUrl;
-      preview.classList.remove('hidden');
-    } else {
-      img.removeAttribute('src');
-      preview.classList.add('hidden');
-    }
+    this.fotoEliminada = false;
+    this.seccionFoto?.mostrarFoto(fotoUrl);
   }
 
   /**
-   * Enlaza los DOS inputs de foto del modal (cámara directa y galería) al
-   * MISMO manejador: actualiza `fotoSeleccionada`, el nombre visible y la
-   * vista previa. No se duplica la lógica entre ambos.
+   * Monta el bloque «📷 Foto del Contenedor / Mueble» (una sola implementación
+   * compartida con el escáner QR: lib/fotoPortadaContenedor.ts) dentro de
+   * #editarFotoHost. El archivo NO se sube acá: se retiene en
+   * `fotoSeleccionada` y viaja en el MISMO PUT del formulario; «Eliminar» sólo
+   * marca `fotoEliminada` para que el submit mande `foto=''` (borrado).
    */
-  private enlazarInputFotoEditar(): void {
-    const inputGaleria = document.getElementById('editarFotoInput') as HTMLInputElement | null;
-    const inputCamara = document.getElementById('editarFotoCamaraInput') as HTMLInputElement | null;
-    const label = document.getElementById('editarFotoLabel');
-    const preview = document.getElementById('editarFotoPreview');
-    const img = document.getElementById('editarFotoPreviewImg') as HTMLImageElement | null;
-
-    const aplicarArchivo = (input: HTMLInputElement | null): void => {
-      const archivo = input?.files?.[0] ?? null;
-      if (!archivo) return;
-      this.fotoSeleccionada = archivo;
-      if (label) label.textContent = archivo.name;
-      // El input que NO se usó se limpia para que un segundo intento no mezcle
-      // dos selecciones distintas en el mismo submit.
-      if (input === inputGaleria && inputCamara) inputCamara.value = '';
-      if (input === inputCamara && inputGaleria) inputGaleria.value = '';
-      if (this.previewObjectUrl) {
-        URL.revokeObjectURL(this.previewObjectUrl);
-        this.previewObjectUrl = null;
-      }
-      if (preview && img) {
-        this.previewObjectUrl = URL.createObjectURL(archivo);
-        img.src = this.previewObjectUrl;
-        preview.classList.remove('hidden');
-      }
-    };
-
-    inputGaleria?.addEventListener('change', () => aplicarArchivo(inputGaleria));
-    // `capture="environment"` abre la cámara trasera en móvil; en escritorio el
-    // navegador cae al selector de archivos del sistema (mismo flujo).
-    inputCamara?.addEventListener('change', () => aplicarArchivo(inputCamara));
+  private montarSeccionFotoEditar(): void {
+    const host = document.getElementById('editarFotoHost');
+    if (!host) return;
+    this.seccionFoto = crearSeccionFotoPortada({
+      alElegirArchivo: (archivo) => {
+        this.fotoSeleccionada = archivo;
+        this.fotoEliminada = false;
+      },
+      alEliminar: () => {
+        this.fotoSeleccionada = null;
+        this.fotoEliminada = true;
+      },
+    });
+    host.replaceChildren(this.seccionFoto.nodo);
   }
 
   // ---------------------------------------------------------------------------
@@ -1839,7 +1821,7 @@ export class AlmacenamientoBoard {
 
     this.enlazarInputFoto('ubiFotoInput', 'ubiFotoLabel');
     this.enlazarInputFoto('conFotoInput', 'conFotoLabel');
-    this.enlazarInputFotoEditar();
+    this.montarSeccionFotoEditar();
   }
 
   private enlazarInputFoto(inputId: string, labelId: string): void {

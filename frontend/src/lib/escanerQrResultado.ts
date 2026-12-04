@@ -44,14 +44,44 @@ function filaRuta(ruta: string): HTMLElement {
   return fila;
 }
 
-/** Tarjeta superior del resultado: nombre + tipo + descripción. */
-function encabezadoResultado(nombre: string, tipo: string, descripcion: string): HTMLElement {
+/**
+ * PORTADA del mueble/caja escaneada: la foto real subida desde el modal de
+ * edición. Sin foto no se dibuja nada (el encabezado conserva su tamaño).
+ */
+function portadaContenedor(foto?: string | null): HTMLElement | null {
+  if (!foto) return null;
+  const marco = crear('div', 'h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50');
+  const img = crear('img', 'h-full w-full object-cover');
+  img.src = foto;
+  img.alt = 'Foto de portada';
+  img.loading = 'lazy';
+  marco.append(img);
+  return marco;
+}
+
+/** Tarjeta superior del resultado: portada + nombre + tipo + descripción. */
+function encabezadoResultado(
+  nombre: string,
+  tipo: string,
+  descripcion: string,
+  foto?: string | null,
+): HTMLElement {
   const caja = crear('div', 'rounded-xl border border-gray-200 bg-white px-4 py-3');
   const fila = crear('div', 'flex items-start justify-between gap-2');
   fila.append(
     crear('h4', 'min-w-0 text-base font-bold text-gray-900 break-words', nombre),
     crear('span', 'shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-green-700', tipo),
   );
+  const portada = portadaContenedor(foto);
+  if (portada) {
+    const cuerpo = crear('div', 'flex items-start gap-3');
+    const datos = crear('div', 'min-w-0 flex-1');
+    datos.append(fila);
+    if (descripcion) datos.append(crear('p', 'mt-1 text-xs text-gray-500', descripcion));
+    cuerpo.append(portada, datos);
+    caja.append(cuerpo);
+    return caja;
+  }
   caja.append(fila);
   if (descripcion) caja.append(crear('p', 'mt-1 text-xs text-gray-500', descripcion));
   return caja;
@@ -169,7 +199,12 @@ export function pintarResultadoContenedor(
   const { contenedor, ruta, contenido } = datos;
 
   const bloque = crear('div', 'space-y-3');
-  bloque.append(encabezadoResultado(contenedor.nombre, 'Contenedor', contenedor.descripcion || ''));
+  bloque.append(encabezadoResultado(
+    contenedor.nombre,
+    'Contenedor',
+    contenedor.descripcion || '',
+    contenedor.foto ?? null,
+  ));
   bloque.append(filaRuta(ruta));
 
   if (contenido.subcontenedores.length) {

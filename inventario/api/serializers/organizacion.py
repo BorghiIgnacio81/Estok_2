@@ -28,6 +28,29 @@ from ...services.mudanza_service import NOMBRES_LIMBO
 _NOMBRES_LIMBO_NORMALIZADOS = {n.strip().casefold() for n in NOMBRES_LIMBO}
 
 
+class FotoPortadaField(serializers.ImageField):
+    """
+    FOTO DE PORTADA del contenedor / mueble con BORRADO EXPLÍCITO.
+
+    El multipart no puede transportar un `None` real: cuando el operador pulsa
+    «🗑️ Eliminar foto» en el modal de edición, el frontend manda `foto=''`
+    (o los alias `'null'` / `'eliminar'` / `'borrar'`). El `ImageField` de DRF
+    rechazaría ese payload con HTTP 400 («The submitted data was not a file»)
+    porque un string vacío no tiene `.name`.
+
+    Interceptando `validate_empty_values` ANTES de la validación de archivo, el
+    valor se traduce a `None`: Django limpia la columna y el serializer devuelve
+    `foto: null`, así la portada desaparece de la ficha y del escaneo QR.
+    """
+
+    VALORES_BORRAR = frozenset({'', 'null', 'none', 'eliminar', 'borrar', 'quitar'})
+
+    def validate_empty_values(self, data):
+        if isinstance(data, str) and data.strip().lower() in self.VALORES_BORRAR:
+            return (True, None)
+        return super().validate_empty_values(data)
+
+
 class UbicacionSerializer(serializers.ModelSerializer):
     objetos_count = serializers.SerializerMethodField()
     contenedores_count = serializers.SerializerMethodField()
@@ -142,7 +165,10 @@ class ContenedorSerializer(serializers.ModelSerializer):
     largo = serializers.DecimalField(max_digits=8, decimal_places=2, required=False, allow_null=True)
     ancho = serializers.DecimalField(max_digits=8, decimal_places=2, required=False, allow_null=True)
     alto = serializers.DecimalField(max_digits=8, decimal_places=2, required=False, allow_null=True)
-    foto = serializers.ImageField(required=False, allow_null=True)
+    # FOTO DE PORTADA del mueble/caja (la que se ve en la tarjeta, en la ficha
+    # del detalle y al escanear el QR). Acepta el archivo multipart y el borrado
+    # explícito (`foto=''`) desde el modal de edición.
+    foto = FotoPortadaField(required=False, allow_null=True)
     material = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     tipo_madera = serializers.CharField(required=False, allow_blank=True, allow_null=True)
 

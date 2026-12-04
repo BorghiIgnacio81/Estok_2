@@ -56,7 +56,13 @@ export const prerender = false;
           <!-- Info del contenedor -->
           <div class="p-6 space-y-4">
             <div class="flex items-start gap-3">
-              <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
+              <!-- PORTADA del mueble/caja: la foto física que se asigna en el
+                   modal «✏️ Editar Contenedor» de /almacenamiento. Si el
+                   contenedor no tiene foto se conserva el icono genérico. -->
+              <div id="portadaContenedor" class="hidden h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+                <img id="portadaContenedorImg" alt="Foto del contenedor o mueble" class="h-full w-full object-cover" />
+              </div>
+              <div id="iconoContenedor" class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
                 <svg class="w-6 h-6 text-green-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
@@ -208,6 +214,20 @@ export const prerender = false;
       // === Info básica ===
       document.getElementById('nombreContenedor')!.textContent = contenedor.nombre;
       document.getElementById('descripcionContenedor')!.textContent = contenedor.descripcion || 'Sin descripción';
+      // PORTADA: la foto física del mueble/caja como encabezado principal. Sin
+      // foto se mantiene el icono genérico del contenedor.
+      const portada = document.getElementById('portadaContenedor')!;
+      const portadaImg = document.getElementById('portadaContenedorImg') as HTMLImageElement;
+      const iconoContenedor = document.getElementById('iconoContenedor')!;
+      if (contenedor.foto) {
+        portadaImg.src = contenedor.foto;
+        portada.classList.remove('hidden');
+        iconoContenedor.classList.add('hidden');
+      } else {
+        portadaImg.removeAttribute('src');
+        portada.classList.add('hidden');
+        iconoContenedor.classList.remove('hidden');
+      }
       // FICHA DESCRIPTIVA · CAJA LLENA / LOTE: cantidad estimada declarada.
       const loteEl = document.getElementById('loteContenedor')!;
       const cantidadLote = Number(contenedor.cantidad_objetos_lote) || 0;

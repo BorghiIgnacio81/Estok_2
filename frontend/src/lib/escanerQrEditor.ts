@@ -19,6 +19,9 @@
 import { apiPut, type ApiError } from './api';
 import { API_BASE_URL } from '../services/auth';
 import { fetchQrConTimeout } from './qrComun';
+// 📷 FOTO DE PORTADA del mueble/caja: bloque compartido con el modal de
+// /almacenamiento (una sola implementación de subida/cambio/eliminación).
+import { crearSeccionFotoPortada, eliminarFotoPortada, subirFotoPortada } from './fotoPortadaContenedor';
 import type { ContenedorResuelto } from './escanerQrContenido';
 
 /** Callbacks del editor: el modal decide qué repintar al guardar/cancelar. */
@@ -37,6 +40,12 @@ const CLASE_CONTROL =
   'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-slate-100 disabled:text-gray-400';
 
 const CLASE_ETIQUETA = 'block text-[11px] font-bold uppercase tracking-wide text-gray-500 mb-1';
+
+/** Aviso global de éxito (toast del layout), si la página lo expuso. */
+function avisar(mensaje: string): void {
+  const win = window as unknown as { showSuccess?: (texto: string) => void };
+  win.showSuccess?.(mensaje);
+}
 
 /** Crea un nodo con clases y texto (SIEMPRE textContent: nunca HTML crudo). */
 function crear<K extends keyof HTMLElementTagNameMap>(
@@ -173,7 +182,44 @@ export function abrirEditorCaja(
   });
   const areaDescripcion = descripcion.querySelector('textarea') as HTMLTextAreaElement;
 
-  panel.append(nombre, bloqueUbicacion, descripcion);
+  // 📷 FOTO DE PORTADA (la que se ve en la ficha y al escanear el QR): se
+  // persiste AL INSTANTE con el mismo PUT multipart del contenedor, sin esperar
+  // al «💾 Guardar cambios» de los datos de texto.
+  const seccionFoto = crearSeccionFotoPortada({
+    fotoActual: contenedor.foto ?? null,
+    alElegirArchivo: (archivo) => { void guardarFoto(archivo); },
+    alEliminar: () => { void quitarFoto(); },
+  });
+
+  /** Sube la foto elegida y refresca la miniatura con la URL del backend. */
+  async function guardarFoto(archivo: File): Promise<void> {
+    try {
+      const url = await subirFotoPortada(contenedor.id, archivo);
+      if (url) {
+        contenedor.foto = url;
+        seccionFoto.mostrarFoto(url);
+      }
+      avisar('📷 Foto de portada actualizada.');
+    } catch (err) {
+      // Se revierte a la foto que sigue guardada en el backend.
+      seccionFoto.mostrarFoto(contenedor.foto ?? null);
+      mostrarAviso((err as Error)?.message || 'No se pudo subir la foto.');
+    }
+  }
+
+  /** Elimina la portada en el backend y deja el bloque en estado vacío. */
+  async function quitarFoto(): Promise<void> {
+    try {
+      await eliminarFotoPortada(contenedor.id);
+      contenedor.foto = null;
+      avisar('🗑️ Foto de portada eliminada.');
+    } catch (err) {
+      seccionFoto.mostrarFoto(contenedor.foto ?? null);
+      mostrarAviso((err as Error)?.message || 'No se pudo eliminar la foto.');
+    }
+  }
+
+  panel.append(nombre, bloqueUbicacion, descripcion, seccionFoto.nodo);
 
   const aviso = crear('p', 'hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-700');
   const acciones = crear('div', 'flex flex-col sm:flex-row gap-2 pt-1');
@@ -221,8 +267,7 @@ export function abrirEditorCaja(
 
     try {
       await apiPut(`/contenedores/${encodeURIComponent(contenedor.id)}/`, cuerpo);
-      const win = window as unknown as { showSuccess?: (mensaje: string) => void };
-      win.showSuccess?.(`✅ «${nombreLimpio}» actualizada.`);
+      avisar(`✅ «${nombreLimpio}» actualizada.`);
       opciones.alGuardar(nombreLimpio);
     } catch (err) {
       const apiErr = err as ApiError;

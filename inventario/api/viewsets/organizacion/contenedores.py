@@ -33,6 +33,7 @@ from ..fusion_espacial import ids_del_grupo
 from ....services.qr_eliminados import registrar_contenedores_eliminados
 from .acciones_contenedor import AccionesContenedorMixin
 from .filtros_bandeja import aplicar_filtro_bandeja
+from .foto_portada_put import datos_con_foto_portada
 from .helpers_organizacion import OrganizacionHelpersMixin, _validar_membresia, filtrar_por_espacio_padre
 from .qr_etiquetas_acciones import AccionesQrEtiquetasMixin
 
@@ -133,10 +134,16 @@ class ContenedorViewSet(AccionesQrEtiquetasMixin, AccionesContenedorMixin, Organ
         transacción que los datos técnicos del Contenedor. Así el formulario
         de edición envía ambas capas en una sola petición y no se pierde
         ningún dato si algo falla.
+
+        FOTO DE PORTADA: el archivo multipart llega como `foto` (o con los
+        alias `foto_portada` / `imagen`) y la clave `foto=''` significa
+        «eliminar la portada». La normalización de alias vive en
+        `foto_portada_put.datos_con_foto_portada`.
         """
         partial = True
         instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        datos = datos_con_foto_portada(request.data)
+        serializer = self.get_serializer(instance, data=datos, partial=partial)
         serializer.is_valid(raise_exception=True)
         self.perform_update(serializer)
         # El bloque del Objeto espejo se aplica DESPUÉS de que el Contenedor
