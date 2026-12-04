@@ -17,6 +17,9 @@
 
 import { escapeHtml } from '../../mapaJerarquico';
 import { indicadorTransitoHtml } from '../../indicadorTransito';
+// MINIFOTO DEL OBJETO (foto real o ícono canónico de su categoría): fuente
+// ÚNICA compartida con las tarjetas, la tabla y los visores de Almacenamiento.
+import { minifotoObjetoHtml } from '../../objetos/minifotoObjeto';
 // TIPO DE ENTIDAD REAL del arrastre (caja vs espacio): fuente ÚNICA del contrato.
 import { tipoEntidadDeContenedor } from '../../arrastreEntidad';
 import type { NodoPortal } from './estadoPortales';
@@ -33,18 +36,32 @@ function casilleroDe(objeto: ObjetoDto): string {
     : 'sin casillero';
 }
 
-/** Fila de la lista: objeto real del nodo, enlazado a su ficha. */
+/**
+ * Fila de la lista: objeto real del nodo, TOTALMENTE interactiva.
+ *
+ * Es un botón (no un enlace) que abre el MODAL DE EDICIÓN del objeto —datos,
+ * ubicación o eliminación— sin salir de Almacenamiento
+ * (lib/objetos/modalEditarObjeto.ts, delegación global `[data-objeto-editar]`).
+ * La MINIFOTO muestra la foto real cuando existe y, si no, el ícono canónico de
+ * su categoría; a la derecha van el casillero y la marca de tránsito interno.
+ */
 function objetoFilaHtml(objeto: ObjetoDto): string {
   const transito = objeto.en_transito_interno
     ? ` ${indicadorTransitoHtml('interno', '🔴 pendiente de estante')}`
     : '';
   return `<li>
-      <a href="/objetos/${escapeHtml(objeto.id)}"
-         class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-md bg-white border border-gray-200 hover:border-amber-300 hover:bg-amber-50 transition-base"
-         title="Abrir la ficha de «${escapeHtml(objeto.nombre)}»">
-        <span class="text-xs text-gray-800 truncate">📦 ${escapeHtml(objeto.nombre)}</span>
+      <button type="button" data-objeto-editar="${escapeHtml(objeto.id)}"
+         class="flex w-full items-center justify-between gap-2 px-2 py-1.5 rounded-md bg-white border border-gray-200 hover:border-amber-300 hover:bg-amber-50 transition-base cursor-pointer text-left"
+         title="Editar «${escapeHtml(objeto.nombre)}» (datos, ubicación o eliminar)">
+        <span class="flex items-center gap-1.5 min-w-0">
+          ${minifotoObjetoHtml(objeto, {
+            clases: 'h-6 w-6 rounded-md object-cover shrink-0 bg-slate-100',
+            alt: String(objeto.nombre ?? ''),
+          })}
+          <span class="text-xs text-gray-800 truncate">${escapeHtml(objeto.nombre)}</span>
+        </span>
         <span class="text-[11px] text-gray-400 whitespace-nowrap">${escapeHtml(casilleroDe(objeto))}${transito}</span>
-      </a>
+      </button>
     </li>`;
 }
 

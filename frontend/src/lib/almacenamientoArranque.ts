@@ -38,6 +38,11 @@ import { initAccionesPropiedad } from './accionesPropiedadPlantillas';
 // TOGGLE RÁPIDO «CAJA LLENA»: el badge de cada tarjeta del tablero alterna el
 // estado con un PATCH parcial, sin abrir el modal de edición.
 import { initCajaLlenaToggle } from './cajaLlenaToggle';
+// MODAL «EDITAR OBJETO»: delegación global de clic sobre las MINIFOTOS de objeto
+// de la cascada (tablero, Visor Contenedor Grande, contenido interno y grilla
+// directa del Espacio Final). Modifica datos, cambia la ubicación o elimina el
+// objeto sin salir de Almacenamiento.
+import { initModalEditarObjeto } from './objetos/modalEditarObjeto';
 
 /**
  * ARRANQUE CON GARANTÍA DE DOM LISTO: el render del lienzo «Mapa Estok» se
@@ -90,6 +95,9 @@ export function iniciarAlmacenamiento(): void {
     initNuevaCajaModal();
     // Toggle rápido «Caja llena» desde el badge de cada tarjeta del tablero.
     initCajaLlenaToggle();
+    // MINIFOTOS DE OBJETO → MODAL DE EDICIÓN: una sola delegación global que
+    // sobrevive a los re-render de los paneles (se reescriben por innerHTML).
+    initModalEditarObjeto();
     // Modo ✏️ Editar ⇄ 💾 Guardar de los planos + navegación por PORTALES.
     iniciarModoLienzo();
     iniciarPortalesAlmacenamiento();

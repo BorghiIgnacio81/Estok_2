@@ -26,7 +26,7 @@ import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 // backend desactualizado todavía devuelva en `sueltos`.
 import { reclasificarCajasPayload } from './objetos/reclasificarCajasPayload';
 // Latido de inventario: evento local + marca cross-tab + vuelta por bfcache.
-import { escucharObjetosCambiados } from './latidoInventario';
+import { escucharObjetosCambiados, notificarObjetosCambiados } from './latidoInventario';
 // ESTADO DEL BUSCADOR (equivalente a un `useBusquedaObjetos`): término vigente,
 // debounce cancelable y GUARDIA ANTI-RACE de las respuestas del árbol.
 import {
@@ -293,8 +293,9 @@ async function eliminarObjeto(id: string): Promise<void> {
     if (win.showSuccess) win.showSuccess('✅ Objeto eliminado correctamente');
     // Aviso global: además de repintar este listado (listener del evento), las
     // demás pantallas abiertas (Almacenamiento y su barra lateral) se enteran
-    // del borrado sin F5.
-    window.dispatchEvent(new CustomEvent('estok:objetos-cambiados', { detail: { id } }));
+    // del borrado sin F5. `notificarObjetosCambiados` es la ÚNICA puerta: emite
+    // el evento local y publica la marca cross-tab.
+    notificarObjetosCambiados({ id });
   } catch {
     const win = window as any;
     if (win.showError) win.showError('Error de conexión al eliminar el objeto.');
@@ -327,7 +328,14 @@ function enlazarEventos(): void {
   // La MISMA puerta cubre la mutación desde OTRA pestaña (marca en
   // localStorage) y la vuelta por historial (bfcache): así una reclasificación
   // `es_contenedor` true ⇄ false mueve la tarjeta de sección al instante.
-  escucharObjetosCambiados(() => void cargar());
+  escucharObjetosCambiados(() => {
+    // REFRESCO INMEDIATO CON LA BÚSQUEDA VIGENTE: si llega el latido mientras el
+    // operador escribe, se descarta el disparo pendiente del debounce (evita una
+    // segunda consulta en vuelo) porque la recarga de abajo ya viaja con el
+    // término ACTUAL del buscador y trae el objeto recién creado o editado.
+    debounceBusqueda?.cancelar();
+    void cargar();
+  });
 
   // Delegación global para botones "Eliminar" dentro de viñetas y tarjetas.
   document.addEventListener('click', (event) => {

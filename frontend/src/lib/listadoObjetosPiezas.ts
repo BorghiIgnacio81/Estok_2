@@ -7,9 +7,11 @@
 // =============================================================================
 
 import type { NodoCaja } from './rutaCajaMinimapas';
-// ICONO CANÓNICO DEL OBJETO: /fluffy-objeto.webp para los ítems generales y
-// /mueble.webp ÚNICAMENTE para la categoría «Muebles» (lib/iconoObjeto.ts).
-import { iconoDeObjeto } from './iconoObjeto';
+// IMAGEN DEL OBJETO (foto real o ícono de respaldo): fuente ÚNICA compartida con
+// las tarjetas, la tabla, el visor de Almacenamiento y el Espacio Final. La
+// resolución foto ⇄ ícono por categoría vive en lib/objetos/minifotoObjeto.ts
+// (que a su vez delega el ícono en lib/iconoObjeto.ts).
+import { urlImagenObjeto } from './objetos/minifotoObjeto';
 // ESCAPADO HTML: helper ÚNICO del frontend (lib/escapeHtml). Se re-exporta con el
 // nombre histórico (`esc`) porque categoriasGestion y el render lo importan acá.
 import { escapeHtml as esc } from './escapeHtml';
@@ -132,10 +134,13 @@ export function chipPublicado(obj: ObjetoArbol): string {
  * Foto real del objeto o su ICONO CANÓNICO según la categoría:
  *   · «Muebles» → /mueble.webp
  *   · resto     → /fluffy-objeto.webp
+ *
+ * Devuelve la URL YA ESCAPADA (los consumidores la interpolan directo en
+ * `src="..."`). Acepta las tres claves posibles de la API (`foto_principal`,
+ * `foto`, `imagen_url`) gracias a la fuente única lib/objetos/minifotoObjeto.ts.
  */
 export function fotoDe(obj: ObjetoArbol): string {
-  if (obj.foto_principal) return esc(obj.foto_principal);
-  return iconoDeObjeto(obj.categoria_nombre, obj.categoria_slug);
+  return esc(urlImagenObjeto(obj));
 }
 
 // ---------------------------------------------------------------------------

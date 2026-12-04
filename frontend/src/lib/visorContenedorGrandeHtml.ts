@@ -21,9 +21,9 @@ import { indicadorTransitoHtml } from './indicadorTransito';
 
 // Iconografía local / de interfaz: rutas canónicas (WebP optimizados) en UN solo módulo.
 import { ASSET_MUEBLE } from './assetsUi';
-// ICONO CANÓNICO DEL OBJETO: /fluffy-objeto.webp para los ítems generales y
-// /mueble.webp ÚNICAMENTE para la categoría «Muebles» (lib/iconoObjeto.ts).
-import { iconoDeObjeto } from './iconoObjeto';
+// ICONO CANÓNICO DEL OBJETO + FOTO REAL: la minifoto de los chips del visor se
+// resuelve con la fuente ÚNICA de las listas (lib/objetos/minifotoObjeto.ts).
+import { minifotoObjetoHtml } from './objetos/minifotoObjeto';
 
 // Muebles / Estructuras (mueble inmueble o con sub-divisiones) → /mueble.webp.
 const IMG_MUEBLE = ASSET_MUEBLE;
@@ -84,6 +84,10 @@ export interface SubObjVisor {
   en_transito_interno?: boolean;
   /** Categoría visible: «Muebles» usa /mueble.webp · el resto /fluffy-objeto.webp. */
   categoria_nombre?: string | null;
+  /** Categoría normalizada por el backend (respaldo del ícono canónico). */
+  categoria_slug?: string | null;
+  /** FOTO REAL del objeto: alimenta la minifoto del chip ('' = ícono). */
+  foto?: string | null;
 }
 
 export interface OpcionesVisorContenido {
@@ -119,7 +123,14 @@ function etiquetaTransitoHtml(): string {
   return indicadorTransitoHtml('interno');
 }
 
-/** Objetos sueltos colgados directamente del mueble (chips arrastrables a la bandeja). */
+/**
+ * Objetos sueltos colgados directamente del mueble.
+ *
+ * Cada ítem es un BOTÓN interactivo: abre el modal de edición del objeto
+ * (datos · ubicación · eliminar) sin salir del visor. La MINIFOTO muestra la
+ * foto real cuando existe y, si no, el ícono canónico de la categoría. El
+ * arrastre hacia la canasta sigue intacto (`draggable` + `data-mueble-obj-dnd`).
+ */
 function muebleObjetosHtml(m: MuebleVisor, objs: SubObjVisor[]): string {
   const directos = objs.filter((o) => o.contenedor === m.id);
   if (!directos.length) return '';
@@ -127,8 +138,14 @@ function muebleObjetosHtml(m: MuebleVisor, objs: SubObjVisor[]): string {
     <span class="mueble-objetos-titulo">Objetos sueltos</span>
     ${directos
       .map(
-        (o) => `<span class="mueble-item mueble-item-objeto${o.en_transito_interno ? ' mueble-item-transito-fila' : ''}" draggable="true" data-mueble-obj-dnd="${o.id}" title="Arrastrá «${escapeHtml(o.nombre)}» para reacomodarlo o extraerlo a la bandeja">
-        <img src="${iconoDeObjeto(o.categoria_nombre)}" alt="" class="mueble-item-img mueble-item-img-objeto" draggable="false" />
+        (o) => `<span class="mueble-item mueble-item-objeto${o.en_transito_interno ? ' mueble-item-transito-fila' : ''}" draggable="true" data-mueble-obj-dnd="${o.id}" title="Tocá «${escapeHtml(o.nombre)}» para editarlo · arrastralo para reacomodarlo o extraerlo a la bandeja">
+        <button type="button" class="mueble-item-abrir" data-objeto-editar="${o.id}" title="Editar «${escapeHtml(o.nombre)}» (datos, ubicación o eliminar)">
+          ${minifotoObjetoHtml(o, {
+            clases: 'mueble-item-img mueble-item-img-objeto',
+            alt: String(o.nombre ?? ''),
+            atributos: 'draggable="false"',
+          })}
+        </button>
         <span class="mueble-item-nombre">${escapeHtml(o.nombre)}</span>
         ${o.en_transito_interno ? etiquetaTransitoHtml() : ''}
       </span>`,

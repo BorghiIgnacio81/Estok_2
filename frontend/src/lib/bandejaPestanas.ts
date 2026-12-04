@@ -36,9 +36,9 @@ import {
 } from './taxonomiaContenedor';
 // Iconografía de interfaz: rutas canónicas (WebP optimizados) en UN solo módulo.
 import { ASSET_CAJA } from './assetsUi';
-// ICONO CANÓNICO DEL OBJETO: /fluffy-objeto.webp para los ítems generales y
-// /mueble.webp ÚNICAMENTE para la categoría «Muebles» (lib/iconoObjeto.ts).
-import { iconoDeObjeto } from './iconoObjeto';
+// ICONO CANÓNICO DEL OBJETO + FOTO REAL: la minifoto de cada chip se resuelve con
+// la fuente ÚNICA de las listas (lib/objetos/minifotoObjeto.ts).
+import { tieneFotoObjeto, urlImagenObjeto } from './objetos/minifotoObjeto';
 
 const IMG_CONTENEDOR_PEQUENO = ASSET_CAJA;
 
@@ -82,14 +82,15 @@ function chipContenedor(c: ContenedorBandeja): ChipBandeja {
   };
 }
 
-/** Chip de un OBJETO fino suelto (iconografía canónica por categoría). */
+/** Chip de un OBJETO fino suelto (MINIFOTO real o ícono canónico por categoría). */
 function chipObjeto(o: ObjetoBandeja): ChipBandeja {
   return {
     id: o.id,
     nombre: o.nombre,
     tipo: 'objeto',
-    // «Muebles» → /mueble.webp · cualquier otra categoría → /fluffy-objeto.webp.
-    img: iconoDeObjeto(o.categoria_nombre),
+    // MINIFOTO: foto real si existe; sin foto, «Muebles» → /mueble.webp y el
+    // resto → /fluffy-objeto.webp (fuente única lib/objetos/minifotoObjeto.ts).
+    img: urlImagenObjeto(o),
     // Sin espacio físico fijo y SIN caja: se rotula «En tránsito».
     enTransito: esObjetoEnLimbo(o),
   };
@@ -107,7 +108,8 @@ function chipObjetoContenedor(o: ObjetoBandeja): ChipBandeja {
     id: o.id,
     nombre: o.nombre,
     tipo: 'objeto',
-    img: IMG_CONTENEDOR_PEQUENO,
+    // MINIFOTO de la caja declarada como Objeto (foto real) o el ícono de caja.
+    img: tieneFotoObjeto(o) ? urlImagenObjeto(o) : IMG_CONTENEDOR_PEQUENO,
     enTransito: objetoSinEspacio(o),
   };
 }

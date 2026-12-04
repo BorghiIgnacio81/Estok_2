@@ -37,7 +37,10 @@ import { conservarViewportAsync, hayEdicionEspacioActiva } from './edicionEspaci
 // del Objeto espejo y los envía en el MISMO PUT (prefijados `objeto_*`).
 import { prepararSeccionObjeto, recolectarSeccionObjeto } from './objetoEspacioModal';
 // Iconografía de interfaz: rutas canónicas (WebP optimizados) en UN solo módulo.
-import { ASSET_CAJA, ASSET_CONTENEDOR_GRANDE, ASSET_MUEBLE } from './assetsUi';
+import { ASSET_CAJA, ASSET_CONTENEDOR_GRANDE } from './assetsUi';
+// MINIFOTO DEL OBJETO (foto real o ícono canónico de su categoría): fuente
+// ÚNICA compartida con las tarjetas, la tabla y los visores de Almacenamiento.
+import { minifotoObjetoHtml } from './objetos/minifotoObjeto';
 // ESCAPADO HTML: helper ÚNICO del frontend (lib/escapeHtml).
 import { escapeHtml } from './escapeHtml';
 // BADGE DE ESTADO de la caja (llena / con espacio / vacío): fuente ÚNICA
@@ -46,6 +49,10 @@ import { badgeEstadoCajaHtml } from './cajaEstadoBadge';
 // 📷 FOTO DE PORTADA del contenedor/mueble: MISMO bloque que usa el editor
 // in-situ del escáner QR (lib/escanerQrEditor.ts). Sin duplicar markup.
 import { crearSeccionFotoPortada, type SeccionFotoPortada } from './fotoPortadaContenedor';
+// LATIDO ÚNICO DEL INVENTARIO: `notificarObjetosCambiados` emite el evento local
+// Y publica la marca cross-tab (localStorage) para que /objetos —buscador
+// incluido— y las demás pestañas refresquen sin F5.
+import { notificarObjetosCambiados } from './latidoInventario';
 
 // =============================================================================
 // ICONOGRAFÍA LOCAL (especificación estricta del Lienzo de Mapeo)
@@ -55,8 +62,6 @@ import { crearSeccionFotoPortada, type SeccionFotoPortada } from './fotoPortadaC
 const IMG_CONTENEDOR_GRANDE = ASSET_CONTENEDOR_GRANDE;
 /** Contenedor que solo contiene objetos (casillero simple). */
 const IMG_CONTENEDOR_PEQUENO = ASSET_CAJA;
-/** Ítem individual dentro de un contenedor. */
-const IMG_OBJETO = ASSET_MUEBLE;
 
 // =============================================================================
 // TIPOS
@@ -124,7 +129,7 @@ export interface UbicacionDnD {
   raices: ContenedorDnD[];
 }
 
-/** Ítem individual representado con /mueble.webp en el lienzo. */
+/** Ítem individual representado por su MINIFOTO (foto real o ícono) en el lienzo. */
 export interface ObjetoDnD {
   id: string;
   nombre: string;
@@ -132,6 +137,10 @@ export interface ObjetoDnD {
   parent_grid_row?: number | null;
   parent_grid_col?: number | null;
   foto_principal?: string | null;
+  /** Categoría visible: resuelve el ícono de respaldo cuando no hay foto. */
+  categoria_nombre?: string | null;
+  /** Categoría normalizada por el backend («muebles y estructuras moviles»). */
+  categoria_slug?: string | null;
 }
 
 /** Campos comunes editables desde el modal (nombre + medidas + foto + grilla). */
@@ -381,6 +390,9 @@ export class AlmacenamientoBoard {
               parent_grid_row: o.parent_grid_row ?? null,
               parent_grid_col: o.parent_grid_col ?? null,
               foto_principal: o.foto_principal ?? null,
+              // MINIFOTO: la categoría resuelve el ícono cuando no hay foto real.
+              categoria_nombre: o.categoria_nombre ?? null,
+              categoria_slug: o.categoria_slug ?? null,
             })),
           );
         } catch {
@@ -625,14 +637,35 @@ export class AlmacenamientoBoard {
 
   // -- Ítems individuales (Objetos) dentro del contenedor --------------------
 
-  /** Renderiza los ítems del contenedor con /mueble.webp (draggable). */
+  /**
+   * Minifotos de los ítems del contenedor.
+   *
+   * · MINIFOTO: si el objeto tiene foto real se dibuja con `object-cover`; sin
+   *   foto se conserva el ícono canónico de su categoría (nunca un hueco).
+   * · INTERACCIÓN: cada minifoto lleva `data-objeto-editar` (clic/toque abre el
+   *   modal de edición) y `data-objeto-dnd` (origen del arrastre: soltarla en un
+   *   casillero la reubica). El nodo arrastrable es el MISMO `<img>` de antes,
+   *   así que el gesto de arrastre no cambia en absoluto.
+   */
   private objetosHtml(c: ContenedorDnD): string {
     const objetos = this.objetosPorContenedor.get(c.id) || [];
     if (!objetos.length) return '';
     const visibles = objetos.slice(0, 8);
     const extra = objetos.length - visibles.length;
-    return `<div class="objetos-caja" title="Objetos individuales: arrastrá uno sobre un casillero para reubicarlo">
-      ${visibles.map((o) => `<img src="${IMG_OBJETO}" alt="${escapeHtml(o.nombre)}" class="h-12 w-12 rounded-full draggable" draggable="true" data-objeto-dnd="${o.id}" data-nombre="${escapeHtml(o.nombre)}" title="${escapeHtml(o.nombre)}" />`).join('')}
+    const fichas = visibles.map((o) => {
+      const id = escapeHtml(o.id);
+      const nombre = escapeHtml(o.nombre);
+      return minifotoObjetoHtml(o, {
+        clases: 'h-12 w-12 rounded-full object-cover shrink-0 bg-slate-100 draggable cursor-pointer',
+        alt: String(o.nombre ?? ''),
+        atributos:
+          'draggable="true" data-objeto-dnd="' + id + '" data-objeto-editar="' + id + '"'
+          + ' data-nombre="' + nombre + '"'
+          + ' title="Editar «' + nombre + '» (datos, ubicación o eliminar) · arrastrala sobre un casillero para reubicarla"',
+      });
+    }).join('');
+    return `<div class="objetos-caja" title="Minifotos de los objetos: tocá una para editarla, o arrastrala sobre un casillero para reubicarla">
+      ${fichas}
       ${extra > 0 ? `<span class="objetos-mas">+${extra}</span>` : ''}
     </div>`;
   }
@@ -1042,7 +1075,9 @@ export class AlmacenamientoBoard {
       if (res.ok) {
         this.toast('✅ Objeto reubicado en el casillero.');
         await this.cargar();
-        window.dispatchEvent(new CustomEvent('estok:objetos-cambiados', { detail: { id } }));
+        // LATIDO ÚNICO: evento local + marca cross-tab para que /objetos (con su
+        // buscador) y las demás pantallas reconsulten el inventario al instante.
+        notificarObjetosCambiados({ id });
       } else {
         const err = await res.json().catch(() => ({}));
         this.toast('❌ ' + this.extraerError(err));
@@ -1072,7 +1107,7 @@ export class AlmacenamientoBoard {
       if (res.ok) {
         this.toast('✅ Objeto anclado a la ubicación.');
         await this.cargar();
-        window.dispatchEvent(new CustomEvent('estok:objetos-cambiados', { detail: { id } }));
+        notificarObjetosCambiados({ id });
       } else {
         const err = await res.json().catch(() => ({}));
         this.toast('❌ ' + this.extraerError(err));

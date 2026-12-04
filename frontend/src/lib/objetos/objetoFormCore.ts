@@ -18,6 +18,10 @@
 
 import { enviarFormData, getCsrfToken, getEstokActivoId } from '../../services/auth';
 import { base64ToBlob } from '../../services/image';
+// LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
+// El alta NUNCA emite el evento a mano: así /objetos (y su buscador) refresca
+// también cuando la creación ocurrió en otra pestaña.
+import { notificarObjetosCambiados } from '../latidoInventario';
 import { refrescarBotonesIA } from '../botonAutocompletarIA';
 import { ref, refOpcional } from '../dom';
 import { showToast } from '../toast';
@@ -235,12 +239,12 @@ async function enviarFormulario(e: Event): Promise<void> {
     // reubicar» sin necesidad de refrescar la página. Es el mismo evento único
     // que emiten todas las mutaciones espaciales de la app.
     window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
-    // REFRESCO ESPECÍFICO DEL INVENTARIO: /objetos y la barra lateral de
-    // Almacenamiento escuchan `estok:objetos-cambiados` y repintan la tarjeta
-    // del objeto recién guardado sin F5 y sin forzar «Espacio Único».
-    window.dispatchEvent(
-      new CustomEvent('estok:objetos-cambiados', { detail: objetoCreado }),
-    );
+    // REFRESCO ESPECÍFICO DEL INVENTARIO: la ÚNICA puerta del latido
+    // (`notificarObjetosCambiados`) emite el evento local Y publica la marca
+    // cross-tab en localStorage, de modo que /objetos —incluido su BUSCADOR—
+    // reconsulta el árbol al instante y muestra el objeto recién creado tanto en
+    // esta pestaña como en cualquier otra abierta, sin F5.
+    notificarObjetosCambiados(objetoCreado);
 
     // PASO 4 DEL TUTORIAL («Guardar objeto y finalizar»): el asistente escucha
     // este evento, persiste el `estok_activo_id` en localStorage y RECIÉN

@@ -22,9 +22,9 @@ import { publicarArrastre } from '../../arrastreEntidad';
 import { leerCargaArrastrada, guardarEnContenedor, guardarEnUbicacion } from './transitoInterno';
 import type { NodoPortal } from './estadoPortales';
 import type { ObjetoDto } from './datosNodosPortales';
-// ICONO CANÓNICO DEL OBJETO: /fluffy-objeto.webp para los ítems generales y
-// /mueble.webp ÚNICAMENTE para la categoría «Muebles» (lib/iconoObjeto.ts).
-import { iconoDeObjeto } from '../../iconoObjeto';
+// ICONO CANÓNICO DEL OBJETO + FOTO REAL: la minifoto de la tarjeta se resuelve
+// con la fuente ÚNICA de las listas (lib/objetos/minifotoObjeto.ts).
+import { urlImagenObjeto } from '../../objetos/minifotoObjeto';
 
 /** Tarjeta de un objeto real guardado directamente en el nodo. */
 function tarjetaObjetoHtml(o: ObjetoDto): string {
@@ -35,12 +35,16 @@ function tarjetaObjetoHtml(o: ObjetoDto): string {
     o.parent_grid_row != null && o.parent_grid_col != null
       ? `F${o.parent_grid_row}·C${o.parent_grid_col}`
       : 'sin casillero';
-  // FOTO REAL del objeto o el ícono canónico de su categoría.
-  const imagen = o.foto || iconoDeObjeto(o.categoria_nombre, o.categoria_slug);
+  // MINIFOTO: foto real del objeto o el ícono canónico de su categoría.
+  const imagen = urlImagenObjeto(o);
+  // La tarjeta es INTERACTIVA (`data-objeto-editar`): un clic abre el modal de
+  // edición del objeto (datos · ubicación · eliminar) y el arrastre sigue
+  // publicando el payload explícito (`data-portal-objeto-dnd`).
   return `<article class="portal-objeto${o.en_transito_interno ? ' portal-objeto-transito' : ''}"
     draggable="true"
     data-portal-objeto-dnd="${escapeHtml(o.id)}"
-    title="Objeto «${escapeHtml(o.nombre)}» · ${escapeHtml(casillero)}. Arrastralo a la canasta para extraerlo.">
+    data-objeto-editar="${escapeHtml(o.id)}"
+    title="Objeto «${escapeHtml(o.nombre)}» · ${escapeHtml(casillero)}. Tocá para editarlo; arrastralo a la canasta para extraerlo.">
     <img src="${escapeHtml(imagen)}" alt="" class="portal-objeto-img" draggable="false" />
     <span class="portal-objeto-nombre">${escapeHtml(o.nombre)}</span>
     <span class="portal-objeto-casillero">${escapeHtml(casillero)}</span>${transito}

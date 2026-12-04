@@ -27,6 +27,8 @@ import {
   getEstokActivoId,
 } from '../services/auth';
 import { esHabitacionLimbo } from './taxonomiaContenedor';
+// LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
+import { notificarObjetosCambiados } from './latidoInventario';
 
 /** Valor del selector que representa el limbo de mudanza (sin espacio fijo). */
 export const DESTINO_TRANSITO = '__transito__';
@@ -71,7 +73,8 @@ const CACHE_MS = 30_000;
 /** Latido global: tablero, visores, canasta y /objetos se repintan sin F5. */
 function avisarCambios(id: string): void {
   window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
-  window.dispatchEvent(new CustomEvent('estok:objetos-cambiados', { detail: { id } }));
+  // Única puerta del latido de inventario: evento local + marca cross-tab.
+  notificarObjetosCambiados({ id });
 }
 
 /** Mensaje legible de un error DRF (detail / error / campos / texto plano). */

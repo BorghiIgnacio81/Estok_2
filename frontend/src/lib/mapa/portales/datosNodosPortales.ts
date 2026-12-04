@@ -24,6 +24,9 @@ import type { NodoPortal } from './estadoPortales';
 import { indexarEspaciosVisiblesPorUbicacion } from '../espaciosVisibles';
 // Espacios VIRTUALES (limbo «En Tránsito»): nunca son habitaciones navegables.
 import { esEspacioVirtual, filtrarEspaciosDePlano } from '../../ubicacionesVirtuales';
+// FOTO REAL del objeto (foto_principal / foto / imagen_url): fuente ÚNICA de la
+// resolución de la imagen en todo el inventario.
+import { fotoRealObjeto } from '../../objetos/minifotoObjeto';
 
 /** Contenedor del padrón, normalizado para la cascada. */
 export interface ContenedorDto {
@@ -209,7 +212,11 @@ function normalizarObjeto(o: Record<string, unknown>): ObjetoDto {
     parent_grid_col: enteroONull(o.parent_grid_col),
     en_transito_interno: Boolean(o.en_transito_interno),
     tipo: String(o.tipo || '').toUpperCase(),
-    foto: texto(o.foto),
+    // FOTO REAL: el list serializer la expone como `foto_principal` (no `foto`),
+    // así que la resolución de las tres claves posibles vive en la fuente única
+    // (lib/objetos/minifotoObjeto.ts). Sin esto la grilla directa y el «Ver
+    // contenido interno» sólo podían dibujar el ícono genérico de la categoría.
+    foto: fotoRealObjeto(o) || null,
     // CATEGORÍA: el ícono del objeto se resuelve con ella («Muebles» →
     // /mueble.webp · resto → /fluffy-objeto.webp). La API expone ambos campos.
     categoria_nombre: texto(o.categoria_nombre),

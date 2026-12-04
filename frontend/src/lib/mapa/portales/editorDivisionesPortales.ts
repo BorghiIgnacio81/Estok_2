@@ -48,6 +48,8 @@ import { guardarDeclaradoMovible, guardarEspacioUnico } from './disyuntoresPersi
 import type { InteriorNodo } from './datosNodosPortales';
 // «Duplicar» (⧉) del espacio/sub-división: copia exacta contigua en el backend.
 import { duplicarDivisionEnNodo } from './duplicarDivisionPortales';
+// LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
+import { notificarObjetosCambiados } from '../../latidoInventario';
 // «⛓️‍💥 Desvincular del espacio»: corrige asignaciones accidentales sin borrar
 // el contenido de la pieza (PUT parcial `parent_contenedor = null`).
 import {
@@ -406,7 +408,13 @@ export function pintarEditorDivisiones(
     // cambios re-renderiza el nivel con la nueva pieza ya en su lugar.
     duplicarItem: async (item) => {
       const ok = await duplicarDivisionEnNodo(nodo, item);
-      if (ok) window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
+      if (ok) {
+        window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
+        // LATIDO ÚNICO DEL INVENTARIO: la copia también es una tarjeta del
+        // listado de /objetos; el buscador debe encontrarla al instante y en
+        // cualquier pestaña (evento local + marca cross-tab).
+        notificarObjetosCambiados();
+      }
       return ok;
     },
     // ⛓️‍💥 DESVINCULAR: la pieza deja de colgar de «nodo» y pasa a ser raíz de la

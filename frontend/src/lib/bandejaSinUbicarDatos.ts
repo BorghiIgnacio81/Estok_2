@@ -16,6 +16,9 @@
 
 import { getAuthHeaders, API_BASE_URL, normalizarUrlApi } from '../services/auth';
 import { esBultoMovibleDeBandeja } from './taxonomiaContenedor';
+// FOTO REAL del objeto (foto_principal / foto / imagen_url): fuente ÚNICA de la
+// resolución de la imagen en todo el inventario.
+import { fotoRealObjeto } from './objetos/minifotoObjeto';
 
 export interface ContenedorBandeja {
   id: string;
@@ -67,6 +70,8 @@ export interface ObjetoBandeja {
   esta_llena: boolean;
   /** Categoría visible (permite reconocer «Cajas y Contenedores»). */
   categoria_nombre: string | null;
+  /** Foto real: la minifoto del chip reemplaza al ícono genérico. */
+  foto: string | null;
 }
 
 /** Bultos ya normalizados y purgados de la canasta (salida de la capa de datos). */
@@ -137,6 +142,9 @@ function normalizarObjeto(o: Record<string, unknown>): ObjetoBandeja {
     // registro en contenedor (`esObjetoContenedor`), sin importar la categoría.
     esta_llena: o.esta_llena === true,
     categoria_nombre: o.categoria_nombre != null ? String(o.categoria_nombre) : null,
+    // MINIFOTO del chip: foto real del objeto (la resolución de las claves de la
+    // API vive en la fuente única lib/objetos/minifotoObjeto.ts).
+    foto: fotoRealObjeto(o) || null,
   };
 }
 

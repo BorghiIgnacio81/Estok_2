@@ -466,6 +466,20 @@
   border-radius: 999px;
   object-fit: cover;
 }
+/* MINIFOTO INTERACTIVA del objeto del mueble: el botón que la envuelve abre el
+   modal de edición (datos · ubicación · eliminar) y no aporta piel de botón. */
+.mueble-item-abrir {
+  display: inline-flex;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  line-height: 0;
+  cursor: pointer;
+}
+.mueble-item-abrir:hover .mueble-item-img-objeto {
+  box-shadow: 0 0 0 2px #f97316;
+}
 .mueble-item-nombre {
   font-size: 9px;
   font-weight: 600;

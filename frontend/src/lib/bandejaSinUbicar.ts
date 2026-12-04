@@ -81,6 +81,8 @@
 
 import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 import { toast } from './mapaJerarquico';
+// LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
+import { notificarObjetosCambiados } from './latidoInventario';
 // Contrato ÚNICO del payload de arrastre: id REAL + tipo_entidad explícito.
 import { publicarArrastre, leerEntidadArrastrada } from './arrastreEntidad';
 import { cargarDatosBandeja } from './bandejaSinUbicarDatos';
@@ -261,7 +263,8 @@ async function extraerObjeto(id: string): Promise<void> {
       toast('🧺 Objeto extraído a la bandeja de «por ubicar».');
       window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
       // Refresco del inventario en las demás pantallas (/objetos, tarjetas).
-      window.dispatchEvent(new CustomEvent('estok:objetos-cambiados', { detail: { id } }));
+      // Única puerta del latido: evento local + marca cross-tab.
+      notificarObjetosCambiados({ id });
     } else {
       const err = await res.json().catch(() => ({}));
       toast('❌ ' + (err?.detail || err?.error || 'No se pudo extraer el objeto.'));

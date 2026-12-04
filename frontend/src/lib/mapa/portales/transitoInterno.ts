@@ -20,6 +20,8 @@ import { getAuthHeaders, API_BASE_URL } from '../../../services/auth';
 import { toast } from '../../mapaJerarquico';
 // Contrato ÚNICO del payload de arrastre (id real + tipo_entidad explícito).
 import { leerEntidadArrastrada } from '../../arrastreEntidad';
+// LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
+import { notificarObjetosCambiados } from '../../latidoInventario';
 
 /** Naturaleza del elemento arrastrado (recurso de persistencia). */
 export type TipoCarga = 'contenedor' | 'objeto';
@@ -144,7 +146,7 @@ export async function guardarEnContenedor(
   window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
   // LATIDO DE INVENTARIO: la ficha de la caja, su badge de conteo, la canasta y
   // las tarjetas de /objetos se refrescan sin F5 tras soltar el bulto.
-  window.dispatchEvent(new CustomEvent('estok:objetos-cambiados', { detail: { id: carga.id } }));
+  notificarObjetosCambiados({ id: carga.id });
   return true;
 }
 
@@ -179,7 +181,7 @@ export async function guardarEnUbicacion(
   if (!ok) return false;
   toast(`✅ Guardado en «${nombre}» sin celda fina (pendiente de ubicación detallada).`);
   window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
-  window.dispatchEvent(new CustomEvent('estok:objetos-cambiados', { detail: { id: carga.id } }));
+  notificarObjetosCambiados({ id: carga.id });
   return true;
 }
 
@@ -203,7 +205,7 @@ export async function reubicarEnUbicacion(
   const sujeto = carga.tipo === 'contenedor' ? 'Caja reubicada a' : 'Objeto reubicado a';
   toast(`✅ ${sujeto} «${nombre}»`);
   window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
-  window.dispatchEvent(new CustomEvent('estok:objetos-cambiados', { detail: { id: carga.id } }));
+  notificarObjetosCambiados({ id: carga.id });
   return true;
 }
 

@@ -27,6 +27,8 @@
 
 import { API_BASE_URL, enviarFormData, getAuthHeaders } from '../services/auth';
 import { showToast } from './toast';
+// LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
+import { notificarObjetosCambiados } from './latidoInventario';
 
 /** Opción mínima del selector de espacios (GET /api/ubicaciones/). */
 interface UbicacionOpcion {
@@ -274,7 +276,9 @@ async function enviarFormulario(e: Event): Promise<void> {
     resetModal();
     // Latido global: tablero de Almacenamiento, canasta y visores se repintan.
     window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
-    window.dispatchEvent(new CustomEvent('estok:objetos-cambiados', { detail: creada }));
+    // Única puerta del latido de inventario: evento local + marca cross-tab, para
+    // que /objetos (buscador incluido) liste la caja recién creada al instante.
+    notificarObjetosCambiados(creada);
   } catch {
     mostrarError('Error de conexión al crear la caja. Intentá de nuevo.');
   } finally {
