@@ -94,6 +94,22 @@ export interface OpcionesRenderInventario {
    * 'grande' (galería visual con foto protagonista).
    */
   modoVista?: ModoVistaObjetos;
+  /**
+   * BUSCADOR CON TEXTO ACTIVO: las secciones que contienen coincidencias se
+   * despliegan solas y se mantienen abiertas mientras el operador escriba (un
+   * re-render de fondo no las vuelve a colapsar).
+   */
+  busquedaActiva?: boolean;
+  /**
+   * Lleva la sección con coincidencias al primer plano («📦 Cajas e Inventario
+   * Interno» primero). El controlador lo pide UNA sola vez por término nuevo.
+   */
+  centralizarBusqueda?: boolean;
+  /**
+   * Conserva la posición del scroll tras el volcado: re-render en segundo plano
+   * (latido de inventario, cambio de modo de vista) con el MISMO término.
+   */
+  preservarScroll?: boolean;
 }
 
 /** Muestra u oculta un elemento por la clase `hidden` (idempotente). */
@@ -108,14 +124,40 @@ function setTexto(el: HTMLElement | null, texto: string): void {
 }
 
 /**
- * Despliega/colapsa el acordeón de una sección. Se usa SOLO con un filtro de
- * ubicación activo: sin filtro, el estado abierto/cerrado lo decide el operador.
+ * Despliega/colapsa el acordeón de una sección. El controlador decide CUÁNDO:
+ * con un filtro de ubicación, con el modo «📄 Tabla» o con una BÚSQUEDA activa
+ * (para que las coincidencias queden a la vista). Sin ninguno de esos estados el
+ * abierto/cerrado lo decide siempre el operador.
  */
 function abrirAcordeon(seccion: HTMLElement | null, abrir: boolean): void {
   const details = seccion
     ? seccion.querySelector<HTMLDetailsElement>('details.acordeon-seccion')
     : null;
   if (details) details.open = abrir;
+}
+
+/**
+ * BUSCADOR CON COINCIDENCIAS → primer plano.
+ *
+ * Con un término de búsqueda activo la sección que importa es la que CONTIENE
+ * las coincidencias, no la primera del documento. El orden de prioridad es el
+ * del inventario físico: «📦 Cajas e Inventario Interno» → «📦 Objetos en
+ * Contenedor» → «🗄 Muebles y Estructuras Móviles» → «🧸 Objetos Sueltos».
+ * Se ignoran las secciones ocultas (sin coincidencias) y, si ninguna quedó
+ * visible, el scroll no se mueve.
+ */
+function centralizarSeccionCoincidencias(refs: RefsInventario): void {
+  const candidatas = [
+    refs.seccionCajas,
+    refs.seccionObjetosEnContenedor,
+    refs.seccionMuebles,
+    refs.seccionSueltos,
+  ];
+  const destino = candidatas.find(
+    (seccion) => seccion !== null && !seccion.classList.contains('hidden'),
+  );
+  if (!destino) return;
+  destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /** Recolecta las referencias DOM del markup de /objetos.astro. */
@@ -153,14 +195,19 @@ export function crearRefsInventario(): RefsInventario {
  *
  * Cada sección es un ACORDEÓN colapsado por defecto: esta capa vuelca en su
  * barra el badge («12 objetos») y el resumen secundario (sub-ítems + valor
- * estimado acumulado). Con `filtroUbicacionActivo` las secciones con resultados
- * se despliegan solas para que el recorte se vea en el acto.
+ * estimado acumulado). Con `filtroUbicacionActivo` o con una BÚSQUEDA activa las
+ * secciones con resultados se despliegan solas para que el recorte se vea en el
+ * acto y no se vuelvan a colapsar en los re-render de fondo.
  */
 export function renderInventario(
   refs: RefsInventario,
   payload: PayloadArbol,
   opciones: OpcionesRenderInventario = {},
 ): void {
+  // SCROLL: se captura ANTES de tocar el DOM. Con la búsqueda activa el
+  // re-render de fondo restaura esta posición en vez de devolver al operador al
+  // principio del listado («Objetos Sueltos o sin Caja»).
+  const scrollPrevio = opciones.preservarScroll ? window.scrollY : 0;
   const estructuras = payload.estructuras || [];
   const cajas = payload.cajas || [];
   // MODO DE VISTA: la clase en el lienzo de secciones la consume el CSS
@@ -267,17 +314,26 @@ export function renderInventario(
   // El lienzo de textura corporativa solo se muestra si hay alguna sección.
   mostrar(refs.secciones, true);
 
-  // Con el filtro por ubicación activo se despliegan las secciones que tienen
-  // resultados (las vacías quedan colapsadas y ocultas). Lo mismo en el modo
-  // «📄 Tabla»: el operador eligió ver el detalle, así que las secciones con
-  // contenido se abren solas. Sin filtro ni tabla se respeta el estado que
-  // eligió el operador: nunca se cierra una sección a la fuerza.
-  if (opciones.filtroUbicacionActivo || modoVista === 'tabla') {
+  // Con el filtro por ubicación activo, el modo «📄 Tabla» o una BÚSQUEDA con
+  // texto se despliegan las secciones que tienen resultados (las vacías quedan
+  // colapsadas y ocultas) y se MANTIENEN abiertas mientras el buscador tenga
+  // texto: la coincidencia queda a la vista y un re-render de fondo (latido de
+  // inventario, cambio de modo) no la vuelve a esconder. Sin filtro ni búsqueda
+  // se respeta el estado que eligió el operador: nunca se cierra una sección a
+  // la fuerza.
+  if (opciones.filtroUbicacionActivo || modoVista === 'tabla' || opciones.busquedaActiva) {
     abrirAcordeon(refs.seccionSueltos, sueltosHtml.length > 0);
     abrirAcordeon(refs.seccionCajas, cajasHtml.length > 0);
     abrirAcordeon(refs.seccionObjetosEnContenedor, objetosEnContenedorHtml.length > 0);
     abrirAcordeon(refs.seccionMuebles, mueblesHtml.length > 0);
   }
+
+  // SCROLL: re-render en segundo plano con el MISMO término de búsqueda → se
+  // restaura la posición previa (el volcado no debe mover al operador).
+  if (opciones.preservarScroll) window.scrollTo({ top: scrollPrevio });
+
+  // TÉRMINO NUEVO: la sección con coincidencias pasa al primer plano.
+  if (opciones.centralizarBusqueda) centralizarSeccionCoincidencias(refs);
 }
 
 /** Deja todas las secciones ocultas (estado vacío / sin resultados). */

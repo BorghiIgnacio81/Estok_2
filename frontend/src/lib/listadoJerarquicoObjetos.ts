@@ -27,6 +27,17 @@ import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 import { reclasificarCajasPayload } from './objetos/reclasificarCajasPayload';
 // Latido de inventario: evento local + marca cross-tab + vuelta por bfcache.
 import { escucharObjetosCambiados } from './latidoInventario';
+// ESTADO DEL BUSCADOR (equivalente a un `useBusquedaObjetos`): término vigente,
+// debounce cancelable y GUARDIA ANTI-RACE de las respuestas del árbol.
+import {
+  busquedaObjetosActiva,
+  crearDebounceBusqueda,
+  crearGuardiaPeticiones,
+  leerTerminoBusqueda,
+  opcionesRenderBusqueda,
+  reiniciarBusquedaCentralizada,
+} from './objetos/busquedaObjetos';
+import type { DebounceBusqueda } from './objetos/busquedaObjetos';
 import { cargarContextoRutaCaja } from './rutaCajaMinimapas';
 import { initRutaGeograficaDespliegue } from './rutaGeograficaDespliegue';
 import { initCajaOperativa } from './cajaOperativa';
@@ -43,7 +54,7 @@ import {
   ocultarSecciones,
   renderInventario,
 } from './listadoJerarquicoVista';
-import type { RefsInventario } from './listadoJerarquicoVista';
+import type { OpcionesRenderInventario, RefsInventario } from './listadoJerarquicoVista';
 // FILTRO POR UBICACIÓN (combo + recorte en memoria del payload). El combo se
 // puebla con el contexto geográfico ya cargado (cero consultas extra) y al
 // cambiar la selección el listado se re-pinta en el acto.
@@ -53,6 +64,7 @@ import {
   limpiarFiltroUbicacion,
   repintarFiltroUbicacion,
 } from './filtroUbicacionListado';
+import type { RecorteUbicacion } from './filtroUbicacionListado';
 // FILTRO DE ESTADO DE CAJAS (Todas · Con espacio disponible · Llenas / Lotes):
 // el tipo y la regla viven en la fuente única de badges (cajaEstadoBadge.ts).
 import type { FiltroEstadoCaja } from './cajaEstadoBadge';
@@ -101,8 +113,35 @@ let filtroUbicacion: HTMLSelectElement | null = null;
 let filtroEstadoCaja: HTMLSelectElement | null = null;
 let searchInput: HTMLInputElement | null = null;
 let btnLimpiarFiltros: HTMLElement | null = null;
+// Debounce vigente del input de búsqueda (se cancela al blanquear los filtros
+// para que no quede un disparo huérfano re-consultando el árbol).
+let debounceBusqueda: DebounceBusqueda | null = null;
 
 const filtros: Filtros = { decision: '', categoria: '', publicado_ml: '' };
+
+// ANTI-RACE: numera las consultas al árbol para que SÓLO la última escriba la
+// vista. La carga inicial (disparada antes de escribir en el buscador) puede
+// resolver después de la búsqueda: sin esta guardia su payload «por defecto»
+// reemplazaba los resultados filtrados y devolvía el listado completo.
+const guardiaPeticiones = crearGuardiaPeticiones();
+
+// ---------------------------------------------------------------------------
+// Opciones de volcado derivadas del BUSCADOR vigente
+// ---------------------------------------------------------------------------
+
+/**
+ * Opciones de `renderInventario` del recorte actual. La traducción del buscador
+ * (secciones con coincidencias desplegadas, primer plano y conservación del
+ * scroll) vive en `objetos/busquedaObjetos`; `puedeCentralizar` es false en los
+ * re-pintados de fondo (ubicación, estado de cajas, modo de vista).
+ */
+function opcionesRender(recorte: RecorteUbicacion, puedeCentralizar: boolean): OpcionesRenderInventario {
+  return opcionesRenderBusqueda(
+    { filtroUbicacionActivo: recorte.activo, estadoCaja: leerFiltroEstadoCaja() },
+    leerTerminoBusqueda(searchInput),
+    puedeCentralizar,
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Carga del payload jerárquico (GET /api/contenedores/arbol/)
@@ -113,20 +152,27 @@ function construirUrlArbol(): string {
   if (filtros.decision) params.set('decision', filtros.decision);
   if (filtros.categoria) params.set('categoria', filtros.categoria);
   if (filtros.publicado_ml) params.set('publicado_ml', filtros.publicado_ml);
-  const texto = (searchInput && searchInput.value ? searchInput.value : '').trim();
-  if (texto.length >= 2) params.set('search', texto);
+  // Mismo umbral que `busquedaObjetosActiva`: lo que se consulta es exactamente
+  // lo que el buscador considera «búsqueda con texto».
+  const texto = leerTerminoBusqueda(searchInput);
+  if (busquedaObjetosActiva(texto)) params.set('search', texto);
   const qs = params.toString();
   return API_BASE_URL + '/contenedores/arbol/' + (qs ? '?' + qs : '');
 }
 
 async function cargar(): Promise<void> {
   if (!loadingEl || !errorEl) return;
+  // TOKEN DE CONSULTA: supera a cualquier petición anterior. Si una respuesta
+  // vieja llega después, se descarta (no se vuelca ni se guarda como «último
+  // payload»), y así no puede resetear el filtro ni la sección activa.
+  const token = guardiaPeticiones.iniciar();
   mostrar(errorEl, false);
   mostrar(emptyEl, false);
   mostrar(sinResultadosEl, false);
   mostrar(loadingEl, true);
   try {
     const res = await fetch(construirUrlArbol(), { headers: getAuthHeaders() });
+    if (!guardiaPeticiones.vigente(token)) return;
     if (res.status === 401) {
       window.location.href = '/login';
       return;
@@ -135,19 +181,18 @@ async function cargar(): Promise<void> {
       throw new Error('Error al consultar el árbol de inventario (' + res.status + ').');
     }
     const payload = reclasificarCajasPayload((await res.json()) as PayloadArbol);
+    if (!guardiaPeticiones.vigente(token)) return;
     // FILTRO POR UBICACIÓN: el payload CRUDO queda guardado en el módulo de
     // filtro; acá se pinta ya recortado (sin filtro devuelve el payload intacto).
     const recorte = aplicarFiltroUbicacion(payload);
     if (refsInventario) {
-      renderInventario(refsInventario, recorte.payload, {
-        filtroUbicacionActivo: recorte.activo,
-        estadoCaja: leerFiltroEstadoCaja(),
-      });
+      renderInventario(refsInventario, recorte.payload, opcionesRender(recorte, true));
     }
     // VISTA MÓVIL: el mismo payload alimenta la lista compacta con minifoto
     // (no-op si la pantalla no renderiza el bloque móvil).
     actualizarListaObjetosMovil(recorte.payload);
   } catch (err: any) {
+    if (!guardiaPeticiones.vigente(token)) return;
     if (errorMsgEl) {
       errorMsgEl.textContent = err && err.message
         ? err.message
@@ -155,7 +200,7 @@ async function cargar(): Promise<void> {
     }
     mostrar(errorEl, true);
   } finally {
-    mostrar(loadingEl, false);
+    if (guardiaPeticiones.vigente(token)) mostrar(loadingEl, false);
   }
 }
 
@@ -185,10 +230,10 @@ function repintarConFiltroUbicacion(): void {
   if (!refsInventario) return;
   const recorte = repintarFiltroUbicacion();
   if (!recorte) return;
-  renderInventario(refsInventario, recorte.payload, {
-    filtroUbicacionActivo: recorte.activo,
-    estadoCaja: leerFiltroEstadoCaja(),
-  });
+  // Re-pintado de FONDO con el último payload: nunca centraliza (no mueve el
+  // scroll) y, si hay búsqueda activa, conserva la posición y las secciones
+  // desplegadas.
+  renderInventario(refsInventario, recorte.payload, opcionesRender(recorte, false));
   actualizarListaObjetosMovil(recorte.payload);
 }
 
@@ -204,6 +249,10 @@ function limpiarFiltros(): void {
   if (filtroPublicado) filtroPublicado.value = '';
   if (filtroEstadoCaja) filtroEstadoCaja.value = '';
   limpiarFiltroUbicacion();
+  // El disparo pendiente del buscador se descarta: la recarga de abajo ya
+  // consulta el árbol sin `search` (evita una petición duplicada en vuelo).
+  if (debounceBusqueda) debounceBusqueda.cancelar();
+  reiniciarBusquedaCentralizada();
   if (searchInput) searchInput.value = '';
   // La vista móvil (oculta en ≥ md) comparte el mismo inventario: su barra en
   // cascada se blanquea junto con la botonera del escritorio.
@@ -264,14 +313,10 @@ function enlazarEventos(): void {
   // igual que el filtro por ubicación. Recalcula el badge del acordeón.
   if (filtroEstadoCaja) filtroEstadoCaja.addEventListener('change', repintarConFiltroUbicacion);
 
-  let timeout: number | null = null;
-  if (searchInput) {
-    searchInput.addEventListener('input', () => {
-      if (timeout) window.clearTimeout(timeout);
-      timeout = window.setTimeout(() => void cargar(), 300);
-    });
-  }
-
+  // BUSCADOR: una sola consulta por ráfaga de teclas (debounce del módulo de
+  // búsqueda, cancelable desde «Limpiar Filtros»).
+  debounceBusqueda = crearDebounceBusqueda(() => void cargar());
+  if (searchInput) searchInput.addEventListener('input', debounceBusqueda.programar);
   if (retryBtn) retryBtn.addEventListener('click', () => void cargar());
   if (btnLimpiarFiltros) btnLimpiarFiltros.addEventListener('click', limpiarFiltros);
 
