@@ -64,6 +64,38 @@ export interface PayloadArbol {
 const MAX_OBJETOS_POR_NIVEL = 60;
 
 /**
+ * Opciones de la TARJETA de contenedor (caja / mueble) del listado en cascada.
+ *
+ * Vive acá (y no en listadoObjetosRender.ts) porque este módulo es el hogar de
+ * los tipos y micro-piezas compartidas del listado, y así la capa de render se
+ * mantiene por debajo del límite de 400 líneas por archivo de UI.
+ */
+export interface OpcionesTarjetaContenedor {
+  /** Etiqueta de tipo mostrada en el subtítulo de la tarjeta. */
+  tipoLabel?: string;
+  /** WIDGET de ruta geográfica (texto con flechas que despliega los minimapas). */
+  ruta?: string;
+  /** Alineación vertical del lateral: 'start' cuando hay ruta, si no 'center'. */
+  alinear?: 'start' | 'center';
+  /** Inyecta el sumario dinámico por categoría bajo los minimapas (Sección 1). */
+  sumario?: boolean;
+  /** Inyecta la fila de acciones Mover/Editar/Eliminar al pie, fuera del <details>. */
+  acciones?: boolean;
+  /** Oculta el botón «Mover» en la fila de acciones (muebles de la Sección 3). */
+  mostrarMover?: boolean;
+  /**
+   * Destino del enlace «Abrir ↗». Por defecto es el visor del Contenedor; los
+   * nodos de la Sección 1 con `origen='objeto'` apuntan a /objetos/{id}.
+   */
+  href?: string;
+  /**
+   * Nace DESPLEGADA (acordeón abierto): con una BÚSQUEDA activa el contenido
+   * interno coincidente queda a la vista sin un clic adicional.
+   */
+  expandida?: boolean;
+}
+
+/**
  * Etiquetas visibles de la DECISIÓN del dueño (`owner_action`).
  * Se exporta como fuente ÚNICA: la consumen los chips del listado y las
  * opciones de la barra de filtros en cascada de la vista móvil.

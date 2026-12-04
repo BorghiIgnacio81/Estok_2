@@ -27,7 +27,7 @@ import {
   fotoDe,
   numerico,
 } from './listadoObjetosPiezas';
-import type { GrupoEstructura, NodoContenedor, ObjetoArbol } from './listadoObjetosPiezas';
+import type { GrupoEstructura, NodoContenedor, ObjetoArbol, OpcionesTarjetaContenedor } from './listadoObjetosPiezas';
 import {
   filaAccionesCajaHtml,
 } from './cajaOperativa';
@@ -142,32 +142,18 @@ export function esMuebleMovil(nodo: NodoContenedor): boolean {
 // Tarjetas de contenedor (cajas y muebles)
 // ---------------------------------------------------------------------------
 
-interface TarjetaOpts {
-  /** Etiqueta de tipo mostrada en el subtítulo de la tarjeta. */
-  tipoLabel?: string;
-  /**
-   * WIDGET de ruta geográfica (Sección 1: texto con flechas que despliega los
-   * minimapas analíticos al hacer clic). Se resuelve con
-   * lib/rutaCajaMinimapas.ts → rutaGeograficaCardHtml().
-   */
-  ruta?: string;
-  /** Alineación vertical del lateral: 'start' cuando hay ruta, si no 'center'. */
-  alinear?: 'start' | 'center';
-  /** Inyecta el sumario dinámico por categoría bajo los minimapas (Sección 1). */
-  sumario?: boolean;
-  /** Inyecta la fila de acciones Mover/Editar/Eliminar al pie, fuera del <details>. */
-  acciones?: boolean;
-  /** Oculta el botón «Mover» en la fila de acciones (muebles de la Sección 3). */
-  mostrarMover?: boolean;
-  /**
-   * Destino del enlace «Abrir ↗». Por defecto es el visor del Contenedor; los
-   * nodos de la Sección 1 con `origen='objeto'` apuntan a /objetos/{id}.
-   */
-  href?: string;
+/**
+ * Opciones de render de las secciones de CONTENEDORES (cajas y muebles).
+ * Con `expandirContenedores` (BÚSQUEDA vigente) las tarjetas nacen DESPLEGADAS y
+ * dejan a la vista las minifotos y nombres de los objetos internos que hicieron
+ * match con el término, sin exigir un clic extra al operador.
+ */
+export interface OpcionesSeccionContenedores {
+  expandirContenedores?: boolean;
 }
 
 /** Tarjeta de contenedor (caja / mueble) colapsada por defecto. */
-function contenedorTarjetaHtml(nodo: NodoContenedor, opts: TarjetaOpts = {}): string {
+function contenedorTarjetaHtml(nodo: NodoContenedor, opts: OpcionesTarjetaContenedor = {}): string {
   const contenido = nodo.contenido || [];
   const tieneContenido = contenido.length > 0;
   const tipoLabel = opts.tipoLabel ?? (esInmueble(nodo)
@@ -226,8 +212,10 @@ function contenedorTarjetaHtml(nodo: NodoContenedor, opts: TarjetaOpts = {}): st
   }
 
   // Acordeón nativo HTML5: nace CERRADO (sin atributo open) para máxima densidad.
+  // Con una BÚSQUEDA activa nace ABIERTO (`expandida`): las minifotos y nombres
+  // de los objetos internos que coinciden quedan a la vista sin clics extra.
   return '<article class="relative bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-base flex flex-col">'
-    + '<details class="group cursor-pointer">'
+    + '<details class="group cursor-pointer"' + (opts.expandida ? ' open' : '') + '>'
     + '<summary class="flex ' + alineacion + ' justify-between gap-3 p-4 list-none font-bold text-slate-800 cursor-pointer select-none [&::-webkit-details-marker]:hidden hover:bg-slate-50 transition-colors duration-150">'
     + '<span class="min-w-0 flex-1">' + identidad + '</span>'
     + lateral
@@ -320,12 +308,16 @@ export function objetoSueltoTarjetaHtml(obj: ObjetoArbol): string {
  * del backend y se pintan acá con enlace al Objeto (/objetos/{id}), nunca en
  * «🧸 Objetos Sueltos o sin Caja».
  */
-export function seccionCajasHtml(cajas: NodoCaja[]): string {
+export function seccionCajasHtml(
+  cajas: NodoCaja[],
+  opciones: OpcionesSeccionContenedores = {},
+): string {
   const moviles = (cajas || []).filter(
     (caja) => caja.origen !== 'objeto' && esCajaMovilEnBloqueCajas(caja),
   );
   const objetosContenedor = (cajas || []).filter((caja) => caja.origen === 'objeto');
   if (moviles.length === 0 && objetosContenedor.length === 0) return '';
+  const expandida = opciones.expandirContenedores === true;
   const tarjetas = moviles.map((caja) => contenedorTarjetaHtml(caja, {
     tipoLabel: '📦 Caja / Contenedor pequeño',
     // RUTA JERÁRQUICA COMPLETA del ESPACIO que la contiene (Piso > Habitación >
@@ -341,6 +333,7 @@ export function seccionCajasHtml(cajas: NodoCaja[]): string {
     alinear: 'start',
     sumario: true,
     acciones: true,
+    expandida,
   })).concat(objetosContenedor.map((caja) => contenedorTarjetaHtml(caja, {
     tipoLabel: '📦 Caja / Contenedor',
     // El Objeto contenedor no vive en el árbol de Contenedores: la ruta se
@@ -350,6 +343,7 @@ export function seccionCajasHtml(cajas: NodoCaja[]): string {
     sumario: true,
     acciones: false,
     href: '/objetos/' + caja.id,
+    expandida,
   })));
   return '<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">'
     + tarjetas.join('')
@@ -361,8 +355,14 @@ export function seccionCajasHtml(cajas: NodoCaja[]): string {
  * seguridad que excluye cualquier estantería o mueble inmueble fijo. Cada
  * tarjeta expone Editar/Eliminar (sin «Mover»: la reubicación de un mueble se
  * gestiona en el Visor de Habitación / Mapa Estok).
+ *
+ * `opciones.expandirContenedores` (BÚSQUEDA activa) despliega la tarjeta para
+ * dejar a la vista los objetos internos que coinciden con el término.
  */
-export function seccionMueblesHtml(estructuras: GrupoEstructura[]): string {
+export function seccionMueblesHtml(
+  estructuras: GrupoEstructura[],
+  opciones: OpcionesSeccionContenedores = {},
+): string {
   return (estructuras || []).map((grupo) => grupoEstructurasHtml(
     grupo,
     esMuebleMovil,
@@ -370,6 +370,7 @@ export function seccionMueblesHtml(estructuras: GrupoEstructura[]): string {
       tipoLabel: '🗄️ Mueble con sub-contenedores',
       acciones: true,
       mostrarMover: false,
+      expandida: opciones.expandirContenedores === true,
     }),
   )).join('');
 }

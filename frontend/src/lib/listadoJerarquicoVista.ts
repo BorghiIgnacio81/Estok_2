@@ -228,8 +228,14 @@ export function renderInventario(
   const resumen = payload.resumen
     || { contenedores: 0, objetos_ubicados: 0, objetos_sueltos: 0 };
 
+  // AUTO-EXPANSIÓN EN BÚSQUEDA: con el buscador con texto, las tarjetas de los
+  // contenedores padres nacen desplegadas para dejar a la vista las minifotos y
+  // los nombres de los objetos internos que coinciden con el término (sin clics
+  // adicionales). Sin búsqueda se respeta el acordeón cerrado de siempre.
+  const opcionesContenedores = { expandirContenedores: opciones.busquedaActiva === true };
+
   // SECCIÓN 2 · 📦 Cajas e Inventario Interno (sólo cajas móviles).
-  const cajasHtml = seccionCajasHtml(cajasVisibles);
+  const cajasHtml = seccionCajasHtml(cajasVisibles, opcionesContenedores);
   // SECCIÓN 3 · 📦 Objetos en Contenedor: lista plana con insignia (tarjetas) o
   // tabla de información ordenable con minifoto en el modo «📄 Tabla».
   const objetosEnContenedorHtml = modoVista === 'tabla'
@@ -240,7 +246,8 @@ export function renderInventario(
     : seccionObjetosEnContenedorHtml(objetosDentro);
   // SECCIÓN 4 · 🗄 Muebles y Estructuras Móviles (excluye inmuebles fijos) +
   // los Objetos de categoría «Muebles» que no son cajas.
-  const mueblesHtml = seccionMueblesHtml(estructuras) + seccionMueblesObjetosHtml(mueblesObjetos, modoVista);
+  const mueblesHtml = seccionMueblesHtml(estructuras, opcionesContenedores)
+    + seccionMueblesObjetosHtml(mueblesObjetos, modoVista);
   // SECCIÓN 1 · 🧸 Objetos Sueltos o sin Caja (bandeja de huérfanos): tarjetas o
   // tabla compacta, según el modo elegido.
   const sueltosHtml = modoVista === 'tabla'

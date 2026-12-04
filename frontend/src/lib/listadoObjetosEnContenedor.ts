@@ -71,10 +71,23 @@ export function badgeContenedorHtml(obj: ObjetoEnContenedor): string {
     + '</span>';
 }
 
-/** Tarjeta individual de un objeto almacenado dentro de un contenedor. */
+/**
+ * Tarjeta individual de un objeto almacenado dentro de un contenedor.
+ *
+ * La FOTO y el NOMBRE son disparadores de edición directa: llevan el atributo
+ * `data-objeto-editar="<id>"` que consume la delegación global de
+ * lib/objetos/modalEditarObjeto.ts, así un clic en la tarjeta de una
+ * coincidencia abre el modal de edición/borrado SIN salir del listado. El
+ * nombre va envuelto en un enlace al editor completo para conservar la
+ * navegación por teclado y el fallback sin JavaScript (la delegación intercepta
+ * el clic y abre el modal).
+ */
 function tarjetaHtml(obj: ObjetoEnContenedor): string {
   const nombre = esc(obj.nombre);
   const badge = badgeContenedorHtml(obj);
+  // Atributos del disparador del modal (id escapado, un solo lugar).
+  const disparador = 'data-objeto-editar="' + esc(obj.id) + '" ';
+  const tituloEditar = 'title="Editar «' + nombre + '» sin salir del listado" ';
   // RUTA JERÁRQUICA COMPLETA (Planta > Habitación > Mueble > Caja): el mismo
   // widget interactivo de la Sección 1 —texto con flechas que despliega los
   // minimapas— más el botón «🗺️ Ver en el mapa», que abre la POSICIÓN de la caja
@@ -96,12 +109,14 @@ function tarjetaHtml(obj: ObjetoEnContenedor): string {
       ? '<p class="text-[11px] text-gray-400 truncate" title="' + esc(rutaTexto) + '">📍 ' + esc(rutaTexto) + '</p>'
       : '');
   return '<article class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-base flex flex-col">'
-    + '<div class="foto-objeto-card relative h-32 bg-slate-100 flex items-center justify-center overflow-hidden">'
+    + '<div class="foto-objeto-card relative h-32 bg-slate-100 flex items-center justify-center overflow-hidden cursor-pointer" '
+    + disparador + tituloEditar + '>'
     + '<img src="' + fotoDe(obj) + '" alt="' + nombre + '" class="h-full w-full object-cover" loading="lazy" />'
     + '<div class="absolute top-2 left-2 flex flex-wrap gap-1">' + chipCategoria(obj) + chipPublicado(obj) + '</div>'
     + '</div>'
     + '<div class="p-3 flex-1 flex flex-col gap-1.5">'
-    + '<h3 class="font-semibold text-gray-900 text-sm leading-snug line-clamp-2" title="' + nombre + '">' + nombre + '</h3>'
+    + '<a href="/objetos/' + esc(obj.id) + '/editar" ' + disparador
+    + 'class="block text-left"><h3 class="font-semibold text-gray-900 text-sm leading-snug line-clamp-2 hover:text-blue-700" title="' + nombre + '">' + nombre + '</h3></a>'
     + '<div class="flex flex-wrap items-center gap-1">' + badge + chipEstado(obj) + chipDecision(obj) + '</div>'
     + rutaHtml
     + '<div class="mt-auto flex items-center justify-between gap-1 pt-2 border-t border-gray-100">'

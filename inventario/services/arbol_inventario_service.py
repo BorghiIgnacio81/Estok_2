@@ -484,6 +484,11 @@ def construir_arbol_estok(
         contenedores_por_id=contenedores_por_id,
         ids_objeto_contenedor=ids_objetos_contenedor,
         es_espejo=_es_registro_espejo,
+        # Cadena de ancestros (1 query ya cargada): un objeto guardado dentro de
+        # una sub-división interna (estante/cajonera) se lista IGUAL, con la
+        # insignia del contenedor LISTADO que lo aloja («🗄 En Armario Espejo»),
+        # en vez de quedar oculto tras la tarjeta del Mueble Mayor.
+        padres_por_id=padres_por_id,
     )
 
     # ------------------------------------------------------------------

@@ -311,8 +311,15 @@ import ListaObjetosMovil from '../components/objetos/ListaObjetosMovil.astro';
   <script>
     import { initListadoJerarquicoObjetos } from '../lib/listadoJerarquicoObjetos';
     import { initModalExportarDatos } from '../lib/exportarDatos';
+    // MODAL «EDITAR OBJETO» desde la propia tarjeta del listado: la delegación
+    // global `[data-objeto-editar]` (idempotente) atiende las tarjetas de
+    // «📦 Objetos en Contenedor» y abre datos/ubicación/borrado sin salir de la
+    // pantalla. Tras guardar/eliminar, el latido de inventario re-pinta el árbol
+    // con el término de búsqueda vigente.
+    import { initModalEditarObjeto } from '../lib/objetos/modalEditarObjeto';
     initListadoJerarquicoObjetos();
     initModalExportarDatos();
+    initModalEditarObjeto();
   </script>
 
   <style is:global>
