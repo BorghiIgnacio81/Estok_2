@@ -47,6 +47,13 @@ import {
   leerModoVistaObjetos,
 } from './objetos/vistaObjetosModo';
 import type { ModoVistaObjetos } from './objetos/vistaObjetosModo';
+// MODO 🎠 CARRUSEL XL: montaje en objetos/carruselObjetosVista, interacción
+// (flechas/contador/teclado) en objetos/carruselObjetos y HTML en
+// objetos/carruselObjetosRender.
+import { montarCarruselObjetos } from './objetos/carruselObjetosVista';
+import { activarVistaCarruselObjetos, initCarruselObjetos } from './objetos/carruselObjetos';
+// Primitiva mostrar/ocultar por la clase `hidden` (fuente única compartida).
+import { mostrar } from './mostrarElemento';
 // Resúmenes de las barras desplegables (badge + valor estimado / sub-ítems).
 import {
   resumenSeccionCajas,
@@ -77,6 +84,9 @@ export interface RefsInventario {
   detalleSueltos: HTMLElement | null;
   empty: HTMLElement | null;
   sinResultados: HTMLElement | null;
+  /** Alojamiento (#carruselObjetosHost) e interior (#carruselObjetos) del slider. */
+  carruselHost: HTMLElement | null;
+  carrusel: HTMLElement | null;
 }
 
 /** Opciones del volcado en el DOM. */
@@ -112,11 +122,9 @@ export interface OpcionesRenderInventario {
   preservarScroll?: boolean;
 }
 
-/** Muestra u oculta un elemento por la clase `hidden` (idempotente). */
-export function mostrar(el: HTMLElement | null, visible: boolean): void {
-  if (!el) return;
-  el.classList.toggle('hidden', !visible);
-}
+/** Primitiva mostrar/ocultar por la clase `hidden` (lib/mostrarElemento.ts):
+ * se re-exporta con el nombre histórico que consume el controlador. */
+export { mostrar };
 
 /** Vuelca un texto en un nodo (no-op si el nodo no existe). */
 function setTexto(el: HTMLElement | null, texto: string): void {
@@ -183,6 +191,8 @@ export function crearRefsInventario(): RefsInventario {
     detalleSueltos: document.getElementById('detalleSueltos'),
     empty: document.getElementById('emptyState'),
     sinResultados: document.getElementById('sinResultados'),
+    carruselHost: document.getElementById('carruselObjetosHost'),
+    carrusel: document.getElementById('carruselObjetos'),
   };
 }
 
@@ -215,6 +225,9 @@ export function renderInventario(
   // grilla; los hosts de cada sección se rellenan con tabla o tarjetas abajo.
   const modoVista: ModoVistaObjetos = opciones.modoVista || leerModoVistaObjetos();
   aplicarClaseModoVista(refs.secciones, modoVista);
+  // El carrusel sólo vive en su modo: se apaga el slider y la lista móvil al salir.
+  activarVistaCarruselObjetos(modoVista === 'carrusel');
+  mostrar(refs.carruselHost, modoVista === 'carrusel');
   // FILTRO «Con espacio disponible» / «Llenas / Lotes» de la barra superior:
   // recorta SÓLO la SECCIÓN 1 (el resto del inventario no se toca).
   const cajasVisibles = cajas.filter((caja) => cumpleFiltroEstadoCaja(caja, opciones.estadoCaja || ''));
@@ -227,6 +240,19 @@ export function renderInventario(
   const mueblesObjetos = payload.muebles_objetos || [];
   const resumen = payload.resumen
     || { contenedores: 0, objetos_ubicados: 0, objetos_sueltos: 0 };
+
+  // MODO 🎠 CARRUSEL XL: un ÚNICO slider horizontal con TODOS los objetos del
+  // Estok; la jerarquía la aporta cada tarjeta con su cadena de ubicación.
+  if (modoVista === 'carrusel') {
+    ocultarSecciones(refs);
+    montarCarruselObjetos(refs, payload, {
+      resumen,
+      filtroCajasActivo,
+      preservarScroll: opciones.preservarScroll,
+      scrollPrevio,
+    });
+    return;
+  }
 
   // AUTO-EXPANSIÓN EN BÚSQUEDA: con el buscador con texto, las tarjetas de los
   // contenedores padres nacen desplegadas para dejar a la vista las minifotos y
@@ -351,11 +377,14 @@ export function ocultarSecciones(refs: RefsInventario): void {
   mostrar(refs.seccionObjetosEnContenedor, false);
   mostrar(refs.seccionSueltos, false);
   mostrar(refs.seccionMuebles, false);
+  // El slider del carrusel también: cada render decide si lo vuelve a mostrar.
+  mostrar(refs.carruselHost, false);
 }
 
 /**
- * Conecta el SELECTOR DE 3 MODOS DE VISTA, el ordenamiento por columna y el
- * MODAL «MINIMAPA 2D DE UBICACIÓN» de la tabla compacta. Se llama UNA vez al
+ * Conecta el SELECTOR DE 4 MODOS DE VISTA, el ordenamiento por columna, el
+ * MODAL «MINIMAPA 2D DE UBICACIÓN» de la tabla compacta y el comportamiento del
+ * slider «🎠 Carrusel XL» (flechas, contador y teclado). Se llama UNA vez al
  * inicializar la pantalla de objetos (idempotente): al elegir otro modo,
  * `alCambiarModo` re-pinta el inventario con el último payload (sin refetch)
  * desde el controlador.
@@ -364,5 +393,7 @@ export function initModosVistaObjetos(alCambiarModo: () => void): void {
   initTablaObjetosOrden();
   // Celda 🗺️ de la columna Ubicación → minimapa 2D de la habitación/mueble.
   initMinimapaUbicacion();
+  // Delegaciones globales del carrusel: sobreviven a cada re-render del slider.
+  initCarruselObjetos();
   initSelectorModoVistaObjetos(alCambiarModo);
 }

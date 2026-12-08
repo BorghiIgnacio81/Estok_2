@@ -1,14 +1,15 @@
 ---
 // =============================================================================
-// SELECTOR DE 3 MODOS DE VISTA — /objetos
+// SELECTOR DE 4 MODOS DE VISTA — /objetos
 // -----------------------------------------------------------------------------
 // Control segmentado que vive justo debajo de la barra de filtros:
-//   📄 Tabla / Compacta · 🎴 Normal · 🖼️ Tarjetas Grandes
+//   📄 Tabla / Compacta · 🎴 Normal · 🖼️ Tarjetas Grandes · 🎠 Carrusel XL
 // Es SÓLO el esqueleto accesible: el estado, la persistencia en localStorage
 // (`pref_vista_objetos`) y el re-pintado los maneja
 // src/lib/objetos/vistaObjetosModo.ts (initSelectorModoVistaObjetos), invocado
 // por el controlador de la pantalla. Los estilos están en
-// styles/vista-objetos-modos.css (`.selector-modo-vista*` · `.modo-vista-btn`).
+// styles/vista-objetos-modos.css (`.selector-modo-vista*` · `.modo-vista-btn`) y
+// el slider del modo carrusel en styles/carrusel-objetos.css.
 // Cada botón declara `data-modo-vista` con el modo que activa.
 // =============================================================================
 ---
@@ -29,5 +30,10 @@
       title="Galería visual: tarjetas amplias con la fotografía como protagonista">
       🖼️ Tarjetas Grandes
     </button>
+    <button type="button" class="modo-vista-btn" data-modo-vista="carrusel" aria-pressed="false"
+      title="Carrusel XL: un objeto por vista con foto grande, cadena de ubicación y acciones (flechas ← → o deslizá con el dedo)">
+      🎠 Carrusel XL
+    </button>
   </div>
 </div>
+

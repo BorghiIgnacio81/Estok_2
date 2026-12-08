@@ -1,13 +1,16 @@
 // =============================================================================
-// MODO DE VISTA DE /objetos · Tabla / Normal / Tarjetas Grandes
+// MODO DE VISTA DE /objetos · Tabla / Normal / Tarjetas Grandes / Carrusel XL
 // -----------------------------------------------------------------------------
-// Estado ÚNICO del selector segmentado de 3 posiciones que vive justo debajo de
+// Estado ÚNICO del selector segmentado de 4 posiciones que vive justo debajo de
 // la barra de filtros de la pantalla de objetos:
-//   · 'tabla'  → 📄 Tabla / Compacta: filas de detalle con minifoto y
-//                encabezados ordenables (lib/objetos/tablaObjetosRender.ts).
-//   · 'normal' → 🎴 Normal: tarjetas medianas de siempre (modo por defecto).
-//   · 'grande' → 🖼️ Tarjetas Grandes: galería visual con tarjetas amplias y la
-//                fotografía como protagonista (styles/vista-objetos-modos.css).
+//   · 'tabla'    → 📄 Tabla / Compacta: filas de detalle con minifoto y
+//                  encabezados ordenables (lib/objetos/tablaObjetosRender.ts).
+//   · 'normal'   → 🎴 Normal: tarjetas medianas de siempre (modo por defecto).
+//   · 'grande'   → 🖼️ Tarjetas Grandes: galería visual con tarjetas amplias y la
+//                  fotografía como protagonista (styles/vista-objetos-modos.css).
+//   · 'carrusel' → 🎠 Carrusel XL: slider horizontal de exhibición, un objeto por
+//                  vista, con flechas, contador «3 de 15» y swipe táctil
+//                  (lib/objetos/carruselObjetosRender.ts + carruselObjetos.ts).
 //
 // La preferencia se guarda en localStorage (`pref_vista_objetos`) para que el
 // operador conserve su modo al navegar y volver a la pantalla. El módulo avisa
@@ -16,13 +19,14 @@
 // =============================================================================
 
 /** Modos soportados por el selector de vista. */
-export type ModoVistaObjetos = 'tabla' | 'normal' | 'grande';
+export type ModoVistaObjetos = 'tabla' | 'normal' | 'grande' | 'carrusel';
 
 /** Clave de localStorage con la preferencia del operador. */
 export const CLAVE_PREF_VISTA_OBJETOS = 'pref_vista_objetos';
 
 /** Todos los modos, en el orden del selector (izquierda → derecha). */
-export const MODOS_VISTA_OBJETOS: ModoVistaObjetos[] = ['tabla', 'normal', 'grande'];
+export const MODOS_VISTA_OBJETOS: ModoVistaObjetos[] = ['tabla', 'normal', 'grande', 'carrusel'];
+
 
 /** Modo de arranque cuando no hay preferencia guardada. */
 const MODO_POR_DEFECTO: ModoVistaObjetos = 'normal';
@@ -105,7 +109,7 @@ export function initSelectorModoVistaObjetos(
 
 /**
  * Aplica al contenedor raíz de las secciones la clase del modo activo
- * (`vista-objetos--tabla` | `--normal` | `--grande`). El CSS de
+ * (`vista-objetos--tabla` | `--normal` | `--grande` | `--carrusel`). El CSS de
  * styles/vista-objetos-modos.css usa esa clase para agrandar las tarjetas o
  * ensanchar la grilla en la galería visual.
  */

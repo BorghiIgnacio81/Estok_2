@@ -1,0 +1,375 @@
+/* =============================================================================
+   VISTA CARRUSEL XL DE /objetos (4º modo del selector de vista)
+   -----------------------------------------------------------------------------
+   Hoja PROPIA del slider horizontal de objetos:
+     · 🎠 Carrusel XL → .carrusel-objetos (pista con snap) + .carrusel-xl (tarjeta)
+   El markup lo compone src/lib/objetos/carruselObjetosRender.ts y el
+   comportamiento —flechas, contador, teclado— src/lib/objetos/carruselObjetos.ts.
+   Se escriben reglas propias (no utilidades) porque el scroll-snap, el centrado
+   de las tarjetas y las flechas flotantes necesitan CSS que Tailwind no cubre
+   sin ensuciar el HTML generado por JavaScript.
+   ============================================================================= */
+
+/* ---------------------------------------------------------------------------
+   0) VISIBILIDAD CRUZADA
+   ---------------------------------------------------------------------------
+   Con el modo activo, la lista compacta de la vista móvil se oculta: el slider
+   ya muestra los objetos. Su barra de filtros en cascada SIGUE visible, así el
+   operador puede seguir filtrando desde el teléfono.
+   (La clase la aplica lib/objetos/carruselObjetos.ts → activarVistaCarruselObjetos.)
+   --------------------------------------------------------------------------- */
+body.modo-carrusel-objetos #listaObjetosMovil {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+   1) CABECERA (título + indicador de posición + ayuda)
+   --------------------------------------------------------------------------- */
+.carrusel-objetos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.carrusel-objetos__titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.carrusel-objetos__contador {
+  font-variant-numeric: tabular-nums;
+  padding: 0.1rem 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid #fcd34d;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.carrusel-objetos__ayuda {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+/* ---------------------------------------------------------------------------
+   2) PISTA HORIZONTAL (swipe táctil + snap)
+   --------------------------------------------------------------------------- */
+.carrusel-objetos__lienzo {
+  position: relative;
+}
+
+.carrusel-objetos__pista {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: 0.125rem 0 0.5rem;
+}
+
+.carrusel-objetos__pista:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 3px;
+  border-radius: 1rem;
+}
+
+.carrusel-objetos__slide {
+  display: flex;
+  flex: 0 0 100%;
+  max-width: 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+}
+
+/* Escritorio: tarjeta ancha de exhibición con un vistazo de la siguiente. */
+@media (min-width: 768px) {
+  .carrusel-objetos__slide {
+    flex: 0 0 560px;
+    max-width: 560px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   3) FLECHAS LATERALES FLOTANTES (escritorio; en móvil manda el swipe)
+   --------------------------------------------------------------------------- */
+.carrusel-objetos__flecha {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 12;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(251, 191, 36, 0.75);
+  background: rgba(255, 255, 255, 0.94);
+  color: #92400e;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -14px rgba(120, 53, 15, 0.65);
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+
+.carrusel-objetos__flecha--anterior {
+  left: 0.35rem;
+}
+
+.carrusel-objetos__flecha--siguiente {
+  right: 0.35rem;
+}
+
+@media (min-width: 768px) {
+  .carrusel-objetos__flecha {
+    display: inline-flex;
+  }
+}
+
+.carrusel-objetos__flecha:hover:not(:disabled) {
+  background: #fef3c7;
+}
+
+.carrusel-objetos__flecha:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.carrusel-objetos__flecha:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.carrusel-objetos__flecha:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   4) TARJETA XL («showcase»): foto grande + datos + cadena de ubicación
+   --------------------------------------------------------------------------- */
+.carrusel-xl {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  border-radius: 1.15rem;
+  overflow: hidden;
+  box-shadow: 0 18px 36px -24px rgba(120, 53, 15, 0.45);
+}
+
+/* FOTO PROTAGONISTA: mantiene la proporción con `object-cover` y conserva un
+   fondo neutro mientras carga (o si el objeto sólo tiene el ícono canónico). */
+.carrusel-xl__foto {
+  position: relative;
+  height: 15rem;
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .carrusel-xl__foto {
+    height: 19rem;
+  }
+}
+
+.carrusel-xl__imagen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.carrusel-xl__foto-chips {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  max-width: calc(100% - 1.2rem);
+}
+
+.carrusel-xl__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+
+.carrusel-xl__encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.carrusel-xl__nombre {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+
+.carrusel-xl__nombre a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.carrusel-xl__nombre a:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.carrusel-xl__precio {
+  flex-shrink: 0;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.65rem;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.carrusel-xl__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* CADENA DE UBICACIÓN: «Habitación ➔ Mueble ➔ Caja». */
+.carrusel-xl__ruta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed #fde68a;
+}
+
+.carrusel-xl__ruta-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.carrusel-xl__ruta-cadena {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.carrusel-xl__nivel {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #374151;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carrusel-xl__flecha-nivel {
+  color: #d97706;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.carrusel-xl__sin-ubicacion {
+  margin: 0;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: #9ca3af;
+}
+
+/* ACCIONES: ficha · editar · ver en el mapa · eliminar. */
+.carrusel-xl__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid #f3f4f6;
+}
+
+.carrusel-xl__accion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.6rem;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.carrusel-xl__accion:hover {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.carrusel-xl__accion:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.carrusel-xl__accion--principal {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.carrusel-xl__accion--principal:hover {
+  border-color: #1e40af;
+  background: #1e40af;
+  color: #ffffff;
+}
+
+.carrusel-xl__accion--eliminar {
+  color: #9ca3af;
+}
+
+.carrusel-xl__accion--eliminar:hover {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}

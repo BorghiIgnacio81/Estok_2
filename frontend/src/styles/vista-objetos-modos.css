@@ -1,11 +1,13 @@
 /* =============================================================================
    MODOS DE VISTA DE /objetos · Selector segmentado + Tabla + Tarjetas Grandes
    -----------------------------------------------------------------------------
-   Hoja PROPIA del selector de 3 posiciones que vive debajo de la barra de
-   filtros y de los dos modos que no existían antes:
+   Hoja PROPIA del selector de 4 posiciones que vive debajo de la barra de
+   filtros y de los modos que no existían antes:
      · 📄 Tabla / Compacta  → .tabla-objetos (filas con minifoto + ordenamiento)
      · 🎴 Normal            → tarjetas de siempre (sin clases extra)
      · 🖼️ Tarjetas Grandes  → .vista-objetos--grande (foto protagonista)
+     · 🎠 Carrusel XL       → slider horizontal; sus estilos viven en
+                              styles/carrusel-objetos.css (hoja propia del modo)
    La clase de modo se aplica sobre #seccionesInventario desde
    src/lib/objetos/vistaObjetosModo.ts (aplicarClaseModoVista).
    ============================================================================= */
