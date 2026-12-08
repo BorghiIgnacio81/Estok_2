@@ -1,0 +1,22 @@
+---
+// =============================================================================
+// ALOJAMIENTO DE LA VISTA CARRUSEL XL (/objetos · 4º modo del selector)
+// -----------------------------------------------------------------------------
+// Es SÓLO el contenedor del slider horizontal: el HTML de las tarjetas lo
+// inyecta src/lib/objetos/carruselObjetosRender.ts (capa pura) a través de
+// src/lib/objetos/carruselObjetosVista.ts, y la interacción —flechas, contador,
+// teclado y swipe— vive en src/lib/objetos/carruselObjetos.ts.
+//
+// Se monta FUERA de #vistaEscritorio para que el slider esté disponible también
+// en celulares (swipe táctil): con el modo activo la lista compacta móvil se
+// oculta (clase `modo-carrusel-objetos` en <body>) y sus filtros en cascada
+// siguen visibles.
+// La hoja de estilos del modo se importa acá (no en la página) para que el
+// componente sea autosuficiente.
+// =============================================================================
+import '../../styles/carrusel-objetos.css';
+---
+
+<section id="carruselObjetosHost" class="hidden mb-6" aria-label="Vista carrusel de objetos">
+  <div id="carruselObjetos"></div>
+</section>

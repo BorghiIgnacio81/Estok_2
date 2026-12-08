@@ -45,10 +45,6 @@ import '../styles/minimapa-ruta.css';
 // Estilos del SELECTOR DE 3 MODOS DE VISTA (control segmentado, tabla compacta
 // con minifoto/ordenamiento y galería de tarjetas amplias).
 import '../styles/vista-objetos-modos.css';
-// Hoja PROPIA del 4º modo de vista «🎠 Carrusel XL»: pista con scroll-snap,
-// flechas flotantes y tarjeta XL de exhibición (foto grande + cadena de
-// ubicación + acciones). Lógica en lib/objetos/carruselObjetos*.ts.
-import '../styles/carrusel-objetos.css';
 // Hoja PROPIA del modal «Minimapa 2D de ubicación»: popover que abre la celda
 // 🗺️ de la columna Ubicación en el modo Tabla (hoja inferior en móvil, cadena
 // de minimapas con el nodo exacto resaltado y acceso al lienzo de
@@ -77,6 +73,7 @@ import SelectorModoVista from '../components/objetos/SelectorModoVista.astro';
 // lista compacta de detalles con minifoto. Reemplaza al escritorio en celulares
 // (lógica en src/lib/objetos/movil/).
 import ListaObjetosMovil from '../components/objetos/ListaObjetosMovil.astro';
+import CarruselObjetosXL from '../components/objetos/CarruselObjetosXL.astro';
 ---
 
 <AuthGuard />
@@ -211,9 +208,8 @@ import ListaObjetosMovil from '../components/objetos/ListaObjetosMovil.astro';
         </div>
       </div>
       <!-- SELECTOR DE 4 MODOS DE VISTA (📄 Tabla / 🎴 Normal / 🖼️ Tarjetas
-           Grandes / 🎠 Carrusel XL), justo debajo de la barra de filtros. La
-           preferencia se persiste en localStorage (`pref_vista_objetos`); la
-           lógica vive en lib/objetos/vistaObjetosModo.ts y los estilos en
+           Grandes / 🎠 Carrusel XL) justo debajo de la barra de filtros. La
+           preferencia vive en localStorage (`pref_vista_objetos`); estilos en
            styles/vista-objetos-modos.css + styles/carrusel-objetos.css. -->
       <SelectorModoVista />
 
@@ -304,21 +300,8 @@ import ListaObjetosMovil from '../components/objetos/ListaObjetosMovil.astro';
          ===================================================================== -->
     <ListaObjetosMovil />
 
-    <!-- =====================================================================
-         VISTA CARRUSEL XL (4º modo del selector): slider horizontal de TODOS
-         los objetos del Estok activo, uno por vista, con foto grande, cadena
-         de ubicación (Habitación ➔ Mueble ➔ Caja), badges, precio y acciones
-         (Ver ficha · Editar/Eliminar · Ver en el mapa).
-         Vive FUERA de #vistaEscritorio para estar disponible también en
-         celulares (swipe táctil): en móvil se oculta la lista compacta
-         (#listaObjetosMovil) y quedan visibles sus filtros en cascada.
-         El HTML lo inyecta src/lib/objetos/carruselObjetosRender.ts y el
-         comportamiento src/lib/objetos/carruselObjetos.ts.
-         ===================================================================== -->
-    <section id="carruselObjetosHost" class="hidden mb-6"
-      aria-label="Vista carrusel de objetos">
-      <div id="carruselObjetos"></div>
-    </section>
+    <!-- VISTA CARRUSEL XL (4º modo): slider horizontal; alojamiento + estilos. -->
+    <CarruselObjetosXL />
 
     <!-- Estados: carga · error · vacío (compartidos por escritorio y móvil) -->
     <LoadingState mensaje="Cargando inventario jerárquico…" />
