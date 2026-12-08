@@ -101,6 +101,13 @@ class ObjetoListSerializer(serializers.ModelSerializer):
             # la SECCIÓN 1 («Caja llena (~40 objetos)», «Lote foto», etc.).
             'esta_llena', 'cantidad_objetos_lote',
             'estado_carga', 'fecha_registro', 'deleted_at',
+            # DESCRIPCIÓN / NOTAS y ÚLTIMA ACTUALIZACIÓN: la tarjeta «Hero
+            # Card» del modo «🎠 Carrusel XL» de /objetos muestra toda la
+            # información registrada del objeto (notas, fechas de registro y
+            # de actualización) sin pedir el detalle por objeto (cero N+1).
+            # Son campos de texto/fecha livianos y aditivos: ningún consumidor
+            # previo del serializer cambia su contrato.
+            'descripcion', 'updated_at',
             'owner_action', 'en_transito_interno', 'es_espejo_contenedor',
             # IDs espaciales para el árbol de la Mudanza Inter-Estok
             'estok', 'ubicacion', 'contenedor',

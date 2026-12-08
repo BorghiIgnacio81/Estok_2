@@ -1,13 +1,15 @@
 /* =============================================================================
    VISTA CARRUSEL XL DE /objetos (4º modo del selector de vista)
    -----------------------------------------------------------------------------
-   Hoja PROPIA del slider horizontal de objetos:
-     · 🎠 Carrusel XL → .carrusel-objetos (pista con snap) + .carrusel-xl (tarjeta)
-   El markup lo compone src/lib/objetos/carruselObjetosRender.ts y el
-   comportamiento —flechas, contador, teclado— src/lib/objetos/carruselObjetos.ts.
-   Se escriben reglas propias (no utilidades) porque el scroll-snap, el centrado
-   de las tarjetas y las flechas flotantes necesitan CSS que Tailwind no cubre
-   sin ensuciar el HTML generado por JavaScript.
+   Hoja del SLIDER horizontal: visibilidad cruzada, cabecera, pista con snap y
+   las FLECHAS LATERALES «estilo Ghibli» (circulares, grandes, cálidas y con
+   animación de escala). El contenido interno de la tarjeta «Hero Card» vive en
+   su propia hoja (styles/carrusel-objetos-tarjeta.css) para que ningún archivo
+   de UI supere las 400 líneas.
+
+   El markup lo compone src/lib/objetos/carruselObjetosRender.ts (+ la tarjeta
+   en carruselObjetosTarjeta.ts) y el comportamiento —flechas, contador,
+   teclado, swipe— src/lib/objetos/carruselObjetos.ts.
    ============================================================================= */
 
 /* ---------------------------------------------------------------------------
@@ -61,6 +63,9 @@ body.modo-carrusel-objetos #listaObjetosMovil {
 
 /* ---------------------------------------------------------------------------
    2) PISTA HORIZONTAL (swipe táctil + snap)
+   ---------------------------------------------------------------------------
+   Cada tarjeta ocupa el ancho completo en móvil y hasta 64rem (max-w-5xl) en
+   pantallas grandes, siempre centrada por el snap.
    --------------------------------------------------------------------------- */
 .carrusel-objetos__lienzo {
   position: relative;
@@ -68,6 +73,7 @@ body.modo-carrusel-objetos #listaObjetosMovil {
 
 .carrusel-objetos__pista {
   display: flex;
+  align-items: stretch;
   gap: 1rem;
   overflow-x: auto;
   overflow-y: hidden;
@@ -76,7 +82,7 @@ body.modo-carrusel-objetos #listaObjetosMovil {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
-  padding: 0.125rem 0 0.5rem;
+  padding: 0.125rem 0 0.75rem;
 }
 
 .carrusel-objetos__pista:focus-visible {
@@ -94,100 +100,158 @@ body.modo-carrusel-objetos #listaObjetosMovil {
 }
 
 /* Escritorio: tarjeta ancha de exhibición con un vistazo de la siguiente. */
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .carrusel-objetos__slide {
-    flex: 0 0 560px;
-    max-width: 560px;
+    flex: 0 0 100%;
+    max-width: 64rem;
   }
 }
 
 /* ---------------------------------------------------------------------------
-   3) FLECHAS LATERALES FLOTANTES (escritorio; en móvil manda el swipe)
+   3) FLECHAS LATERALES «PELUDITAS» (estilo Ghibli)
+   ---------------------------------------------------------------------------
+   Botones circulares amplios (48px en móvil · 64px en escritorio), con
+   degradado cálido de lana, doble sombra suave (elevación + relieve interno) y
+   una textura de motas muy tenue. Escalan al pasar el cursor y al tocar.
+   Visibles en TODOS los tamaños: en móvil conviven con el swipe.
+
+   POSICIÓN VERTICAL: en móvil/tablet la tarjeta es una columna (foto arriba,
+   información abajo), así que la flecha se centra sobre la FOTO (alto fijo
+   `clamp(11rem, 38vh, 22rem)`) en vez del 50% del lienzo: si no, quedaría
+   encima de la ficha y de los botones de acción. En escritorio la foto ocupa
+   toda la altura de la tarjeta y el 50% vuelve a ser su centro.
    --------------------------------------------------------------------------- */
 .carrusel-objetos__flecha {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 12;
-  display: none;
+  top: calc(0.15rem + clamp(11rem, 38vh, 22rem) / 2);
+  transform: translateY(-50%) scale(1);
+  z-index: 20;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.6rem;
-  height: 2.6rem;
+  width: 3rem;
+  height: 3rem;
   padding: 0;
+  border: 2px solid #fde68a;
   border-radius: 9999px;
-  border: 1px solid rgba(251, 191, 36, 0.75);
-  background: rgba(255, 255, 255, 0.94);
+  background: radial-gradient(circle at 32% 26%, #fffdf3 0%, #fef3c7 58%, #fde68a 100%);
   color: #92400e;
-  font-size: 1.4rem;
-  font-weight: 800;
-  line-height: 1;
   cursor: pointer;
-  box-shadow: 0 10px 22px -14px rgba(120, 53, 15, 0.65);
-  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: auto;
+  will-change: transform;
+  box-shadow:
+    0 12px 24px -12px rgba(120, 53, 15, 0.55),
+    0 2px 4px rgba(120, 53, 15, 0.18),
+    inset 0 2px 3px rgba(255, 255, 255, 0.95),
+    inset 0 -4px 8px rgba(217, 119, 6, 0.22);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* Textura afelpada: motas de luz muy suaves sobre el degradado. */
+.carrusel-objetos__flecha::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    radial-gradient(circle at 30% 72%, rgba(255, 255, 255, 0.8) 0 1.5px, transparent 2.4px),
+    radial-gradient(circle at 68% 34%, rgba(255, 255, 255, 0.55) 0 1px, transparent 2px),
+    radial-gradient(circle at 52% 22%, rgba(255, 255, 255, 0.45) 0 1px, transparent 1.8px);
+  pointer-events: none;
+}
+
+.carrusel-objetos__flecha-icono {
+  position: relative;
+  z-index: 1;
+  width: 58%;
+  height: 58%;
 }
 
 .carrusel-objetos__flecha--anterior {
-  left: 0.35rem;
+  left: 0.25rem;
 }
 
 .carrusel-objetos__flecha--siguiente {
-  right: 0.35rem;
+  right: 0.25rem;
 }
 
 @media (min-width: 768px) {
   .carrusel-objetos__flecha {
-    display: inline-flex;
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .carrusel-objetos__flecha--anterior {
+    left: 0.75rem;
+  }
+
+  .carrusel-objetos__flecha--siguiente {
+    right: 0.75rem;
+  }
+}
+
+/* Escritorio ancho: la foto ocupa toda la altura de la tarjeta (grid de dos
+   columnas), así que el centro del lienzo ES el centro de la foto. */
+@media (min-width: 1024px) {
+  .carrusel-objetos__flecha {
+    top: 50%;
   }
 }
 
 .carrusel-objetos__flecha:hover:not(:disabled) {
-  background: #fef3c7;
+  transform: translateY(-50%) scale(1.1);
+  box-shadow:
+    0 20px 32px -14px rgba(120, 53, 15, 0.6),
+    0 3px 6px rgba(120, 53, 15, 0.2),
+    inset 0 2px 4px rgba(255, 255, 255, 1),
+    inset 0 -4px 10px rgba(217, 119, 6, 0.28);
 }
 
 .carrusel-objetos__flecha:active:not(:disabled) {
-  transform: translateY(-50%) scale(0.94);
+  transform: translateY(-50%) scale(0.95);
 }
 
 .carrusel-objetos__flecha:disabled {
-  opacity: 0.32;
+  opacity: 0.38;
   cursor: default;
 }
 
 .carrusel-objetos__flecha:focus-visible {
   outline: 2px solid #f59e0b;
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
+
 /* ---------------------------------------------------------------------------
-   4) TARJETA XL («showcase»): foto grande + datos + cadena de ubicación
+   4) TARJETA «HERO CARD»: estructura y foto protagonista
+   ---------------------------------------------------------------------------
+   Ocupa casi toda la pantalla (min-h-[75vh]); en escritorio se abre en dos
+   columnas (foto | información) y el cuerpo tiene scroll propio para que la
+   tarjeta nunca desborde la ventana. El resto de los bloques (notas, ficha,
+   ubicación con minimapas y acciones) vive en carrusel-objetos-tarjeta.css.
    --------------------------------------------------------------------------- */
 .carrusel-xl {
   display: flex;
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  background: #ffffff;
-  border: 1px solid rgba(251, 191, 36, 0.6);
-  border-radius: 1.15rem;
+  min-height: 75vh;
+  background: #fffdf7;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 1.5rem;
   overflow: hidden;
-  box-shadow: 0 18px 36px -24px rgba(120, 53, 15, 0.45);
+  box-shadow:
+    0 24px 48px -30px rgba(120, 53, 15, 0.55),
+    0 2px 6px rgba(120, 53, 15, 0.08);
 }
 
-/* FOTO PROTAGONISTA: mantiene la proporción con `object-cover` y conserva un
-   fondo neutro mientras carga (o si el objeto sólo tiene el ícono canónico). */
 .carrusel-xl__foto {
   position: relative;
-  height: 15rem;
+  flex: 0 0 auto;
+  height: clamp(11rem, 38vh, 22rem);
   background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
   cursor: pointer;
   overflow: hidden;
-}
-
-@media (min-width: 768px) {
-  .carrusel-xl__foto {
-    height: 19rem;
-  }
 }
 
 .carrusel-xl__imagen {
@@ -196,37 +260,60 @@ body.modo-carrusel-objetos #listaObjetosMovil {
   height: 100%;
   object-fit: cover;
   object-position: center;
+  transition: transform 0.35s ease;
+}
+
+.carrusel-xl__foto:hover .carrusel-xl__imagen {
+  transform: scale(1.03);
 }
 
 .carrusel-xl__foto-chips {
   position: absolute;
-  top: 0.6rem;
-  left: 0.6rem;
+  top: 0.7rem;
+  left: 0.7rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
-  max-width: calc(100% - 1.2rem);
+  max-width: calc(100% - 4.5rem);
+}
+
+.carrusel-xl__foto-posicion {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 9999px;
+  background: rgba(17, 24, 39, 0.62);
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(2px);
 }
 
 .carrusel-xl__cuerpo {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 1rem;
+  gap: 0.7rem;
+  min-height: 0;
+  padding: 1rem 1.1rem 1.15rem;
 }
 
 .carrusel-xl__encabezado {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
 }
 
 .carrusel-xl__nombre {
   margin: 0;
-  font-size: 1.0625rem;
+  min-width: 0;
+  font-size: clamp(1.15rem, 1.5vw, 1.6rem);
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.2;
   color: #111827;
   overflow-wrap: anywhere;
 }
@@ -243,12 +330,12 @@ body.modo-carrusel-objetos #listaObjetosMovil {
 
 .carrusel-xl__precio {
   flex-shrink: 0;
-  padding: 0.2rem 0.55rem;
-  border-radius: 0.65rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 0.75rem;
   border: 1px solid #a7f3d0;
   background: #ecfdf5;
   color: #047857;
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -260,116 +347,23 @@ body.modo-carrusel-objetos #listaObjetosMovil {
   gap: 0.35rem;
 }
 
-/* CADENA DE UBICACIÓN: «Habitación ➔ Mueble ➔ Caja». */
-.carrusel-xl__ruta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding-top: 0.6rem;
-  border-top: 1px dashed #fde68a;
+/* Escritorio ancho: foto a la izquierda (columna elástica) e información a la
+   derecha con scroll propio, para no desbordar la ventana. */
+@media (min-width: 1024px) {
+  .carrusel-xl {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .carrusel-xl__foto {
+    height: 100%;
+    min-height: 26rem;
+  }
+
+  .carrusel-xl__cuerpo {
+    max-height: 75vh;
+    overflow-y: auto;
+  }
 }
 
-.carrusel-xl__ruta-etiqueta {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #6b7280;
-}
-
-.carrusel-xl__ruta-cadena {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.carrusel-xl__nivel {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  padding: 0.15rem 0.5rem;
-  border-radius: 9999px;
-  border: 1px solid #e5e7eb;
-  background: #f9fafb;
-  color: #374151;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.carrusel-xl__flecha-nivel {
-  color: #d97706;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.carrusel-xl__sin-ubicacion {
-  margin: 0;
-  font-size: 0.75rem;
-  font-style: italic;
-  color: #9ca3af;
-}
-
-/* ACCIONES: ficha · editar · ver en el mapa · eliminar. */
-.carrusel-xl__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid #f3f4f6;
-}
-
-.carrusel-xl__accion {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.4rem 0.65rem;
-  border-radius: 0.6rem;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #374151;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.carrusel-xl__accion:hover {
-  background: #fffbeb;
-  border-color: #fcd34d;
-  color: #92400e;
-}
-
-.carrusel-xl__accion:focus-visible {
-  outline: 2px solid #f59e0b;
-  outline-offset: 2px;
-}
-
-.carrusel-xl__accion--principal {
-  border-color: #1d4ed8;
-  background: #1d4ed8;
-  color: #ffffff;
-}
-
-.carrusel-xl__accion--principal:hover {
-  border-color: #1e40af;
-  background: #1e40af;
-  color: #ffffff;
-}
-
-.carrusel-xl__accion--eliminar {
-  color: #9ca3af;
-}
-
-.carrusel-xl__accion--eliminar:hover {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #dc2626;
-}

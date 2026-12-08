@@ -1,77 +1,27 @@
 /* =============================================================================
-   MODOS DE VISTA DE /objetos · Selector segmentado + Tabla + Tarjetas Grandes
+   MODOS DE VISTA DE /objetos · Tabla compacta + Tarjetas Grandes
    -----------------------------------------------------------------------------
-   Hoja PROPIA del selector de 4 posiciones que vive debajo de la barra de
-   filtros y de los modos que no existían antes:
+   Hoja de los modos de vista que se aplican sobre el MISMO lienzo del listado
+   (la clase se aplica sobre #seccionesInventario desde
+   src/lib/objetos/vistaObjetosModo.ts → aplicarClaseModoVista):
      · 📄 Tabla / Compacta  → .tabla-objetos (filas con minifoto + ordenamiento)
      · 🎴 Normal            → tarjetas de siempre (sin clases extra)
      · 🖼️ Tarjetas Grandes  → .vista-objetos--grande (foto protagonista)
      · 🎠 Carrusel XL       → slider horizontal; sus estilos viven en
-                              styles/carrusel-objetos.css (hoja propia del modo)
-   La clase de modo se aplica sobre #seccionesInventario desde
-   src/lib/objetos/vistaObjetosModo.ts (aplicarClaseModoVista).
+                              styles/carrusel-objetos.css + carrusel-objetos-tarjeta.css
+   El SELECTOR segmentado tiene su propia hoja (styles/selector-modo-vista.css),
+   importada por el componente components/objetos/SelectorModoVista.astro.
    ============================================================================= */
 
 /* ---------------------------------------------------------------------------
-   1) SELECTOR SEGMENTADO (3 posiciones)
+   1) SELECTOR SEGMENTADO (4 posiciones)
+   ---------------------------------------------------------------------------
+   Sus estilos viven en styles/selector-modo-vista.css: esa hoja la importa el
+   propio componente components/objetos/SelectorModoVista.astro (área táctil de
+   44px, deslizamiento horizontal en móvil y ocultamiento de los modos que no
+   existen en pantallas chicas). Así este archivo queda sólo para Tabla y
+   Tarjetas Grandes y ningún archivo de UI supera las 400 líneas.
    --------------------------------------------------------------------------- */
-.selector-modo-vista {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-.selector-modo-vista__etiqueta {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #6b7280;
-}
-
-.selector-modo-vista__control {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 0.85rem;
-  background: rgba(15, 23, 42, 0.05);
-}
-
-.modo-vista-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.8rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: transparent;
-  color: #4b5563;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.1;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.modo-vista-btn:hover {
-  background: rgba(255, 255, 255, 0.75);
-  color: #111827;
-}
-
-.modo-vista-btn.is-activo {
-  background: #ffffff;
-  color: #92400e;
-  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.8), 0 1px 2px rgba(120, 53, 15, 0.12);
-}
-
-.modo-vista-btn:focus-visible {
-  outline: 2px solid #f59e0b;
-  outline-offset: 2px;
-}
 
 /* ---------------------------------------------------------------------------
    2) MODO 📄 TABLA / COMPACTA

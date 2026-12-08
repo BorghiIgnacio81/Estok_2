@@ -1,0 +1,115 @@
+/* =============================================================================
+   SELECTOR DE MODOS DE VISTA DE /objetos (control segmentado de 4 posiciones)
+   -----------------------------------------------------------------------------
+   Hoja PROPIA del componente components/objetos/SelectorModoVista.astro, que la
+   importa en su frontmatter para ser autosuficiente (mismo criterio que
+   CarruselObjetosXL.astro). Se separó de styles/vista-objetos-modos.css para
+   que ningún archivo de UI supere las 400 líneas.
+
+   Por qué el selector necesita reglas propias y no sólo utilidades Tailwind:
+     · es la ÚNICA puerta de entrada a los modos de vista y se monta FUERA del
+       bloque de escritorio (pages/objetos.astro), así que debe ser VISIBLE,
+       CLICKEABLE y operable en móvil;
+     · cada botón conserva un área táctil mínima de 44px;
+     · en pantallas chicas el control se desliza en horizontal (ninguna opción
+       se corta ni se sale del viewport);
+     · «📄 Tabla» y «🖼️ Tarjetas Grandes» se OCULTAN en móvil: son modos de
+       escritorio (la vista móvil es su propia lista compacta) y elegirlos ahí
+       dejaría la pantalla sin contenido visible.
+   ============================================================================= */
+
+.selector-modo-vista {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.selector-modo-vista__etiqueta {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.selector-modo-vista__control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.25rem;
+  border-radius: 0.85rem;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.modo-vista-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: #4b5563;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modo-vista-btn:hover {
+  background: rgba(255, 255, 255, 0.75);
+  color: #111827;
+}
+
+.modo-vista-btn.is-activo {
+  background: #ffffff;
+  color: #92400e;
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.8), 0 1px 2px rgba(120, 53, 15, 0.12);
+}
+
+.modo-vista-btn:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* MÓVIL (< md): control deslizable en un solo renglón, sin las opciones que no
+   existen en pantallas chicas (Tabla · Tarjetas Grandes). */
+@media (max-width: 767px) {
+  .selector-modo-vista {
+    gap: 0.35rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .selector-modo-vista__control {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .selector-modo-vista__control::-webkit-scrollbar {
+    display: none;
+  }
+
+  .modo-vista-btn {
+    flex: 0 0 auto;
+  }
+
+  .modo-vista-btn[data-modo-vista="tabla"],
+  .modo-vista-btn[data-modo-vista="grande"] {
+    display: none;
+  }
+}

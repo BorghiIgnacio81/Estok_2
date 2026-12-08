@@ -1,0 +1,249 @@
+/* =============================================================================
+   TARJETA XL «HERO CARD» DEL CARRUSEL · BLOQUES DE INFORMACIÓN
+   -----------------------------------------------------------------------------
+   Complemento de styles/carrusel-objetos.css (estructura, foto y flechas):
+     · 📝 DESCRIPCIÓN / NOTAS reales del objeto
+     · FICHA técnica (categoría · conservación · modo/decisión · carga ·
+       casillero · fechas de registro y actualización)
+     · UBICACIÓN: breadcrumb con flechas + fila de MINIMAPAS de posición
+     · ACCIONES táctiles (≥ 44px de alto)
+   El markup lo emite src/lib/objetos/carruselObjetosTarjeta.ts y los minimapas
+   los inyecta src/lib/objetos/carruselObjetosMinimapas.ts con el motor ÚNICO
+   (lib/minimapasAnidados.ts · estilos base en almacenamiento-portales.css).
+   ============================================================================= */
+
+/* ---------------------------------------------------------------------------
+   1) DESCRIPCIÓN / NOTAS
+   --------------------------------------------------------------------------- */
+.carrusel-xl__notas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed #fcd34d;
+  border-radius: 0.9rem;
+  background: #fffbeb;
+}
+
+.carrusel-xl__notas-titulo {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #92400e;
+}
+
+.carrusel-xl__notas-texto {
+  margin: 0;
+  max-height: 9rem;
+  overflow-y: auto;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #374151;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.carrusel-xl__notas-texto--vacio {
+  font-style: italic;
+  color: #9ca3af;
+}
+
+@media (min-width: 768px) {
+  .carrusel-xl__notas-texto {
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   2) FICHA TÉCNICA (pares etiqueta/valor)
+   --------------------------------------------------------------------------- */
+.carrusel-xl__ficha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.45rem 0.9rem;
+  margin: 0;
+  padding-top: 0.7rem;
+  border-top: 1px dashed #fde68a;
+}
+
+.carrusel-xl__dato {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.carrusel-xl__dato-etiqueta {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ca3af;
+}
+
+.carrusel-xl__dato-valor {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #1f2937;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------------------
+   3) UBICACIÓN: breadcrumb completo + minimapas de posición
+   --------------------------------------------------------------------------- */
+.carrusel-xl__ruta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed #fde68a;
+}
+
+.carrusel-xl__ruta-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.carrusel-xl__ruta-cadena {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.carrusel-xl__nivel {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #374151;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carrusel-xl__flecha-nivel {
+  color: #d97706;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.carrusel-xl__sin-ubicacion {
+  margin: 0;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: #9ca3af;
+}
+
+/* Fila de minimapas inyectada por carruselObjetosMinimapas.ts: se apoya en el
+   motor compartido (.mini-anidados-barra) y sólo se ajusta al ancho de la
+   tarjeta para que la cadena entre completa en el móvil. */
+.carrusel-xl__minimapas {
+  min-width: 0;
+}
+
+.carrusel-xl__minimapas .mini-anidados-barra {
+  margin-bottom: 0;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.85rem;
+}
+
+.carrusel-xl__minimapas .mini-anidado {
+  max-width: 4rem;
+}
+
+.carrusel-xl__minimapas .mini-anidado-nombre {
+  font-size: 0.5625rem;
+  line-height: 1.1;
+}
+
+/* ---------------------------------------------------------------------------
+   4) ACCIONES (objetivos táctiles de 44px)
+   --------------------------------------------------------------------------- */
+.carrusel-xl__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.8rem;
+  border-top: 1px solid #f3f4f6;
+}
+
+.carrusel-xl__accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.7rem;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, transform 0.15s ease;
+}
+
+.carrusel-xl__accion:hover {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.carrusel-xl__accion:active {
+  transform: scale(0.97);
+}
+
+.carrusel-xl__accion:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.carrusel-xl__accion--principal {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.carrusel-xl__accion--principal:hover {
+  border-color: #1e40af;
+  background: #1e40af;
+  color: #ffffff;
+}
+
+.carrusel-xl__accion--eliminar {
+  color: #9ca3af;
+}
+
+.carrusel-xl__accion--eliminar:hover {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* En teléfonos las acciones se reparten en dos columnas parejas: cada botón
+   conserva su área táctil de 44px sin desbordar el ancho. */
+@media (max-width: 479px) {
+  .carrusel-xl__accion {
+    flex: 1 1 calc(50% - 0.4rem);
+  }
+}
+

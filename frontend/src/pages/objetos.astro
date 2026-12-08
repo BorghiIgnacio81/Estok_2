@@ -42,8 +42,9 @@ import '../styles/ruta-geografica.css';
 // ni el refuerzo de trazos negros y el mapa se ve descalzado. El modal «Mover»
 // usa EXACTAMENTE el mismo host canónico que el componente (lib/minimapaRutaHost.ts).
 import '../styles/minimapa-ruta.css';
-// Estilos del SELECTOR DE 3 MODOS DE VISTA (control segmentado, tabla compacta
-// con minifoto/ordenamiento y galería de tarjetas amplias).
+// Estilos de los MODOS DE VISTA sobre el listado (tabla compacta con minifoto y
+// ordenamiento por columna + galería de tarjetas amplias). El control
+// segmentado del selector trae su propia hoja dentro del componente.
 import '../styles/vista-objetos-modos.css';
 // Hoja PROPIA del modal «Minimapa 2D de ubicación»: popover que abre la celda
 // 🗺️ de la columna Ubicación en el modo Tabla (hoja inferior en móvil, cadena
@@ -121,6 +122,17 @@ import CarruselObjetosXL from '../components/objetos/CarruselObjetosXL.astro';
         />
       </div>
     </div>
+
+    <!-- =====================================================================
+         SELECTOR DE 4 MODOS DE VISTA (📄 Tabla / 🎴 Normal / 🖼️ Tarjetas
+         Grandes / 🎠 Carrusel XL).
+         Vive FUERA de #vistaEscritorio para que sea VISIBLE Y OPERABLE también
+         en móvil (< md): ahí los modos «Tabla» y «Tarjetas Grandes» se ocultan
+         por CSS (styles/selector-modo-vista.css) y quedan «Normal» (lista
+         compacta de siempre) y «Carrusel XL» (tarjeta Hero de pantalla
+         completa). La preferencia vive en localStorage (`pref_vista_objetos`).
+         ===================================================================== -->
+    <SelectorModoVista />
 
     <!-- =====================================================================
          VISTA ESCRITORIO (≥ md): barra de filtros clásica + inventario en
@@ -207,11 +219,9 @@ import CarruselObjetosXL from '../components/objetos/CarruselObjetosXL.astro';
           </button>
         </div>
       </div>
-      <!-- SELECTOR DE 4 MODOS DE VISTA (📄 Tabla / 🎴 Normal / 🖼️ Tarjetas
-           Grandes / 🎠 Carrusel XL) justo debajo de la barra de filtros. La
-           preferencia vive en localStorage (`pref_vista_objetos`); estilos en
-           styles/vista-objetos-modos.css + styles/carrusel-objetos.css. -->
-      <SelectorModoVista />
+      <!-- SELECTOR DE 4 MODOS DE VISTA: vive arriba, fuera de esta vista, para
+           estar disponible también en móvil (ver <SelectorModoVista /> antes de
+           #vistaEscritorio). -->
 
       <!-- Sin coincidencias con los filtros activos -->
       <div id="sinResultados"

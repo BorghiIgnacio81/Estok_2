@@ -21,6 +21,9 @@ import { resumenInventarioHtml } from '../listadoObjetosRender';
 import { mostrar } from '../mostrarElemento';
 import { carruselObjetosHtml, listaObjetosCarrusel } from './carruselObjetosRender';
 import { reiniciarCarruselObjetos } from './carruselObjetos';
+// MINIMAPAS de cada tarjeta: rellena el hueco que deja la capa pura con el
+// croquis real de la habitación/contenedor (motor ÚNICO de minimapas).
+import { rellenarMinimapasCarrusel } from './carruselObjetosMinimapas';
 
 /**
  * Nodos del slider. Es un SUBCONJUNTO ESTRUCTURAL de `RefsInventario`
@@ -72,6 +75,10 @@ export function montarCarruselObjetos(
   }
   if (refs.carrusel) refs.carrusel.innerHTML = carruselObjetosHtml(objetos);
   mostrar(refs.carruselHost, true);
+  // MINIMAPAS de posición: el croquis de la habitación/contenedor de cada
+  // objeto se resuelve con el contexto geográfico ya cargado por el arranque
+  // del listado (fuente única, sin fetch propio y sin bloquear el render).
+  rellenarMinimapasCarrusel(refs.carrusel);
   // Cada render reescribe el slider: vuelve al primer objeto y sincroniza el
   // contador «1 de N» con el estado de las flechas.
   reiniciarCarruselObjetos();

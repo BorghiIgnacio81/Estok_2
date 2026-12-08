@@ -11,7 +11,12 @@
 // styles/vista-objetos-modos.css (`.selector-modo-vista*` · `.modo-vista-btn`) y
 // el slider del modo carrusel en styles/carrusel-objetos.css.
 // Cada botón declara `data-modo-vista` con el modo que activa.
+// Los estilos del control viven en styles/selector-modo-vista.css (hoja propia
+// importada acá para que el componente sea autosuficiente en cualquier página):
+// área táctil de 44px, deslizamiento horizontal en móvil y ocultamiento de los
+// modos que no existen en pantallas chicas (Tabla · Tarjetas Grandes).
 // =============================================================================
+import '../../styles/selector-modo-vista.css';
 ---
 
 <div id="selectorModoVista" class="selector-modo-vista"
