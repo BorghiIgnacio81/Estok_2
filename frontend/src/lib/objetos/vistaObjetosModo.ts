@@ -1,16 +1,19 @@
 // =============================================================================
-// MODO DE VISTA DE /objetos · Tabla / Normal / Tarjetas Grandes / Carrusel XL
+// MODO DE VISTA DE /objetos · Tabla / Normal / Tarjetas Grandes / Slide Show
 // -----------------------------------------------------------------------------
 // Estado ÚNICO del selector segmentado de 4 posiciones que vive justo debajo de
 // la barra de filtros de la pantalla de objetos:
 //   · 'tabla'    → 📄 Tabla / Compacta: filas de detalle con minifoto y
 //                  encabezados ordenables (lib/objetos/tablaObjetosRender.ts).
-//   · 'normal'   → 🎴 Normal: tarjetas medianas de siempre (modo por defecto).
+//   · 'normal'   → 🎴 Normal: tarjetas medianas de siempre (modo por defecto en
+//                  escritorio).
 //   · 'grande'   → 🖼️ Tarjetas Grandes: galería visual con tarjetas amplias y la
 //                  fotografía como protagonista (styles/vista-objetos-modos.css).
-//   · 'carrusel' → 🎠 Carrusel XL: slider horizontal de exhibición, un objeto por
+//   · 'carrusel' → 🎬 Slide Show: slider horizontal de exhibición, un objeto por
 //                  vista, con flechas, contador «3 de 15» y swipe táctil
 //                  (lib/objetos/carruselObjetosRender.ts + carruselObjetos.ts).
+//                  Es el modo por defecto en PANTALLAS CHICAS: la tarjeta de
+//                  exhibición aprovecha mejor el alto del teléfono.
 //
 // La preferencia se guarda en localStorage (`pref_vista_objetos`) para que el
 // operador conserve su modo al navegar y volver a la pantalla. El módulo avisa
@@ -28,8 +31,43 @@ export const CLAVE_PREF_VISTA_OBJETOS = 'pref_vista_objetos';
 export const MODOS_VISTA_OBJETOS: ModoVistaObjetos[] = ['tabla', 'normal', 'grande', 'carrusel'];
 
 
-/** Modo de arranque cuando no hay preferencia guardada. */
-const MODO_POR_DEFECTO: ModoVistaObjetos = 'normal';
+/**
+ * Corte de «pantalla chica» en píxeles. Es el MISMO umbral que usa el CSS del
+ * selector (`@media (max-width: 767px)` en styles/selector-modo-vista.css), así
+ * el modo por defecto y las opciones visibles nunca se contradicen.
+ */
+const ANCHO_PANTALLA_CHICA_PX = 767;
+
+/** Modo de arranque en escritorio cuando no hay preferencia guardada. */
+const MODO_POR_DEFECTO_ESCRITORIO: ModoVistaObjetos = 'normal';
+
+/** Modo de arranque en móvil: la tarjeta de exhibición ocupa toda la pantalla. */
+const MODO_POR_DEFECTO_MOVIL: ModoVistaObjetos = 'carrusel';
+
+/**
+ * ¿La ventana actual es una pantalla chica (teléfono)?
+ *
+ * Se consulta `matchMedia` y no `window.innerWidth` para respetar el mismo
+ * criterio que el CSS; si la API no existe (SSR, navegador viejo) se asume
+ * escritorio, que es el comportamiento histórico.
+ */
+function esPantallaChica(): boolean {
+  try {
+    return typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(max-width: ' + ANCHO_PANTALLA_CHICA_PX + 'px)').matches;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Modo de arranque cuando el operador NO tiene preferencia guardada:
+ * «Slide Show» en pantallas chicas y «Normal» en escritorio.
+ */
+function modoPorDefecto(): ModoVistaObjetos {
+  return esPantallaChica() ? MODO_POR_DEFECTO_MOVIL : MODO_POR_DEFECTO_ESCRITORIO;
+}
 
 /** Caché en memoria: evita leer localStorage en cada render. */
 let modoActual: ModoVistaObjetos | null = null;
@@ -41,16 +79,17 @@ export function esModoVistaObjetos(valor: unknown): valor is ModoVistaObjetos {
 
 /**
  * Modo vigente: primero la caché, después localStorage y, si no hay nada
- * guardado (o el almacenamiento está bloqueado), el modo por defecto.
+ * guardado (o el almacenamiento está bloqueado), el modo por defecto
+ * —«Slide Show» en pantallas chicas, «Normal» en escritorio—.
  */
 export function leerModoVistaObjetos(): ModoVistaObjetos {
   if (modoActual) return modoActual;
   try {
     const guardado = localStorage.getItem(CLAVE_PREF_VISTA_OBJETOS);
-    modoActual = esModoVistaObjetos(guardado) ? guardado : MODO_POR_DEFECTO;
+    modoActual = esModoVistaObjetos(guardado) ? guardado : modoPorDefecto();
   } catch {
     // Modo privado estricto o almacenamiento bloqueado: la UI sigue funcionando.
-    modoActual = MODO_POR_DEFECTO;
+    modoActual = modoPorDefecto();
   }
   return modoActual;
 }

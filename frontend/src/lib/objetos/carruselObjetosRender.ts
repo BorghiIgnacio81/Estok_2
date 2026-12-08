@@ -1,5 +1,5 @@
 // =============================================================================
-// VISTA CARRUSEL XL DE OBJETOS (/objetos · modo «🎠 Carrusel XL»)
+// VISTA SLIDE SHOW DE OBJETOS (/objetos · modo «🎬 Slide Show»)
 // -----------------------------------------------------------------------------
 // Capa 100% PURA (sin estado ni acceso al DOM): compone el SLIDER horizontal y
 // sus flechas laterales. Es el CUARTO modo de vista del selector que vive
@@ -74,7 +74,7 @@ export function carruselObjetosHtml(objetos: ObjetoArbol[]): string {
     .join('');
 
   return '<div class="carrusel-objetos__cabecera">'
-    + '<p class="carrusel-objetos__titulo">🎠 Carrusel XL ·'
+    + '<p class="carrusel-objetos__titulo">🎬 Slide Show ·'
     + ' <span class="carrusel-objetos__contador" data-carrusel-contador'
     + ' aria-live="polite">1 de ' + total + '</span></p>'
     + '<p class="carrusel-objetos__ayuda">Deslizá con el dedo o usá las flechas ← →</p>'

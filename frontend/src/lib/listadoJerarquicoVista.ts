@@ -47,7 +47,7 @@ import {
   leerModoVistaObjetos,
 } from './objetos/vistaObjetosModo';
 import type { ModoVistaObjetos } from './objetos/vistaObjetosModo';
-// MODO 🎠 CARRUSEL XL: montaje en objetos/carruselObjetosVista, interacción
+// MODO 🎬 SLIDE SHOW: montaje en objetos/carruselObjetosVista, interacción
 // (flechas/contador/teclado) en objetos/carruselObjetos y HTML en
 // objetos/carruselObjetosRender.
 import { montarCarruselObjetos } from './objetos/carruselObjetosVista';
@@ -241,7 +241,7 @@ export function renderInventario(
   const resumen = payload.resumen
     || { contenedores: 0, objetos_ubicados: 0, objetos_sueltos: 0 };
 
-  // MODO 🎠 CARRUSEL XL: un ÚNICO slider horizontal con TODOS los objetos del
+  // MODO 🎬 SLIDE SHOW: un ÚNICO slider horizontal con TODOS los objetos del
   // Estok; la jerarquía la aporta cada tarjeta con su cadena de ubicación.
   if (modoVista === 'carrusel') {
     ocultarSecciones(refs);
@@ -384,7 +384,7 @@ export function ocultarSecciones(refs: RefsInventario): void {
 /**
  * Conecta el SELECTOR DE 4 MODOS DE VISTA, el ordenamiento por columna, el
  * MODAL «MINIMAPA 2D DE UBICACIÓN» de la tabla compacta y el comportamiento del
- * slider «🎠 Carrusel XL» (flechas, contador y teclado). Se llama UNA vez al
+ * slider «🎬 Slide Show» (flechas, contador y teclado). Se llama UNA vez al
  * inicializar la pantalla de objetos (idempotente): al elegir otro modo,
  * `alCambiarModo` re-pinta el inventario con el último payload (sin refetch)
  * desde el controlador.

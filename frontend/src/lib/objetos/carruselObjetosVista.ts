@@ -1,5 +1,5 @@
 // =============================================================================
-// VISTA CARRUSEL XL · MONTAJE EN EL DOM
+// VISTA SLIDE SHOW · MONTAJE EN EL DOM
 // -----------------------------------------------------------------------------
 // Vuelca el slider horizontal del 4º modo de vista de /objetos a partir del
 // payload de GET /api/contenedores/arbol/ YA recortado por los filtros:

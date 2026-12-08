@@ -1,11 +1,16 @@
 /* =============================================================================
-   VISTA CARRUSEL XL DE /objetos (4º modo del selector de vista)
+   VISTA SLIDE SHOW DE /objetos (4º modo del selector de vista)
    -----------------------------------------------------------------------------
    Hoja del SLIDER horizontal: visibilidad cruzada, cabecera, pista con snap y
    las FLECHAS LATERALES «estilo Ghibli» (circulares, grandes, cálidas y con
    animación de escala). El contenido interno de la tarjeta «Hero Card» vive en
    su propia hoja (styles/carrusel-objetos-tarjeta.css) para que ningún archivo
    de UI supere las 400 líneas.
+
+   ENCUADRE LIMPIO: cada tarjeta ocupa el 100% de la pista (`flex: 0 0 100%` +
+   `overflow: hidden`) y la pista no tiene separación entre slides, así NUNCA
+   asoma el borde de la tarjeta siguiente. El alto es compacto (sin min-height
+   de viewport completo) para que la tarjeta entre en pantalla sin scroll.
 
    El markup lo compone src/lib/objetos/carruselObjetosRender.ts (+ la tarjeta
    en carruselObjetosTarjeta.ts) y el comportamiento —flechas, contador,
@@ -64,8 +69,9 @@ body.modo-carrusel-objetos #listaObjetosMovil {
 /* ---------------------------------------------------------------------------
    2) PISTA HORIZONTAL (swipe táctil + snap)
    ---------------------------------------------------------------------------
-   Cada tarjeta ocupa el ancho completo en móvil y hasta 64rem (max-w-5xl) en
-   pantallas grandes, siempre centrada por el snap.
+   SIN separación entre slides (`gap: 0`): cada tarjeta mide exactamente el
+   ancho de la pista, así el snap deja una sola tarjeta encuadrada y no asoma
+   ningún pedacito de la siguiente en los bordes laterales.
    --------------------------------------------------------------------------- */
 .carrusel-objetos__lienzo {
   position: relative;
@@ -74,7 +80,7 @@ body.modo-carrusel-objetos #listaObjetosMovil {
 .carrusel-objetos__pista {
   display: flex;
   align-items: stretch;
-  gap: 1rem;
+  gap: 0;
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
@@ -91,20 +97,17 @@ body.modo-carrusel-objetos #listaObjetosMovil {
   border-radius: 1rem;
 }
 
+/* Tarjeta ÚNICA en pantalla: 100% del ancho de la pista y sin encogerse. En
+   escritorio se mantiene igual (sin tope de ancho), así nunca se ve el borde
+   de la tarjeta siguiente. */
 .carrusel-objetos__slide {
   display: flex;
   flex: 0 0 100%;
+  width: 100%;
   max-width: 100%;
   min-width: 0;
+  overflow: hidden;
   scroll-snap-align: center;
-}
-
-/* Escritorio: tarjeta ancha de exhibición con un vistazo de la siguiente. */
-@media (min-width: 1024px) {
-  .carrusel-objetos__slide {
-    flex: 0 0 100%;
-    max-width: 64rem;
-  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -115,15 +118,15 @@ body.modo-carrusel-objetos #listaObjetosMovil {
    una textura de motas muy tenue. Escalan al pasar el cursor y al tocar.
    Visibles en TODOS los tamaños: en móvil conviven con el swipe.
 
-   POSICIÓN VERTICAL: en móvil/tablet la tarjeta es una columna (foto arriba,
-   información abajo), así que la flecha se centra sobre la FOTO (alto fijo
-   `clamp(11rem, 38vh, 22rem)`) en vez del 50% del lienzo: si no, quedaría
-   encima de la ficha y de los botones de acción. En escritorio la foto ocupa
-   toda la altura de la tarjeta y el 50% vuelve a ser su centro.
+   POSICIÓN VERTICAL: en móvil/tablet la tarjeta es una columna (foto COMPACTA
+   arriba, información abajo), así que la flecha se centra sobre la FOTO (alto
+   fijo de 11rem) en vez del 50% del lienzo: si no, quedaría encima de la ficha
+   y de los botones de acción. En escritorio la foto ocupa toda la altura de la
+   tarjeta y el 50% vuelve a ser su centro.
    --------------------------------------------------------------------------- */
 .carrusel-objetos__flecha {
   position: absolute;
-  top: calc(0.15rem + clamp(11rem, 38vh, 22rem) / 2);
+  top: calc(0.15rem + 11rem / 2);
   transform: translateY(-50%) scale(1);
   z-index: 20;
   display: inline-flex;
@@ -223,19 +226,20 @@ body.modo-carrusel-objetos #listaObjetosMovil {
 
 
 /* ---------------------------------------------------------------------------
-   4) TARJETA «HERO CARD»: estructura y foto protagonista
+   4) TARJETA «HERO CARD»: estructura y foto compacta
    ---------------------------------------------------------------------------
-   Ocupa casi toda la pantalla (min-h-[75vh]); en escritorio se abre en dos
-   columnas (foto | información) y el cuerpo tiene scroll propio para que la
-   tarjeta nunca desborde la ventana. El resto de los bloques (notas, ficha,
-   ubicación con minimapas y acciones) vive en carrusel-objetos-tarjeta.css.
+   ALTO COMPACTO: sin `min-height` de viewport completo, la tarjeta se ajusta a
+   su contenido y entra en pantalla sin obligar a scrollear. En escritorio se
+   abre en dos columnas (foto | información) y el cuerpo tiene scroll propio
+   para que la tarjeta nunca desborde la ventana. El resto de los bloques
+   (notas, ficha, ubicación con minimapas y acciones) vive en
+   carrusel-objetos-tarjeta.css.
    --------------------------------------------------------------------------- */
 .carrusel-xl {
   display: flex;
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  min-height: 75vh;
   background: #fffdf7;
   border: 1px solid rgba(251, 191, 36, 0.55);
   border-radius: 1.5rem;
@@ -245,10 +249,13 @@ body.modo-carrusel-objetos #listaObjetosMovil {
     0 2px 6px rgba(120, 53, 15, 0.08);
 }
 
+/* FOTO COMPACTA (max-h-44 = 11rem): banda de ancho completo con `object-fit:
+   cover`, que recorta la imagen al marco en vez de dejar franjas vacías. */
 .carrusel-xl__foto {
   position: relative;
   flex: 0 0 auto;
-  height: clamp(11rem, 38vh, 22rem);
+  height: 11rem;
+  max-height: 11rem;
   background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
   cursor: pointer;
   overflow: hidden;
@@ -356,13 +363,16 @@ body.modo-carrusel-objetos #listaObjetosMovil {
     align-items: stretch;
   }
 
+  /* En escritorio la foto vuelve a ocupar la columna completa: se libera el
+     tope compacto del móvil y se acota para que la tarjeta no crezca de más. */
   .carrusel-xl__foto {
     height: 100%;
-    min-height: 26rem;
+    max-height: none;
+    min-height: 14rem;
   }
 
   .carrusel-xl__cuerpo {
-    max-height: 75vh;
+    max-height: 60vh;
     overflow-y: auto;
   }
 }

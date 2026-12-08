@@ -1,24 +1,25 @@
 // =============================================================================
-// TARJETA XL «HERO CARD» DEL CARRUSEL DE OBJETOS · capa 100% PURA
+// TARJETA «HERO CARD» DEL SLIDE SHOW DE OBJETOS · capa 100% PURA
 // -----------------------------------------------------------------------------
 // Extraída de carruselObjetosRender.ts (disciplina de modularidad: ningún
 // archivo de UI supera las 400 líneas). Compone UNA tarjeta de exhibición por
-// objeto para el 4º modo de vista de /objetos («🎠 Carrusel XL»).
+// objeto para el 4º modo de vista de /objetos («🎬 Slide Show»).
 //
 // QUÉ MUESTRA (toda la información registrada que entrega la API del listado)
-//   · FOTO GRANDE (o el ícono canónico de la categoría como placeholder:
+//   · FOTO COMPACTA (o el ícono canónico de la categoría como placeholder:
 //     `fotoDe` nunca devuelve una URL vacía), con los chips de categoría /
 //     publicación y el contador «3 / 15» sobre la imagen.
 //   · Nombre + VALOR ESTIMADO (único importe que registra el contrato del
 //     listado: `valor_estimado`).
 //   · Badges: estado de conservación, decisión y contenedor que lo aloja.
 //   · DESCRIPCIÓN / NOTAS (`descripcion`).
-//   · FICHA: categoría, conservación, modo/decisión, estado de carga, casillero
-//     (F·C) y FECHAS (registro + última actualización).
+//   · FICHA: categoría, conservación, modo/decisión, casillero (F·C) y FECHAS
+//     (registro + última actualización).
 //   · UBICACIÓN: breadcrumb con flechas («Propiedad ➔ Habitación ➔ Mueble ➔
 //     División») + HUECO del minimapa/croquis de la posición real.
-//   · Acciones: Ver ficha · Editar/Eliminar (delegaciones globales existentes)
-//     · «🗺️ Ver en el mapa» (contrato único `urlMapaContenedor`).
+//   · Acciones: Ver ficha · Editar/Eliminar (delegaciones globales existentes).
+//     «🗺️ Ver en el mapa» se retiró a pedido de UX: la cadena de ubicación con
+//     sus minimapas ya muestra dónde está el objeto.
 //
 // HUECO DEL MINIMAPA: esta tarjeta es PURA (no consulta ni dibuja planos), así
 // que emite un contenedor vacío con la identidad espacial del objeto
@@ -29,9 +30,9 @@
 // NOTA DE HONESTIDAD (dato que NO existe): el modelo `Objeto` no tiene ningún
 // campo de «modo de adquisición» (verificado sobre el modelo completo). Lo más
 // cercano que SÍ está registrado es la DECISIÓN del dueño (`owner_action`:
-// Vender · Conservar · Donar · Tirar · Mudar) y el ESTADO DE CARGA (`completo`
-// · `incompleto` · `pendiente_ia`): la ficha los muestra como «Modo / Decisión»
-// y «Carga», nunca un dato inventado.
+// Vender · Conservar · Donar · Tirar · Mudar), que la ficha muestra como
+// «Modo / Decisión», nunca un dato inventado. El ESTADO DE CARGA
+// (`estado_carga`) NO se imprime: se retiró del slide a pedido de UX.
 // =============================================================================
 
 import { escapeHtml as esc } from '../escapeHtml';
@@ -53,8 +54,6 @@ import { badgeContenedorHtml } from '../listadoObjetosEnContenedor';
 import { formatearMoneda } from '../formatoMoneda';
 // Fechas: helper ÚNICO del frontend (mismo criterio que la tabla compacta).
 import { fechaCortaSinZona } from '../../utils/formatoFecha';
-// Enlace profundo al mapa espacial: contrato ÚNICO de la URL.
-import { urlMapaContenedor } from '../mapa/rutaMapaAlmacenamiento';
 // Pin rojo de ubicación: ancla visual de TODA cadena geográfica del inventario.
 import { PIN_UBICACION_HTML } from '../rutaGeograficaWidget';
 
@@ -69,13 +68,6 @@ const TEXTO_SIN_DECISION = 'Sin decisión';
 
 /** Texto cuando el objeto no tiene descripción cargada. */
 const TEXTO_SIN_NOTAS = 'Sin descripción ni notas registradas.';
-
-/** Etiquetas del estado de carga (espejo de Objeto.ESTADO_CARGA_CHOICES). */
-const ETIQUETA_CARGA: Record<string, string> = {
-  completo: 'Carga completa',
-  incompleto: 'Carga incompleta',
-  pendiente_ia: 'Pendiente de IA',
-};
 
 
 /**
@@ -168,12 +160,14 @@ function datoHtml(etiqueta: string, valor: string): string {
  * Los pares sin dato real se omiten (nunca se imprime «null» ni un guion
  * decorativo), salvo Conservación y Modo/Decisión, que estructuran la lectura
  * y muestran su texto por defecto.
+ *
+ * El ESTADO DE CARGA (`estado_carga`) NO se imprime: el badge «Carga: …» se
+ * retiró de la tarjeta a pedido de UX (dato interno del pipeline de IA).
  */
 function fichaHtml(obj: ObjetoArbol): string {
   const categoria = String(obj.categoria_nombre || '').trim() || 'Sin categoría';
   const estado = ETIQUETA_ESTADO[String(obj.estado_conservacion || '')]?.texto || 'Sin registrar';
   const decision = ETIQUETA_DECISION[String(obj.owner_action || '')]?.texto || TEXTO_SIN_DECISION;
-  const carga = ETIQUETA_CARGA[String(obj.estado_carga || '')] || '';
   const casillero = casilleroTexto(obj);
   const registro = fechaCortaSinZona(obj.fecha_registro, '');
   const actualizacion = fechaCortaSinZona(obj.updated_at, '');
@@ -182,7 +176,6 @@ function fichaHtml(obj: ObjetoArbol): string {
     + datoHtml('Categoría', categoria)
     + datoHtml('Conservación', estado)
     + datoHtml('Modo / Decisión', decision)
-    + (carga ? datoHtml('Carga', carga) : '')
     + (casillero ? datoHtml('Casillero', casillero + ' del contenedor') : '')
     + (registro ? datoHtml('Registrado', registro) : '')
     + (actualizacion ? datoHtml('Actualizado', actualizacion) : '')
@@ -200,17 +193,20 @@ function notasHtml(obj: ObjetoArbol): string {
     + '</section>';
 }
 
-/** Bloque de acciones: ficha · editar · ver en el mapa · eliminar. */
-function accionesHtml(id: string, nombre: string, mapaUrl: string): string {
+/**
+ * Bloque de acciones: ficha · editar · eliminar.
+ *
+ * «🗺️ Ver en el mapa» se RETIRÓ a pedido de UX: la cadena de ubicación de la
+ * propia tarjeta (breadcrumb + minimapas del motor geográfico) ya muestra la
+ * posición real del objeto, así que el botón era redundante.
+ */
+function accionesHtml(id: string, nombre: string): string {
   return '<footer class="carrusel-xl__acciones">'
     + '<a class="carrusel-xl__accion carrusel-xl__accion--principal" '
     + 'href="/objetos/' + id + '">👁 Ver ficha</a>'
     + '<a class="carrusel-xl__accion" href="/objetos/' + id + '/editar" '
     + 'data-objeto-editar="' + id + '"'
     + ' title="Editar «' + nombre + '» (datos, ubicación o eliminar)">✏️ Editar</a>'
-    + '<a class="carrusel-xl__accion" href="' + mapaUrl + '"'
-    + ' title="Abrir la posición de este objeto en el mapa de Almacenamiento">'
-    + '<span aria-hidden="true">🗺️</span> Ver en el mapa</a>'
     + '<button type="button" class="carrusel-xl__accion carrusel-xl__accion--eliminar js-eliminar-objeto"'
     + ' data-id="' + id + '" data-nombre="' + nombre + '"'
     + ' title="Eliminar «' + nombre + '»">🗑️ Eliminar</button>'
@@ -219,8 +215,9 @@ function accionesHtml(id: string, nombre: string, mapaUrl: string): string {
 
 
 /**
- * TARJETA XL «HERO CARD» de un objeto: ocupa casi toda la pantalla
- * (min-h-[75vh] en styles/carrusel-objetos.css, ancho máximo 64rem).
+ * TARJETA «HERO CARD» de un objeto: ocupa el ancho COMPLETO de la pista
+ * (flex 0 0 100% en styles/carrusel-objetos.css) con alto compacto, sin tope de
+ * ancho en escritorio, para que nunca se vea el borde de la tarjeta siguiente.
  *
  * La FOTO y la acción «Editar» llevan `data-objeto-editar="<id>"`: la
  * delegación global de lib/objetos/modalEditarObjeto.ts intercepta el clic y
@@ -234,12 +231,11 @@ export function tarjetaObjetoHtml(obj: ObjetoArbol, indice: number, total: numbe
   const nombre = esc(obj.nombre || 'Sin nombre');
   const disparador = 'data-objeto-editar="' + id + '" '
     + 'title="Editar «' + nombre + '» (datos, ubicación o eliminar)"';
-  const mapaUrl = esc(urlMapaContenedor(obj.contenedor));
 
   return '<article class="carrusel-xl" data-carrusel-slide role="group"'
     + ' aria-roledescription="objeto" aria-label="' + (indice + 1) + ' de ' + total
     + ': ' + nombre + '">'
-    // 1) FOTO PROTAGONISTA (o ícono canónico de la categoría como placeholder).
+    // 1) FOTO COMPACTA (o ícono canónico de la categoría como placeholder).
     + '<div class="carrusel-xl__foto" ' + disparador + '>'
     + '<img class="carrusel-xl__imagen" src="' + fotoDe(obj) + '" alt="' + nombre + '"'
     + ' loading="lazy" decoding="async" draggable="false" />'
@@ -260,7 +256,7 @@ export function tarjetaObjetoHtml(obj: ObjetoArbol, indice: number, total: numbe
     + notasHtml(obj)
     + fichaHtml(obj)
     + cadenaUbicacionHtml(obj)
-    + accionesHtml(id, nombre, mapaUrl)
+    + accionesHtml(id, nombre)
     + '</div>'
     + '</article>';
 }

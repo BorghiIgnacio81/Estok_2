@@ -1,5 +1,5 @@
 // =============================================================================
-// VISTA CARRUSEL XL · COMPORTAMIENTO
+// VISTA SLIDE SHOW · COMPORTAMIENTO
 // -----------------------------------------------------------------------------
 // Estado + DOM del slider horizontal de la pantalla de objetos (el CUARTO modo
 // del selector de vista). El HTML lo compone la capa pura
@@ -24,7 +24,7 @@
 /** Alojamiento del slider en /objetos.astro (contiene la pista y las flechas). */
 const ID_ALOJAMIENTO = 'carruselObjetos';
 
-/** Clase en <body> mientras la vista Carrusel XL está activa. */
+/** Clase en <body> mientras la vista Slide Show está activa. */
 export const CLASE_CUERPO_CARRUSEL = 'modo-carrusel-objetos';
 
 const SEL_PISTA = '[data-carrusel-pista]';

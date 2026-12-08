@@ -7,7 +7,7 @@
      · 📄 Tabla / Compacta  → .tabla-objetos (filas con minifoto + ordenamiento)
      · 🎴 Normal            → tarjetas de siempre (sin clases extra)
      · 🖼️ Tarjetas Grandes  → .vista-objetos--grande (foto protagonista)
-     · 🎠 Carrusel XL       → slider horizontal; sus estilos viven en
+     · 🎬 Slide Show        → slider horizontal; sus estilos viven en
                               styles/carrusel-objetos.css + carrusel-objetos-tarjeta.css
    El SELECTOR segmentado tiene su propia hoja (styles/selector-modo-vista.css),
    importada por el componente components/objetos/SelectorModoVista.astro.

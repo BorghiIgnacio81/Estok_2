@@ -102,7 +102,7 @@ class ObjetoListSerializer(serializers.ModelSerializer):
             'esta_llena', 'cantidad_objetos_lote',
             'estado_carga', 'fecha_registro', 'deleted_at',
             # DESCRIPCIÓN / NOTAS y ÚLTIMA ACTUALIZACIÓN: la tarjeta «Hero
-            # Card» del modo «🎠 Carrusel XL» de /objetos muestra toda la
+            # Card» del modo «🎬 Slide Show» de /objetos muestra toda la
             # información registrada del objeto (notas, fechas de registro y
             # de actualización) sin pedir el detalle por objeto (cero N+1).
             # Son campos de texto/fecha livianos y aditivos: ningún consumidor

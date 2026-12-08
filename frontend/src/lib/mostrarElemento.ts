@@ -3,7 +3,7 @@
 // -----------------------------------------------------------------------------
 // Primitiva DOM ÚNICA del frontend: la usan la capa de vista del inventario
 // jerárquico (listadoJerarquicoVista.ts, que la re-exporta para no tocar a sus
-// consumidores) y el montaje del slider «🎠 Carrusel XL» de /objetos
+// consumidores) y el montaje del slider «🎬 Slide Show» de /objetos
 // (lib/objetos/carruselObjetosVista.ts). Se extrajo para que el visor del
 // carrusel no tenga que importar la capa de vista completa (evita un ciclo de
 // imports) ni reimplementar el toggle.

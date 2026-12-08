@@ -125,11 +125,11 @@ import CarruselObjetosXL from '../components/objetos/CarruselObjetosXL.astro';
 
     <!-- =====================================================================
          SELECTOR DE 4 MODOS DE VISTA (📄 Tabla / 🎴 Normal / 🖼️ Tarjetas
-         Grandes / 🎠 Carrusel XL).
+         Grandes / 🎬 Slide Show).
          Vive FUERA de #vistaEscritorio para que sea VISIBLE Y OPERABLE también
          en móvil (< md): ahí los modos «Tabla» y «Tarjetas Grandes» se ocultan
          por CSS (styles/selector-modo-vista.css) y quedan «Normal» (lista
-         compacta de siempre) y «Carrusel XL» (tarjeta Hero de pantalla
+         compacta de siempre) y «Slide Show» (tarjeta Hero de pantalla
          completa). La preferencia vive en localStorage (`pref_vista_objetos`).
          ===================================================================== -->
     <SelectorModoVista />
@@ -310,7 +310,7 @@ import CarruselObjetosXL from '../components/objetos/CarruselObjetosXL.astro';
          ===================================================================== -->
     <ListaObjetosMovil />
 
-    <!-- VISTA CARRUSEL XL (4º modo): slider horizontal; alojamiento + estilos. -->
+    <!-- VISTA SLIDE SHOW (4º modo): slider horizontal; alojamiento + estilos. -->
     <CarruselObjetosXL />
 
     <!-- Estados: carga · error · vacío (compartidos por escritorio y móvil) -->
