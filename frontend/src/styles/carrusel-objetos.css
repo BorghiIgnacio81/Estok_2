@@ -120,13 +120,16 @@ body.modo-carrusel-objetos #listaObjetosMovil {
 
    POSICIÓN VERTICAL: en móvil/tablet la tarjeta es una columna (foto COMPACTA
    arriba, información abajo), así que la flecha se centra sobre la FOTO (alto
-   fijo de 11rem) en vez del 50% del lienzo: si no, quedaría encima de la ficha
-   y de los botones de acción. En escritorio la foto va CENTRADA en su columna
-   (alto acotado a 13rem), así que el 50% del lienzo sigue siendo su centro.
+   fijo de 12rem = h-48) en vez del 50% del lienzo: si no, quedaría encima de la
+   ficha y de los botones de acción. En escritorio la foto va CENTRADA en su
+   columna (alto acotado a 18rem = max-h-72), así que el 50% del lienzo sigue
+   siendo su centro.
    --------------------------------------------------------------------------- */
 .carrusel-objetos__flecha {
   position: absolute;
-  top: calc(0.15rem + 11rem / 2);
+  /* Centrada sobre la banda de la foto (h-48 = 12rem), no sobre el 50% del
+     lienzo: en móvil la tarjeta sigue debajo con ficha, ubicación y acciones. */
+  top: calc(0.15rem + 12rem / 2);
   transform: translateY(-50%) scale(1);
   z-index: 20;
   display: inline-flex;
@@ -249,23 +252,28 @@ body.modo-carrusel-objetos #listaObjetosMovil {
     0 2px 6px rgba(120, 53, 15, 0.08);
 }
 
-/* FOTO COMPACTA (max-h-44 = 11rem): banda de ancho completo con `object-fit:
-   cover`, que recorta la imagen al marco en vez de dejar franjas vacías. */
+/* FOTO COMPACTA EN MÓVIL (h-48 = 12rem): banda de ancho completo. La imagen usa
+   `object-fit: contain`, así NUNCA se recorta (ni arriba ni abajo), la foto
+   entera entra en la banda y el degradado de fondo rellena el aire lateral. */
 .carrusel-xl__foto {
   position: relative;
   flex: 0 0 auto;
-  height: 11rem;
-  max-height: 11rem;
+  height: 12rem;
+  max-height: 12rem;
   background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
   cursor: pointer;
   overflow: hidden;
 }
 
+/* CERO RECORTE en TODOS los tamaños: la imagen ocupa la banda y `contain` la
+   encuadra COMPLETA —el equivalente a `w-auto mx-auto`: el aire sobrante se
+   reparte alrededor gracias a `object-position: center`—, nunca `cover`, que
+   tijeretea los bordes superior e inferior. */
 .carrusel-xl__imagen {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   transition: transform 0.35s ease;
 }
@@ -363,20 +371,14 @@ body.modo-carrusel-objetos #listaObjetosMovil {
     align-items: stretch;
   }
 
-  /* FOTO ACOTADA (~40% menos): deja de estirarse a la altura de la fila (antes
-     `height: 100%` + `min-height: 14rem`, que la llevaba hasta el alto del
-     cuerpo · 60vh) y se topa en max-h-52 (13rem), centrada en su columna. */
+  /* FOTO VISIBLE Y PROPORCIONADA (max-h-72 = 18rem): no se estira a la altura
+     de la fila (antes `height: 100%` + `min-height: 14rem` la llevaban hasta el
+     alto del cuerpo · 60vh) ni queda microscópica; se centra en su columna. */
   .carrusel-xl__foto {
     align-self: center;
-    height: 13rem;
-    max-height: 13rem;
+    height: 18rem;
+    max-height: 18rem;
     min-height: 0;
-  }
-
-  /* La foto entra ENTERA dentro de la banda: `contain` en vez de `cover`, así
-     no se recorta ningún borde de la imagen (puede quedar aire a los lados). */
-  .carrusel-xl__imagen {
-    object-fit: contain;
   }
 
   .carrusel-xl__cuerpo {
