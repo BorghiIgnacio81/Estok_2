@@ -121,8 +121,8 @@ body.modo-carrusel-objetos #listaObjetosMovil {
    POSICIÓN VERTICAL: en móvil/tablet la tarjeta es una columna (foto COMPACTA
    arriba, información abajo), así que la flecha se centra sobre la FOTO (alto
    fijo de 11rem) en vez del 50% del lienzo: si no, quedaría encima de la ficha
-   y de los botones de acción. En escritorio la foto ocupa toda la altura de la
-   tarjeta y el 50% vuelve a ser su centro.
+   y de los botones de acción. En escritorio la foto va CENTRADA en su columna
+   (alto acotado a 13rem), así que el 50% del lienzo sigue siendo su centro.
    --------------------------------------------------------------------------- */
 .carrusel-objetos__flecha {
   position: absolute;
@@ -363,12 +363,20 @@ body.modo-carrusel-objetos #listaObjetosMovil {
     align-items: stretch;
   }
 
-  /* En escritorio la foto vuelve a ocupar la columna completa: se libera el
-     tope compacto del móvil y se acota para que la tarjeta no crezca de más. */
+  /* FOTO ACOTADA (~40% menos): deja de estirarse a la altura de la fila (antes
+     `height: 100%` + `min-height: 14rem`, que la llevaba hasta el alto del
+     cuerpo · 60vh) y se topa en max-h-52 (13rem), centrada en su columna. */
   .carrusel-xl__foto {
-    height: 100%;
-    max-height: none;
-    min-height: 14rem;
+    align-self: center;
+    height: 13rem;
+    max-height: 13rem;
+    min-height: 0;
+  }
+
+  /* La foto entra ENTERA dentro de la banda: `contain` en vez de `cover`, así
+     no se recorta ningún borde de la imagen (puede quedar aire a los lados). */
+  .carrusel-xl__imagen {
+    object-fit: contain;
   }
 
   .carrusel-xl__cuerpo {

@@ -247,3 +247,20 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+   5) MÓVIL / PANTALLAS CHICAS: UBICACIÓN ➜ ACCIONES SIN HUECO MUERTO
+   ---------------------------------------------------------------------------
+   Entre los minimapas de UBICACIÓN y la barra «Ver ficha · Editar» quedaban
+   ~24px vacíos: el `gap` del cuerpo (0.7rem) más el relleno superior de la
+   barra (0.8rem). En pantallas chicas ambos bloques van INTEGRADOS: se anula
+   ese aire y sólo queda el respiro mínimo (~5px), sin tocar el separador ni
+   los objetivos táctiles de 44px. En escritorio no aplica: ahí la información
+   vive en su propia columna con scroll y conserva su ritmo vertical.
+   --------------------------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .carrusel-xl__acciones {
+    margin-top: calc(-1 * 0.55rem);
+    padding-top: 0.2rem;
+  }
+}
+
