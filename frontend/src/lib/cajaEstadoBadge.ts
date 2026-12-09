@@ -211,6 +211,33 @@ export function mensajeCajaVaciaHtml(fuente: CajaEstadoFuente): string {
     : '— Sin contenido —';
 }
 
+// ---------------------------------------------------------------------------
+// BÚSQUEDA INCLUSIVA · contenedor que coincide por su PROPIA etiqueta
+// ---------------------------------------------------------------------------
+// El backend (`services/arbol_inventario_busqueda.py`) también devuelve las
+// cajas/muebles cuyo NOMBRE, descripción, código QR/etiqueta u objeto espejo
+// coincide con el término buscado, aunque ninguno de sus objetos internos
+// coincida. En ese caso `contenido`/`objetos_count` viajan recortados por el
+// filtro y el estado real de la caja NO se puede calcular: rotularla
+// «Contenedor vacío» sería mentir sobre el inventario que sigue adentro.
+
+/**
+ * Badge de coincidencia por etiqueta («🔍 Coincide por nombre / QR»).
+ *
+ * Fuente ÚNICA: lo usan las tarjetas del listado de escritorio
+ * (`listadoObjetosRender.ts`) y los renglones de la lista móvil.
+ */
+export function badgeCoincidenciaBusquedaHtml(): string {
+  return '<span class="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 '
+    + 'border border-amber-200 px-2 py-0.5 text-[10px] font-semibold">'
+    + '🔍 Coincide por nombre / QR</span>';
+}
+
+/** Texto que reemplaza a «— Sin contenido —» cuando la caja coincidió por etiqueta. */
+export function mensajeCoincidenciaBusquedaHtml(): string {
+  return '🔍 Coincide por nombre / QR: abrí la caja para ver todo su inventario.';
+}
+
 /** ¿La caja entra en el filtro elegido? (sin filtro entran todas). */
 export function cumpleFiltroEstadoCaja(
   fuente: CajaEstadoFuente,

@@ -14,7 +14,7 @@ import { escapeHtml as esc } from '../../escapeHtml';
 // Chips de estado y decisión: FUENTE ÚNICA compartida con las tarjetas.
 import { chipDecision, chipEstado } from '../../listadoObjetosPiezas';
 // Badge inteligente de la caja (llena / con espacio / vacía), con su toggle.
-import { badgeEstadoCajaHtml } from '../../cajaEstadoBadge';
+import { badgeEstadoCajaHtml, badgeCoincidenciaBusquedaHtml } from '../../cajaEstadoBadge';
 import type { CajaEstadoFuente } from '../../cajaEstadoBadge';
 // `data-*` de las acciones operativas del contenedor: FUENTE ÚNICA.
 import { atributosCajaHtml } from '../../cajaOperativa';
@@ -30,6 +30,12 @@ function badgesDerechaHtml(item: ItemListaMovil): string {
   if (item.tipo === 'contenedor') {
     if (item.origen === 'mueble') {
       return '<span class="' + CLASE_CHIP + ' bg-slate-100 text-slate-600">🗄 ' + item.objetos + ' ítem(s)</span>';
+    }
+    // BÚSQUEDA INCLUSIVA: la caja entró al resultado por su PROPIA etiqueta
+    // (nombre / QR / espejo) y su contenido viaja recortado por el filtro: el
+    // estado de capacidad no es calculable, se rotula la coincidencia.
+    if (item.datos && item.datos.coincide_por_etiqueta === true) {
+      return badgeCoincidenciaBusquedaHtml();
     }
     return badgeEstadoCajaHtml(item.datos as CajaEstadoFuente);
   }

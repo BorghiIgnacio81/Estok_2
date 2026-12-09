@@ -34,6 +34,9 @@ import {
   sincronizarCamposEspecificos,
 } from './objetoCamposEspecificosForm';
 import { CLAVE_FOTO_LEGADA, CLAVE_FOTOS, mensajeError } from './objetoComunes';
+// NAVEGACIÓN «VOLVER ATRÁS» reutilizable: historial propio primero, Dashboard
+// como fallback cuando se entró por enlace directo (regla única del frontend).
+import { volverAtras } from '../navegacionVolver';
 
 // --- Referencias al DOM (se resuelven en initObjetoFormCore) -----------------
 let submitBtn: HTMLButtonElement;
@@ -305,9 +308,11 @@ export function initObjetoFormCore(): void {
   // carga inmediata sin recargar la página.
   refOpcional<HTMLButtonElement>('cargarOtroBtn')?.addEventListener('click', cerrarModalExito);
 
-  // "Volver al inicio": redirección directa al Dashboard principal.
+  // "Volver al inicio": navegación INTELIGENTE — retrocede a la pantalla previa
+  // del propio sitio y, si se entró por enlace directo (sin historial), cae al
+  // Dashboard ('/'). Ya no hay redirección hardcodeada.
   refOpcional<HTMLButtonElement>('volverInicioBtn')?.addEventListener('click', () => {
-    window.location.href = '/';
+    volverAtras('/');
   });
 
   // Exponer el reseteo absoluto para uso externo (ej: cabecera superior) y debug

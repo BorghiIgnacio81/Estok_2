@@ -88,6 +88,10 @@ from .arbol_inventario_datos import (
 # no trajo (registros históricos o en tránsito). Módulo propio para no engordar
 # este orquestador (disciplina de modularidad del proyecto).
 from .arbol_inventario_cajas_declaradas import cajas_declaradas_faltantes
+# BÚSQUEDA INCLUSIVA: un Contenedor entra al resultado también cuando coincide
+# por su PROPIA etiqueta (nombre, descripción, código QR/etiqueta impresa u
+# objeto espejo), no sólo por el contenido que aloja. Regla única del módulo.
+from .arbol_inventario_busqueda import ids_coincidentes_por_etiqueta
 
 # ---------------------------------------------------------------------------
 # Construcción del payload jerárquico
@@ -290,8 +294,25 @@ def construir_arbol_estok(
     filtros_activos = bool(categoria or decision or publicado_ml or search)
 
     # ------------------------------------------------------------------
+    # 3bis) BÚSQUEDA INCLUSIVA DE CAJAS Y CONTENEDORES
+    # ------------------------------------------------------------------
+    # El `search` de la API filtra los OBJETOS por nombre/descripción; por eso
+    # una caja que coincide por SU PROPIA etiqueta («Caja 03») quedaba fuera si
+    # ninguno de sus objetos internos contenía el término. Acá se resuelve, en
+    # memoria + 1 query, qué contenedores coinciden por sí mismos: nombre,
+    # descripción, código QR/etiqueta impresa u OBJETO ESPEJO asociado (regla
+    # única en `arbol_inventario_busqueda.py`). Sin término → set vacío.
+    ids_por_etiqueta = ids_coincidentes_por_etiqueta(
+        [*muebles, *cajas], search, estok_id=estok_id,
+    )
+    # Contenedores que entran al resultado SÓLO por su etiqueta: la tarjeta los
+    # rotula con el badge de coincidencia en vez de «Sin contenido».
+    coinciden_por_etiqueta = set()
+
+    # ------------------------------------------------------------------
     # 4) Poda por filtros: solo contenedores con contenido que coincida
-    #    (y sus ancestros). Sin filtros → se incluyen todos.
+    #    (y sus ancestros) MÁS los que coinciden por su propia etiqueta.
+    #    Sin filtros → se incluyen todos.
     # ------------------------------------------------------------------
     contenedores_incluidos = set()
     if filtros_activos:
@@ -306,11 +327,19 @@ def construir_arbol_estok(
             )
             if tiene_contenido_real:
                 contenedores_incluidos.add(cid)
+        # Muebles cuyo nombre/descripción/QR/espejo coincide con el término,
+        # aunque no alojen ningún objeto coincidente: se listan igual para que
+        # el operador pueda abrirlos («Abrir ↗» → /contenedores/<id>).
+        for cid in ids_por_etiqueta:
+            if cid in contenedores_por_id and cid not in contenedores_incluidos:
+                contenedores_incluidos.add(cid)
+                coinciden_por_etiqueta.add(cid)
     else:
         contenedores_incluidos = set(contenedores_por_id.keys())
 
     # Poda equivalente para la SECCIÓN 1 (cajas): con filtros activos sólo se
-    # devuelven las cajas con objetos directos REALES que coincidan.
+    # devuelven las cajas con objetos directos REALES que coincidan, MÁS las
+    # cajas que coinciden por su propia etiqueta (nombre / QR / espejo).
     cajas_incluidas = set()
     if filtros_activos:
         for cid, objetos in objetos_directos_por_caja.items():
@@ -319,6 +348,10 @@ def construir_arbol_estok(
                 continue
             if any(not _es_registro_espejo(o, caja) for o in objetos):
                 cajas_incluidas.add(cid)
+        for cid in ids_por_etiqueta:
+            if cid in cajas_por_id and cid not in cajas_incluidas:
+                cajas_incluidas.add(cid)
+                coinciden_por_etiqueta.add(cid)
     else:
         cajas_incluidas = set(cajas_por_id.keys())
 
@@ -370,6 +403,11 @@ def construir_arbol_estok(
             'subcontenedores_count': subcontenedores_por_padre.get(clave, 0),
             'objetos_count': len(objetos_directos),
             'contenido': contenido,
+            # BÚSQUEDA INCLUSIVA: True cuando el mueble entró al resultado por
+            # su PROPIA etiqueta (nombre / descripción / QR / objeto espejo) y
+            # no por su contenido. La tarjeta muestra el badge de coincidencia
+            # en lugar de «Sin contenido» (el contenido real se ve al abrirla).
+            'coincide_por_etiqueta': clave in coinciden_por_etiqueta,
         }
 
     def _nodo_caja(caja):
@@ -419,6 +457,11 @@ def construir_arbol_estok(
             'subcontenedores_count': subcontenedores_por_padre.get(clave, 0),
             'objetos_count': len(objetos_directos),
             'contenido': [{**od, 'tipo': 'objeto'} for od in objetos_directos],
+            # BÚSQUEDA INCLUSIVA: la caja entró al resultado por su PROPIA
+            # etiqueta (nombre / descripción / QR / objeto espejo), no por su
+            # contenido. La tarjeta lo rotula y mantiene el «Abrir ↗» hacia
+            # /contenedores/<id>, donde sí se ve el inventario completo.
+            'coincide_por_etiqueta': clave in coinciden_por_etiqueta,
         }
 
     # ------------------------------------------------------------------

@@ -33,6 +33,13 @@ export interface NodoContenedor {
    * del espacio (ej. «Ropero Empotrado»), expulsada de la vista de objetos.
    */
   declarado_movible?: boolean | null;
+  /**
+   * BÚSQUEDA INCLUSIVA: `true` cuando el contenedor entró al resultado por su
+   * PROPIA etiqueta (nombre, descripción, código QR/etiqueta u objeto espejo) y
+   * no por su contenido. La tarjeta muestra el badge de coincidencia en vez del
+   * estado «Sin contenido»; el inventario real se ve al abrir /contenedores/<id>.
+   */
+  coincide_por_etiqueta?: boolean | null;
 }
 
 export interface GrupoEstructura {

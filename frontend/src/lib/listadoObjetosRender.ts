@@ -6,7 +6,8 @@
 // (<400 líneas por archivo). Las micro-piezas (tipos, chips, viñetas) viven en
 // listadoObjetosPiezas.ts. Expone:
 //   1. Helpers de clasificación taxonómica en el cliente (defensa en profundidad
-//      sobre el filtro ORM del backend):
+//      sobre el filtro ORM del backend), implementados en
+//      objetos/clasificacionNodosObjetos.ts y re-exportados acá:
 //        · esCajaMovilEnBloqueCajas → SECCIÓN 1: SOLO `tipo='CAJA'` y
 //          `es_inmueble=false`. El Armario Empotrado / Setup PC (inmuebles
 //          fijos) quedan FUERA de la cima del inventario.
@@ -31,112 +32,44 @@ import type { GrupoEstructura, NodoContenedor, ObjetoArbol, OpcionesTarjetaConte
 import {
   filaAccionesCajaHtml,
 } from './cajaOperativa';
-// Badge de estado («Caja llena (~40 objetos)», «Con espacio (N)», «Contenedor
-// vacío») + desglose por categoría: fuente ÚNICA compartida con Almacenamiento.
-import { mensajeCajaVaciaHtml, sumarioCajaHtml, textoLoteEstimado } from './cajaEstadoBadge';
+// RUTA JERÁRQUICA de la tarjeta (texto con flechas + minimapas + acceso al mapa
+// de /almacenamiento). Las etiquetas de estado de la caja («Caja llena», «Con
+// espacio», «Contenedor vacío») y el sumario de la tarjeta —con o sin
+// COINCIDENCIA POR BÚSQUEDA— viven en cajaEstadoBadge.ts y en
+// objetos/coincidenciaBusquedaContenedor.ts (fuentes ÚNICAS compartidas con
+// Almacenamiento y la lista móvil): acá no se duplica ninguna regla.
 import { rutaGeograficaCardHtml } from './rutaCajaMinimapas';
 import type { NodoCaja } from './rutaCajaMinimapas';
-// Limbo de mudanza (Lote 28): única fuente del concepto en el cliente.
-import { esCajaEnLimbo } from './taxonomiaContenedor';
-// Iconografía de interfaz: rutas canónicas (WebP optimizados) en UN solo módulo.
-import { ASSET_CAJA, ASSET_MUEBLE } from './assetsUi';
 
 // Re-export del contrato del payload y del escapador para los consumidores.
 export type { GrupoEstructura, NodoContenedor, ObjetoArbol, PayloadArbol } from './listadoObjetosPiezas';
 export { esc };
 
-// ---------------------------------------------------------------------------
-// Constantes visuales
-// ---------------------------------------------------------------------------
-
-const IMG_ARMARIO = ASSET_MUEBLE;
-const IMG_CAJA = ASSET_CAJA;
-
-// ---------------------------------------------------------------------------
-// Helpers puros
-// ---------------------------------------------------------------------------
-
-function tieneSubContenedores(nodo: NodoContenedor): boolean {
-  // La API aplica la TAXONOMÍA ESTRICTA de la pestaña de Objetos y YA NO anida
-  // sub-contenedores (estanterías) en `contenido`. El conteo real de
-  // sub-divisiones internas del mueble viaja como metadato en
-  // `subcontenedores_count`, para conservar el icono/etiqueta correctos.
-  if ((nodo.contenido || []).some((x) => x && x.tipo === 'contenedor')) return true;
-  return numerico(nodo.subcontenedores_count) > 0;
-}
-
-function imagenContenedor(nodo: NodoContenedor): string {
-  // La foto física subida por el operador (modal «Editar») tiene prioridad.
-  if (nodo.foto) return esc(nodo.foto);
-  return esInmueble(nodo) || tieneSubContenedores(nodo) ? IMG_ARMARIO : IMG_CAJA;
-}
-
-/**
- * DECLARACIÓN EXPLÍCITA DE MOVILIDAD (Lotes 22/25): SOLO `declarado_movible
- * === true` habilita la pieza. Cualquier otro valor (`false`/null/undefined)
- * marca la pieza como ARQUITECTURA del espacio (ej. «Ropero Empotrado», «PC
- * Setup», «Escritorio Pintura») y la expulsa DE RAÍZ de la pantalla de
- * objetos, aunque su tipo sea CAJA o MUEBLE_MOVIL. Espejo del filtro ORM del
- * backend (inventario/services/arbol_inventario_datos.py).
- */
-export function declaradoNoMovible(nodo: NodoContenedor): boolean {
-  return nodo.declarado_movible !== true;
-}
-
-/**
- * SECCIÓN 1 · Caja móvil menor admisible en la cima del inventario.
- * Regla de descarte ABSOLUTA: SOLO `tipo_contenedor === 'CAJA'` con
- * `es_inmueble = false` y SIN sub-divisiones propias (una caja con hijos es una
- * ESTRUCTURA y vive en la SECCIÓN 3, no acá).
- *
- * MOVILIDAD: la sección lista TODAS las cajas del Estok
- * (`arbol_inventario_datos.cajas_del_estok`), que ya descarta en el ORM la
- * ARQUITECTURA del espacio (raíz no declarada movible). Por eso una caja
- * ANIDADA (dentro de un espacio, un mueble o un estante) se muestra SIEMPRE,
- * esté o no declarada movible: es el stock interno del Estok (ej. «Caja 01» …
- * «Caja 05» guardadas dentro de un estante) y antes desaparecía de la sección
- * porque el flag de la pieza viajaba en `false`. La re-verificación en el
- * cliente queda reservada para las cajas RAÍZ, donde el flag sí decide si la
- * pieza es mobiliario del cuarto o un bulto del inventario.
- */
-export function esCajaMovilEnBloqueCajas(nodo: NodoContenedor): boolean {
-  const cajaMovil = nodo.tipo_contenedor === 'CAJA' && !esInmueble(nodo);
-  if (!cajaMovil) return false;
-  // 🔓 RESCATE DE EMERGENCIA (Lote 28): una caja RAÍZ suelta y TERMINAL en el
-  // limbo de mudanza se lista SIEMPRE, aunque el flag `declarado_movible` haya
-  // quedado en False por una mudanza vieja. Es la ÚNICA vía para que el operador
-  // la vea, abra su modal de edición y le devuelva el flag de forma voluntaria.
-  // Espejo del canal de rescate del backend (`cajas_del_estok`); las piezas CON
-  // sub-divisiones se rescatan en la SECCIÓN 3 (`esMuebleMovil`), así que las
-  // dos secciones nunca muestran la misma pieza dos veces.
-  if (!nodo.parent_contenedor && esCajaEnLimbo(nodo)) {
-    return numerico(nodo.subcontenedores_count) === 0;
-  }
-  // CAJA ANIDADA (espacio/mueble/estante): stock interno, siempre listada.
-  if (nodo.parent_contenedor) return numerico(nodo.subcontenedores_count) === 0;
-  // CAJA RAÍZ: sólo si el operador la declaró movible (el ORM ya la filtró).
-  return !declaradoNoMovible(nodo) && numerico(nodo.subcontenedores_count) === 0;
-}
-
-/**
- * Mueble móvil de la SECCIÓN 3 (defensa en profundidad sobre el filtro ORM del
- * backend): `tipo_contenedor === 'MUEBLE_MOVIL'` O ESPACIO CONTENEDOR
- * INTERMEDIO que actúa como mueble (pieza RAÍZ con sub-divisiones propias, ej.
- * «Baúl»/«Cama Cucheta») y NUNCA un mueble inmueble fijo (`es_inmueble = true`)
- * ni una pieza con el checkbox «Declarar como Mueble Móvil / Objeto» destildado.
- * Los `tipo='CONJUNTO'` (estructura interna) jamás entran acá.
- */
-export function esMuebleMovil(nodo: NodoContenedor): boolean {
-  const esTipoMueble = String(nodo.tipo_contenedor || '').toUpperCase() === 'MUEBLE_MOVIL';
-  const esEstructuraIntermedia = numerico(nodo.subcontenedores_count) > 0;
-  if ((!esTipoMueble && !esEstructuraIntermedia) || esInmueble(nodo)) return false;
-  // 🔓 RESCATE DE EMERGENCIA (Lote 28): estructura RAÍZ suelta en el limbo de
-  // mudanza —la contraparte NO terminal del rescate de la SECCIÓN 1— se lista
-  // aunque no esté declarada movible, para que el operador pueda verla,
-  // editarla y devolverle el flag. Espejo de `muebles_raiz_del_estok`.
-  if (!nodo.parent_contenedor && esCajaEnLimbo(nodo)) return true;
-  return !declaradoNoMovible(nodo);
-}
+// CLASIFICACIÓN Y PORTADA de los nodos de contenedor: helpers PUROS extraídos a
+// lib/objetos/clasificacionNodosObjetos.ts (defensa en profundidad sobre la
+// taxonomía del backend + foto/ícono de la tarjeta). Se IMPORTAN para el render
+// de acá y se RE-EXPORTAN para no romper los consumidores históricos del módulo.
+import {
+  esCajaMovilEnBloqueCajas,
+  esMuebleMovil,
+  imagenContenedor,
+  tieneSubContenedores,
+} from './objetos/clasificacionNodosObjetos';
+export {
+  declaradoNoMovible,
+  esCajaMovilEnBloqueCajas,
+  esMuebleMovil,
+  imagenContenedor,
+  tieneSubContenedores,
+} from './objetos/clasificacionNodosObjetos';
+// BÚSQUEDA INCLUSIVA: subtítulo, sumario y mensaje de un contenedor que entró
+// al resultado por su PROPIA etiqueta (nombre / descripción / QR / espejo).
+import {
+  coincidePorBusqueda,
+  mensajeContenedorVacioHtml,
+  subtituloContenedor,
+  sumarioContenedorHtml,
+} from './objetos/coincidenciaBusquedaContenedor';
 
 // ---------------------------------------------------------------------------
 // Tarjetas de contenedor (cajas y muebles)
@@ -152,21 +85,23 @@ export interface OpcionesSeccionContenedores {
   expandirContenedores?: boolean;
 }
 
+// BÚSQUEDA INCLUSIVA: un contenedor puede entrar al resultado por su PROPIA
+// etiqueta (nombre / descripción / QR / objeto espejo) sin que ninguno de sus
+// objetos internos coincida. `coincidePorBusqueda` + `sumarioContenedorHtml` +
+// `subtituloContenedor` + `mensajeContenedorVacioHtml` resuelven esa
+// presentación (lib/objetos/coincidenciaBusquedaContenedor.ts).
+
 /** Tarjeta de contenedor (caja / mueble) colapsada por defecto. */
 function contenedorTarjetaHtml(nodo: NodoContenedor, opts: OpcionesTarjetaContenedor = {}): string {
   const contenido = nodo.contenido || [];
   const tieneContenido = contenido.length > 0;
+  // El contenedor entró al resultado por su PROPIA etiqueta (nombre/QR/espejo):
+  // los conteos del payload corresponden al filtro, no a su inventario real.
+  const coincideBusqueda = coincidePorBusqueda(nodo);
   const tipoLabel = opts.tipoLabel ?? (esInmueble(nodo)
     ? '📌 Mueble fijo (inmueble)'
     : (tieneSubContenedores(nodo) ? '🗄️ Mueble con sub-contenedores' : '📦 Caja/Contenedor'));
-  const lote = textoLoteEstimado(nodo);
-  const subtitulo = [
-    tipoLabel,
-    nodo.material ? esc(nodo.material) : '',
-    // FICHA DESCRIPTIVA: cantidad estimada del lote fotografiado (si existe).
-    lote ? '📸 Lote: ' + lote : '',
-    numerico(nodo.subcontenedores_count) + ' sub-caja(s) · ' + numerico(nodo.objetos_count) + ' objeto(s)',
-  ].filter(Boolean).join(' · ');
+  const subtitulo = subtituloContenedor(nodo, tipoLabel, coincideBusqueda);
 
   // Con ruta/sumario (Sección 1) el ícono va arriba; el resto conserva el
   // centrado original. La ruta geográfica y su sumario se anclan en la LÍNEA
@@ -180,7 +115,7 @@ function contenedorTarjetaHtml(nodo: NodoContenedor, opts: OpcionesTarjetaConten
     + '<span class="min-w-0 flex-1">'
     + '<h3 class="text-xl font-extrabold text-gray-900 leading-tight truncate" title="' + esc(nodo.nombre) + '">' + esc(nodo.nombre) + '</h3>'
     + (opts.ruta ? '<div class="mt-1.5 min-w-0">' + opts.ruta + '</div>' : '')
-    + (opts.sumario ? sumarioCajaHtml(nodo) : '')
+    + (opts.sumario ? sumarioContenedorHtml(nodo, coincideBusqueda) : '')
     + '<span class="block text-[11px] text-gray-500 mt-0.5 truncate">' + subtitulo + '</span>'
     + '</span></span>';
 
@@ -206,7 +141,9 @@ function contenedorTarjetaHtml(nodo: NodoContenedor, opts: OpcionesTarjetaConten
       + '<span class="min-w-0 flex-1">' + identidad + '</span>'
       + lateral
       + '</div>'
-      + '<div class="px-4 pb-4"><p class="text-sm text-gray-400 italic">' + mensajeCajaVaciaHtml(nodo) + '</p></div>'
+      + '<div class="px-4 pb-4"><p class="text-sm text-gray-400 italic">'
+      + mensajeContenedorVacioHtml(nodo, coincideBusqueda)
+      + '</p></div>'
       + acciones
       + '</article>';
   }

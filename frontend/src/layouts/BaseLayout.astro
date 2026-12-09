@@ -359,6 +359,13 @@ const { title = 'Estok - Sistema de Inventario', description = 'Sistema de gesti
   // worker, heartbeat, presencia y deteccion de redeploy).
   import '../lib/layout/baseLayout';
 
+  // Navegacion «Volver atras» reutilizable: UNA delegacion global para todos los
+  // enlaces `[data-volver]` de la app (historial propio primero, fallback
+  // /dashboard cuando no hay historial: ingreso por enlace directo).
+  // La regla vive en src/lib/navegacionVolver.ts y no se duplica en cada pagina.
+  import { inicializarNavegacionVolver } from '../lib/navegacionVolver';
+  inicializarNavegacionVolver();
+
   // Monetizacion: resolver el plan del usuario y destruir/revelar el espacio
   // publicitario (<AdContainer />) segun `ocultar_publicidad` / `es_premium`.
   import { inicializarPublicidad } from '../lib/publicidad/estadoPublicidad';
