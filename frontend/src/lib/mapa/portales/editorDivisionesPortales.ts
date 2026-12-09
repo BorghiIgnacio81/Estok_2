@@ -72,6 +72,9 @@ import {
   conectarAccionesCaja,
   zonaDropCajaHtml,
 } from './accionesCajaPortales';
+// PÍLDORA DEL MODO VISTA (🎨 Diseño de Espacios): fuente ÚNICA del rótulo y del
+// markup, compartida con el Panel de Contenido del modo inventario.
+import { pillModoHtml } from './modosVista';
 
 /** Ayuda contextual del editor del cuarto (micro-texto en español). */
 const TIP_DIVISIONES =
@@ -352,6 +355,10 @@ export function pintarEditorDivisiones(
     nodo,
   );
   host.innerHTML =
+    // 0) PÍLDORA DEL MODO VISTA: declara en pantalla que este lienzo es el
+    //    MODO DISEÑO DE ESPACIOS (los niveles hoja muestran el Panel de
+    //    Contenido con el rótulo de Inventario / Organización).
+    pillModoHtml(nodo) +
     // 1) MAPA PRINCIPAL DEL NIVEL: el lienzo elástico de divisiones va PRIMERO.
     plano +
     // 2) ACORDEÓN «🧱 Divisiones de «X»» JUSTO DEBAJO del mapa (colapsado).

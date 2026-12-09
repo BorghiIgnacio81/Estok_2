@@ -1,27 +1,32 @@
 /* =============================================================================
-   ALMACENAMIENTO · PANEL DE CONTENIDO DEL «ESPACIO FINAL»
+   ALMACENAMIENTO · PANEL DE CONTENIDO DEL «ESPACIO FINAL» (MODO INVENTARIO)
    -----------------------------------------------------------------------------
    Cuando el operador navega a un ESPACIO FINAL (Estante, Cajón o Caja —un nivel
-   que no contiene sub-espacios arquitectónicos) el cuadrante DERECHO monta este
-   Panel de Contenido:
-     · `html.portales-espacio-final` aporta SÓLO el estilo del panel (fichas
-       grandes, grilla de tarjetas). NO oculta la columna izquierda: la pantalla
-       mantiene SIEMPRE los dos cuadrantes (izquierda = plano del nivel superior
-       con la pieza activa en naranja + tira de minimapas anidados).
-     · El cuadrante derecho monta las tarjetas de las cajas/sub-espacios y de los
-       objetos contenidos + la zona receptora de Drag & Drop de área completa
-       (lib/mapa/portales/panelEspacioFinal.ts).
+   que no contiene sub-espacios arquitectónicos) la pantalla entra en el MODO
+   INVENTARIO / ORGANIZACIÓN (lib/mapa/portales/modosVista.ts):
+     · `html.portales-espacio-final` marca el modo: colapsa `#gridCascada` a UNA
+       sola columna y el cuadrante de DISEÑO 2D (`#panelIzquierdoCol`) se retira
+       por completo (lo apaga fisicaPantallaPortales.ts). No queda ninguna
+       cuadrícula espacial vacía a la vista.
+     · El Panel de Contenido ocupa TODO el ancho con las tarjetas de las
+       cajas/sub-espacios y de los objetos contenidos + la zona receptora de
+       Drag & Drop de área completa (lib/mapa/portales/panelEspacioFinal.ts).
+     · El MODO DISEÑO DE ESPACIOS (muebles/espacios que se están dividiendo)
+       conserva los dos cuadrantes con su lienzo elástico 2D.
    ============================================================================= */
 
 /* ---------------------------------------------------------------------------
-   1. FÍSICA DE PANTALLA DEL NIVEL TERMINAL (DOS CUADRANTES, NO UNO)
+   1. FÍSICA DE PANTALLA DEL MODO INVENTARIO (UN SOLO LIENZO DE CONTENIDO)
    ---------------------------------------------------------------------------
-   No hay reglas que oculten #panelIzquierdoCol ni que colapsen #gridCascada: la
-   izquierda conserva el plano del nivel superior y la tira de minimapas.
-   Sólo se apaga el interruptor de edición —y el alta por plantillas, que también
-   escribe sobre el lienzo del nivel— porque el nivel terminal no tiene lienzo
-   propio que modelar (queda «🧩 Modelar divisiones» en el panel).
+   El cuadrante de diseño 2D no existe en un nivel hoja: la cascada lo oculta por
+   JS (`hidden` en #panelIzquierdoCol) y acá se colapsa la grilla para que el
+   Panel de Contenido use el ancho completo. La especificidad supera a la utilidad
+   `lg:grid-cols-2` de Tailwind, así que rige también en escritorio.
    --------------------------------------------------------------------------- */
+html.portales-espacio-final #gridCascada {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 html.portales-espacio-final [data-modo-editar],
 html.portales-espacio-final [data-modo-guardar],
 html.portales-espacio-final [data-usar-plantilla] {
@@ -220,3 +225,40 @@ html.portales-espacio-final .portal-pieza-item[draggable='true'] {
 html.portales-espacio-final .portal-pieza-item[draggable='true']:active {
   cursor: grabbing;
 }
+
+/* ---------------------------------------------------------------------------
+   4. PÍLDORA DEL MODO DE VISTA (🎨 Diseño de Espacios ⇄ 🧺 Inventario)
+   ---------------------------------------------------------------------------
+   Rótulo ÚNICO del modo vigente (lib/mapa/portales/modosVista.ts →
+   pillModoHtml). Lo pintan los DOS paneles del motor de portales, para que el
+   operador sepa siempre si está modelando espacios o acomodando inventario.
+   --------------------------------------------------------------------------- */
+.portales-modo-pill {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  cursor: help;
+}
+
+/* 🎨 Modo Diseño de Espacios: el lienzo 2D de muebles/espacios. */
+.portales-modo-pill--diseno {
+  border: 1px solid #fdba74;
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+/* 🧺 Modo Inventario / Organización: contenido de un compartimento final. */
+.portales-modo-pill--inventario {
+  border: 1px solid #86efac;
+  background: #f0fdf4;
+  color: #15803d;
+}
+

@@ -1,14 +1,15 @@
 // =============================================================================
 // PANEL DE CONTENIDO DEL «ESPACIO FINAL» (sin lienzo/mapa 2D)
 // -----------------------------------------------------------------------------
-// Cuando el operador navega a un ESPACIO FINAL —un Estante, Cajón o Caja, es
-// decir un nivel que NO contiene sub-espacios arquitectónicos— el lienzo 2D
-// tradicional queda DESACTIVADO y oculto, y el Panel Derecho pasa a ser este
-// Panel de Contenido limpio:
+// MODO INVENTARIO / ORGANIZACIÓN (lib/mapa/portales/modosVista.ts). Cuando el
+// operador navega a un ESPACIO FINAL —un Estante, Cajón o Caja, es decir un nivel
+// que NO contiene sub-espacios arquitectónicos— el lienzo 2D de diseño queda
+// DESACTIVADO y el cuadrante izquierdo se retira por completo: este Panel de
+// Contenido pasa a ocupar TODO el ancho de la pantalla con:
 //
 //   · CABECERA: nombre del espacio, badge «🧱 Espacio Final», contadores reales
 //     (cajas/objetos/en tránsito), «🔎 Abrir ficha completa», el disyuntor de
-//     movilidad y el botón «🧩 Modelar divisiones» (reabre el modelador).
+//     movilidad y el botón «🧩 Modelar divisiones» (reabre el MODO DISEÑO).
 //
 //   · TARJETAS de los elementos CONTENIDOS: cada caja/sub-espacio con sus
 //     contadores, cada objeto suelto. Tocarlas desciende a su interior
@@ -19,7 +20,8 @@
 //
 //   · DROP TARGETS ANIDADOS (requisito de las pruebas): soltar directamente
 //     sobre la tarjeta de una caja contenedora guarda el elemento DENTRO de esa
-//     caja (`data-caja-drop-pieza`), no en el espacio general.
+//     caja (`data-caja-drop-pieza`), no en el espacio general. Así cualquier
+//     objeto suelto del estante se asigna a una caja del mismo estante.
 //
 // No duplica persistencia: los receptores delegan en el motor de portales
 // (`accionesCajaPortales.conectarZonaDrop` → `transitoInterno.guardarEnContenedor`)
@@ -40,6 +42,9 @@ import { selectorPiezasHtml } from './contenidoInternoNodo';
 import { conectarDesvinculacionTarjetas } from './desvincularSubespacio';
 import { grillaObjetosDirectosHtml, initGrillaObjetosDirectos } from './grillaObjetosDirectos';
 import { alternarEspacioFinal, alternarMuebleMovil } from './editorDivisionesPortales';
+// PÍLDORA DEL MODO VISTA (🧺 Inventario / Organización): fuente ÚNICA del rótulo
+// y del markup, compartida con el editor de diseño de espacios.
+import { pillModoHtml } from './modosVista';
 
 /** Cabecera del panel: identidad del espacio, contadores y acciones. */
 function cabeceraHtml(nodo: NodoPortal, interior: InteriorNodo): string {
@@ -69,6 +74,7 @@ function cabeceraHtml(nodo: NodoPortal, interior: InteriorNodo): string {
       </button>
     </div>
   </header>
+  ${pillModoHtml(nodo)}
   ${barraAccionesCajaHtml(nodo)}
   ${lineaMuebleMovilHtml(nodo, 'pfinalMuebleMovil')}`;
 }
@@ -92,8 +98,9 @@ export function panelEspacioFinalHtml(nodo: NodoPortal, interior: InteriorNodo):
       title="Toda esta área es una zona de suelta: soltá una caja u objeto para guardarlo en «${escapeHtml(nodo.nombre)}». Sobre la tarjeta de una caja, el elemento se guarda DENTRO de esa caja.">
       <p class="pfinal-hint">
         ⬇ <strong>Zona libre de suelta</strong>: soltá acá una caja u objeto de la canasta y queda
-        guardado directo en «${escapeHtml(nodo.nombre)}» (sin casillero) · sobre la TARJETA de una
-        caja, el elemento se guarda DENTRO de esa caja.
+        guardado directo en «${escapeHtml(nodo.nombre)}» (sin casillero) ·
+        <strong>arrastrá un OBJETO de la lista y soltalo sobre la TARJETA de una caja</strong>
+        para guardarlo adentro de esa caja (cambia su contenedor padre sin abrirla).
       </p>
       ${selectorPiezasHtml(piezas, {
         // SIN RÓTULO INTERNO: el TÍTULO EXACTO del nivel

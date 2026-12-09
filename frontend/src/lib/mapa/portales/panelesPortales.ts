@@ -13,19 +13,23 @@
 //
 // LEY 4 (Espacio Final, REVERSIBLE): el ÚNICO fin de cadena es el ESPACIO FINAL.
 //   Si el ACTIVO es terminal, el lienzo 2D del PROPIO nodo no existe (no hay
-//   sub-espacios arquitectónicos que dibujar) y la DERECHA monta el Panel de
-//   Contenido (tarjetas + zona receptora de Drop). La IZQUIERDA NO SE OCULTA:
-//   conserva el plano del nivel superior con el nodo terminal en NARANJA y la
-//   tira acumulada de minimapas, porque la pantalla mantiene SIEMPRE la
-//   estructura de dos cuadrantes en toda la jerarquía.
+//   sub-espacios arquitectónicos que dibujar) y la pantalla entra en el MODO
+//   INVENTARIO / ORGANIZACIÓN (ver ./modosVista.ts): la DERECHA monta el Panel de
+//   Contenido (tarjetas + zona receptora de Drop) y el cuadrante de DISEÑO 2D de
+//   la IZQUIERDA se retira por completo (no queda una cuadrícula vacía a la
+//   vista). El lienzo elástico sólo existe en el MODO DISEÑO DE ESPACIOS, que es
+//   el de los niveles que se están dividiendo.
 //   Destildarlo / «Modelar divisiones» devuelve el modelador en caliente
-//   (`tieneModeladorGeometrico`).
+//   (`tieneModeladorGeometrico`) y con él los dos cuadrantes de diseño.
 //
 // Módulo 100% PURO: decide y describe, nunca toca el DOM.
 // =============================================================================
 
 import { esEspacioFinal } from './estadoPortales';
 import type { NodoPortal } from './estadoPortales';
+// MODOS DE VISTA (Diseño de Espacios ⇄ Inventario): ÚNICA autoridad del modo y
+// del retiro del cuadrante de diseño 2D en los niveles hoja.
+import { esModoInventario } from './modosVista';
 // TÍTULO EXACTO del nivel terminal: fuente ÚNICA compartida con el selector de
 // piezas (lib/mapa/portales/textosPortales.ts). Nunca se escribe dos veces.
 import { TITULO_CAJAS_NIVEL } from './textosPortales';
@@ -102,9 +106,9 @@ export function panelesDe(ctx: ContextoNivel): Paneles {
  *
  * La vista raíz de la Casa (Nivel 1, sin planta fijada) NO tiene padre: el
  * cuadrante izquierdo es el plano general del Estok y conserva su cabecera.
- * Un ESPACIO FINAL (Estante, Cajón, Caja) TAMPOCO apaga la izquierda: el plano
- * del nivel superior con el nodo terminal resaltado en NARANJA sigue visible, de
- * modo que la estructura de dos cuadrantes se mantiene en toda la jerarquía.
+ * En el MODO INVENTARIO (nivel hoja: Estante final, Cajón, Caja) el cuadrante de
+ * diseño 2D se retira completo y el Panel de Contenido ocupa todo el ancho; el
+ * minimapa padre deja de tener columna donde vivir (ver fisicaPantallaPortales).
  */
 export function esMinimapaPadre(ctx: ContextoNivel): boolean {
   return Boolean(ctx.activo) || ctx.plantaFijada;
@@ -113,15 +117,15 @@ export function esMinimapaPadre(ctx: ContextoNivel): boolean {
 /**
  * LEY 1 · ¿Qué monta el Panel DERECHO? El interior del ACTIVO.
  *
- *   · ESPACIO FINAL (nivel terminal sin sub-espacios arquitectónicos) → Panel de
+ *   · MODO INVENTARIO (nivel terminal sin sub-espacios arquitectónicos) → Panel de
  *     Contenido: tarjetas de lo que aloja + zona receptora de Drag & Drop, sin
- *     lienzo/mapa 2D.
- *   · Cualquier otro nodo —planta, habitación, mueble, estante con divisiones—
- *     expone su EDITOR ELÁSTICO de divisiones.
+ *     lienzo/mapa 2D, y a todo el ancho de la pantalla.
+ *   · MODO DISEÑO (planta, habitación, mueble, estante con divisiones) → EDITOR
+ *     ELÁSTICO de divisiones del nodo activo.
  */
 function exploradorDe({ activo, plantaFijada }: ContextoNivel): PanelDerecho {
   if (!activo) return plantaFijada ? 'habitacionesEnEspera' : 'plantasEnEspera';
-  return esEspacioFinal(activo) ? 'contenidoFinal' : 'listaContenedores';
+  return esModoInventario(activo) ? 'contenidoFinal' : 'listaContenedores';
 }
 
 /**
@@ -132,8 +136,8 @@ function exploradorDe({ activo, plantaFijada }: ContextoNivel): PanelDerecho {
  *   superior = CONTENEDOR  → sub-grilla interna (hijo elegido en naranja).
  * Jamás consulta al ACTIVO para dibujar su interior: por eso no puede reflejar
  * el mismo mapa que la derecha (el clon en espejo queda estructuralmente
- * bloqueado). Un ESPACIO FINAL no es una excepción: la izquierda sigue siendo el
- * plano del padre con el estante/caja activo en naranja.
+ * bloqueado). En el MODO INVENTARIO esta columna no se pinta: la pantalla pasa a
+ * un único lienzo de contenido (ver ./modosVista.ts).
  */
 function anclaDe({ activo, superior }: ContextoNivel): PanelIzquierdo {
   if (!activo) return 'planoPlanta';
@@ -199,13 +203,12 @@ function cabecerasDelNivel(ctx: ContextoNivel, paneles: Paneles): CabeceraPanele
   }
   if (paneles.derecho === 'contenidoFinal') {
     return {
-      // ESPACIO FINAL: el lienzo del PROPIO nodo no existe, pero el cuadrante
-      // izquierdo SÍ se mantiene (plano del nivel superior con el estante/caja
-      // activo en naranja + tira de minimapas), así que conserva su título de
-      // contexto. El ENCABEZADO derecho lleva el título EXACTO del nivel: la
-      // leyenda del explorador jerárquico («Interior jerárquico de la pieza
-      // activa…») no aplica porque acá no hay descenso geométrico.
-      tituloIzq: '🧭 Plano del nivel superior',
+      // MODO INVENTARIO / ORGANIZACIÓN: el cuadrante de DISEÑO 2D se retira por
+      // completo (ni lienzo del nodo ni plano del padre), así que la cabecera
+      // izquierda queda sin título. El ENCABEZADO derecho lleva el título EXACTO
+      // del nivel: la leyenda del explorador jerárquico («Interior jerárquico de
+      // la pieza activa…») no aplica porque acá no hay descenso geométrico.
+      tituloIzq: '',
       tituloDer: TITULO_CAJAS_NIVEL,
       descIzq: '',
       descDer: '',

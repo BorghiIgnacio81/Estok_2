@@ -3,10 +3,14 @@
 // -----------------------------------------------------------------------------
 // Aplica al DOM la decisión PURA de `panelesPortales.ts`:
 //   · enciende/apaga los hosts de la cascada y los mueve a su columna,
-//   · mantiene SIEMPRE visibles los DOS CUADRANTES (izquierdo = plano del nivel
-//     superior + tira de minimapas; derecho = interior/panel de contenido). En
-//     un ESPACIO FINAL (Estante, Cajón, Caja) la izquierda NO se oculta: sigue
-//     mostrando el plano del padre con el nodo terminal en naranja,
+//   · DOS MODOS DE PANTALLA (ver modosVista.ts):
+//       - MODO DISEÑO DE ESPACIOS → dos cuadrantes: izquierdo = plano del nivel
+//         superior + tira de minimapas; derecho = editor elástico del nivel.
+//       - MODO INVENTARIO / ORGANIZACIÓN (nivel hoja: sin sub-divisiones) → el
+//         cuadrante de DISEÑO 2D se RETIRA por completo (no queda una cuadrícula
+//         vacía) y el Panel de Contenido ocupa TODO el ancho de la pantalla. La
+//         tira de minimapas viaja a la cima del cuadrante derecho para no perder
+//         el breadcrumb de la jerarquía,
 //   · gobierna la canasta del cuadrante derecho y la del contenedor activo.
 //
 // Sin estado propio: todo se resuelve con el estado vigente de la cascada.
@@ -20,20 +24,24 @@ import type { Paneles } from './panelesPortales';
 
 /** Aplica la física de pantalla completa del nivel recién resuelto. */
 export function aplicarFisicaDePaneles(paneles: Paneles): void {
-  // ESTRUCTURA DE DOS CUADRANTES INAMOVIBLE: el nivel terminal NO oculta la
-  // columna izquierda (conserva el plano del padre y su tira de minimapas). La
-  // clase `portales-espacio-final` sólo aporta el estilo del Panel de Contenido.
-  const enEspacioFinal = paneles.derecho === 'contenidoFinal';
-  document.documentElement.classList.toggle('portales-espacio-final', enEspacioFinal);
-  el('panelIzquierdoCol')?.classList.remove('hidden');
+  // MODO INVENTARIO = el nodo activo es un nivel HOJA (Espacio Final declarado o
+  // contenedor sin sub-divisiones): no hay nada que modelar en 2D.
+  const enModoInventario = paneles.derecho === 'contenidoFinal';
+  // La clase `portales-espacio-final` (styles/almacenamiento-espacio-final.css)
+  // aporta el estilo del Panel de Contenido Y el colapso de la grilla a UNA
+  // columna cuando el cuadrante de diseño no existe.
+  document.documentElement.classList.toggle('portales-espacio-final', enModoInventario);
+  // CUADRANTE DE DISEÑO 2D: en el modo diseño se enciende siempre; en el modo
+  // inventario se apaga por completo (el mapa vacío no se muestra).
+  el('panelIzquierdoCol')?.classList.toggle('hidden', enModoInventario);
   for (const id of TODOS_LOS_HOSTS) el(id)?.classList.add('hidden');
   const [idIzq, idDer] = hostsDe(paneles);
   moverPanel(el(idIzq), slotIzq());
   moverPanel(el(idDer), slotDer());
-  // TIRA DE MINIMAPAS: viaja SIEMPRE a la cima del cuadrante izquierdo, en
-  // cualquier nivel (incluido el terminal). Nunca se mueve a la derecha.
+  // TIRA DE MINIMAPAS: viaja a la cima del cuadrante visible en cualquier nivel.
+  // Con el cuadrante de diseño retirado, su lugar es la cima del contenido.
   const tira = el('minimapasAnidados');
-  const destinoTira = slotIzq();
+  const destinoTira = enModoInventario ? slotDer() : slotIzq();
   if (tira && destinoTira && tira.parentElement !== destinoTira) {
     destinoTira.insertBefore(tira, destinoTira.firstChild);
   }

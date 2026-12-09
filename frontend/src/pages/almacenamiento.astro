@@ -141,11 +141,13 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
     <section class="mb-10" id="seccionCascada">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8" id="gridCascada">
 
-        <!-- PANEL IZQUIERDO (ESCENAS 1-2: Mapa Estok / ESCENA 3: Visor de Habitación).
-             Se mantiene SIEMPRE visible, también en un ESPACIO FINAL (Estante,
-             Caja): conserva el plano del nivel superior con la pieza activa en
-             NARANJA y la tira de minimapas anidados. La pantalla nunca pierde la
-             estructura de dos cuadrantes. -->
+        <!-- PANEL IZQUIERDO = CUADRANTE DE DISEÑO 2D (MODO DISEÑO DE ESPACIOS).
+             Visible en los niveles que se están DIVIDIENDO (mueble/espacio con
+             sub-divisiones): muestra el plano del nivel superior con la pieza
+             activa en NARANJA y la tira de minimapas anidados. En el MODO
+             INVENTARIO (nivel hoja: estante final, cajón, caja) se retira por
+             completo y el Panel de Contenido ocupa todo el ancho.
+             Lo decide lib/mapa/portales/fisicaPantallaPortales.ts. -->
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 escena-panel" id="panelIzquierdoCol">
           <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
             <div class="flex items-center gap-2 flex-wrap">

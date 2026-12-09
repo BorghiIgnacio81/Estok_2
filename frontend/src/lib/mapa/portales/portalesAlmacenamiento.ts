@@ -5,15 +5,15 @@
 // vive en estadoPortales.ts + panelesPortales.ts (puros); acá se mueven los hosts
 // del DOM, se cargan datos y se delega el render a los módulos puros.
 //
-// LEY 1 (Asimetría): el Panel Izquierdo CONSERVA el mapa del NIVEL SUPERIOR (el
-// padre) con el hijo seleccionado resaltado en naranja; el derecho avanza al
-// interior del seleccionado. LEY 4: «Espacio Final» (nivel terminal sin
-// sub-espacios arquitectónicos) → la derecha monta el Panel de Contenido
-// (tarjetas + zona de suelta) y la IZQUIERDA SIGUE VISIBLE con el plano del
-// padre: la pantalla conserva SIEMPRE los dos cuadrantes. Los visores históricos
-// (mapa Estok, Visor de Habitación y Visor Contenedor Grande) siguen siendo el
-// PLANO del Panel Izquierdo por sus eventos públicos, pero viven en un host
-// EXCLUSIVO de la izquierda.
+// LEY 1 (Asimetría): en el MODO DISEÑO DE ESPACIOS el Panel Izquierdo CONSERVA
+// el mapa del NIVEL SUPERIOR (el padre) con el hijo seleccionado resaltado en
+// naranja; el derecho avanza al interior del seleccionado. LEY 4: «Espacio Final»
+// (nivel terminal sin sub-espacios arquitectónicos) → MODO INVENTARIO /
+// ORGANIZACIÓN (lib/mapa/portales/modosVista.ts): el cuadrante de DISEÑO 2D se
+// retira por completo y el Panel de Contenido (tarjetas + zona de suelta) ocupa
+// todo el ancho. Los visores históricos (mapa Estok, Visor de Habitación y Visor
+// Contenedor Grande) siguen siendo el PLANO del Panel Izquierdo por sus eventos
+// públicos, pero viven en un host EXCLUSIVO de la izquierda.
 // =============================================================================
 
 import { aplicarModo } from '../../modoLienzo';
@@ -132,9 +132,9 @@ export async function nodoDeHabitacion(id: string): Promise<NodoPortal | null> {
 export function transicionar(): void {
   const ctx = contextoDeNivel();
   const paneles = panelesDe(ctx);
-  // HOSTS + COLUMNAS + CANASTAS. La estructura de DOS CUADRANTES se mantiene
-  // siempre: en un ESPACIO FINAL la derecha monta el Panel de Contenido y la
-  // izquierda conserva el plano del nivel superior con la pieza en naranja.
+  // HOSTS + COLUMNAS + CANASTAS. El modo del nivel decide la pantalla: en el MODO
+  // DISEÑO se mantienen los dos cuadrantes; en el MODO INVENTARIO (nivel hoja) el
+  // cuadrante de diseño 2D se retira y el Panel de Contenido ocupa todo el ancho.
   aplicarFisicaDePaneles(paneles);
 
   const cab = cabecerasDe(ctx, paneles);
@@ -291,10 +291,11 @@ async function pintarNivel(nodo: NodoPortal, interior: InteriorNodo): Promise<vo
 }
 
 /**
- * LEY 4 · ESPACIO FINAL: la DERECHA monta el Panel de Contenido (tarjetas de las
- * cajas/sub-espacios y objetos que aloja + zona receptora de Drag & Drop de área
- * completa). La IZQUIERDA NO se oculta: conserva el plano del nivel superior con
- * la pieza terminal en naranja y la tira de minimapas (dos cuadrantes).
+ * LEY 4 · ESPACIO FINAL → MODO INVENTARIO / ORGANIZACIÓN: la pantalla queda con
+ * UN SOLO lienzo, el Panel de Contenido (tarjetas de las cajas/sub-espacios y
+ * objetos que aloja + zona receptora de Drag & Drop de área completa, con sus
+ * Drop Targets anidados para asignar un objeto suelto a una caja del estante). El
+ * cuadrante de diseño 2D se retira por completo (fisicaPantallaPortales.ts).
  */
 function iniciarPanelEspacioFinal(nodo: NodoPortal, interior: InteriorNodo): void {
   const host = el(HOSTS.contenidoFinal);
@@ -405,10 +406,15 @@ async function refrescarNivelInterno(): Promise<void> {
     // 3) LEY 1 (Asimetría Rígida): la IZQUIERDA CONSERVA el mapa del NIVEL
     //    SUPERIOR con el seleccionado resaltado en naranja. NUNCA dibuja el
     //    interior del propio seleccionado → se mata el espejo entre cuadrantes.
-    //    Rige TAMBIÉN en el ESPACIO FINAL: la izquierda no se oculta nunca.
+    //    MODO INVENTARIO: no hay cuadrante izquierdo que pintar (nivel hoja sin
+    //    sub-divisiones): se omite el ancla para no montar una cuadrícula de
+    //    diseño 2D vacía.
     const ctx = contextoDeNivel();
     const paneles = panelesDe(ctx);
-    await pintarAncla(paneles.izquierdo, ctx.superior, nodoActual() ?? activo);
+    const enModoInventario = paneles.derecho === 'contenidoFinal';
+    if (!enModoInventario) {
+      await pintarAncla(paneles.izquierdo, ctx.superior, nodoActual() ?? activo);
+    }
 
     // 4) Paneles del nivel + física dual + resalte naranja del seleccionado.
     const actual = nodoActual() ?? activo;
@@ -417,13 +423,14 @@ async function refrescarNivelInterno(): Promise<void> {
     // 4-bis) PLANO DEL ESPACIO ACTIVO en el CUADRANTE IZQUIERDO: si el espacio que
     //      acaba de abrirse tiene subdivisiones internas (ej. las 4 de «Armario
     //      Espejo») se dibujan sus siluetas vectoriales, cada una receptora del
-    //      arrastre del panel derecho y portal de descenso a su interior.
+    //      arrastre del panel derecho y portal de descenso a su interior. En el
+    //      modo inventario el host queda limpio y oculto (no hay subdivisiones).
     pintarPlanoSubdivisiones(actual, interiorActual);
-    resaltarSeleccionIzquierda(actual.id);
+    if (!enModoInventario) resaltarSeleccionIzquierda(actual.id);
     // 4-ter) El Visor de Habitación (cuando oficia de ancla) destaca la silueta
     //     elegida en NARANJA. El cuadrante izquierdo NO pinta fichas de texto:
     //     es el MINIMAPA gráfico del nivel superior (ver transicionar).
-    if (paneles.izquierdo === 'visorHabitacion') {
+    if (!enModoInventario && paneles.izquierdo === 'visorHabitacion') {
       window.dispatchEvent(new CustomEvent('estok:mueble-destacado', { detail: { id: actual.id } }));
     }
   } finally {
