@@ -126,18 +126,15 @@ async function cargar(): Promise<void> {
 
 function render(): void {
   if (!hosts.length) return;
-  // OVERLAY «EN TRÁNSITO»: los bultos retenidos en el carrito se presentan como
-  // raíces sueltas del limbo (padre nulo) y se reconcilian contra el padrón: una
-  // caja ya reubicada por un Drop se purga del carrito y se prohíbe en «En
-  // tránsito». Se aplica sobre una COPIA en cada repintado, sin reconsultar la
-  // API. Después se superpone la asignación optimista del último Drop
-  // («GUARDADO DENTRO»): un bulto recién soltado YA salió del carrito, así que
-  // si las dos anotaciones convivieran manda la asignación real.
+  // OVERLAY «EN TRÁNSITO»: los bultos del carrito se presentan como raíces
+  // sueltas del limbo (padre nulo) y se reconcilian contra el padrón: una caja
+  // ya reubicada por un Drop se purga del carrito. Después se superpone la
+  // asignación optimista del último Drop («GUARDADO DENTRO»): un bulto recién
+  // soltado YA salió del carrito, así que manda la asignación real.
+  // REGLA DE ESTADO ÚNICA: «Cajas sueltas» = padre nulo (con o sin tránsito);
+  // «📦 En tránsito» = en el carrito Y padre nulo (se listan en los DOS paneles).
   const datos = aplicarAsignacionLocal(aplicarTransitoLocal({ contenedores, objetos }));
 
-  // REGLA DE ESTADO ÚNICA: «Cajas sueltas» = padre nulo (con o sin tránsito);
-  // «📦 En tránsito» = en el carrito Y padre nulo. Una caja apartada se lista
-  // en los DOS paneles a propósito.
   const columnas: ColumnaBandeja[] = construirColumnas(
     datos.contenedores,
     datos.objetos,
