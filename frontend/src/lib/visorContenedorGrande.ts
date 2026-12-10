@@ -500,9 +500,9 @@ function conectarLienzosElasticos(): void {
       adaptador: adaptadorContenedores(),
       notificarCambios: () => window.dispatchEvent(new CustomEvent('estok:espacios-cambiados')),
       crearItem: (nuevo) => crearEstanteEnMueble(muebleId, nuevo),
-      // ASISTENTE VISUAL (Nivel 3): el botón «➕ Crear Espacio» del mueble abre
-      // PRIMERO las 4 estructuras de cajones/estantes/barrales/maleteros. Sólo
-      // «Crear en blanco» cae al alta manual de un estante suelto.
+      // ASISTENTE VISUAL (Nivel 3) — ACCIÓN SECUNDARIA «🗂️ Usar plantilla»: abre
+      // las 4 estructuras de cajones/estantes/barrales/maleteros. El botón
+      // principal «➕ Crear Espacio» crea el estante suelto de inmediato.
       abrirGenerador: () => {
         const mueble = muebles.find((m) => m.id === muebleId);
         const estantes = subContenedores.filter(

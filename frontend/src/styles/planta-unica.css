@@ -690,6 +690,33 @@ body.modo-edicion .planta-unica-tip--edicion {
   pointer-events: none;
 }
 
+/* ACCIÓN SECUNDARIA «🗂️ Usar plantilla» (opcional): acceso al Generador Visual
+   Espacial 2D con las 4 maquetas. Deliberadamente MÁS CHICA y de bajo contraste
+   que «➕ Crear …», que es la acción principal de un solo clic. Si el nivel no
+   registra `abrirGenerador`, lib/plantaUnicaInteractivo.ts la retira del DOM. */
+.lienzo-elastico-plantilla {
+  padding: 6px 10px;
+  border: 1px dashed #fdba74;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.lienzo-elastico-plantilla:hover {
+  background: #ffedd5;
+  border-color: #f97316;
+}
+
+.lienzo-elastico-plantilla:active {
+  transform: scale(0.96);
+}
+
 /* Drop Zone del lienzo completo (anidar el elemento soltado en el contenedor). */
 .planta-unica-lienzo.lienzo-elastico-drop-activo {
   outline: 3px dashed #16a34a;

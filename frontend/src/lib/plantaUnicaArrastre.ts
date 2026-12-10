@@ -57,10 +57,14 @@ export interface OpcionesPlantaUnica {
   /** Crea un nuevo rectángulo en el lienzo. Por defecto: Ubicación de Planta Única. */
   crearItem?: (nuevo?: ItemNuevoEspacial) => Promise<boolean>;
   /**
-   * Abre el Generador Visual Espacial 2D DEL NIVEL (lo inyecta cada consumidor
-   * con su `nivel`, su contexto y su callback de alta). Si existe, el botón
-   * «➕ Crear …» abre el modal de 3 pasos en vez del alta directa; la opción
-   * «Crear en blanco» del modal sigue llamando al alta manual original.
+   * Acceso SECUNDARIO al Generador Visual Espacial 2D del nivel (4 plantillas +
+   * «Crear en blanco»). Lo inyecta cada consumidor con su `nivel`, su contexto y
+   * su callback de alta.
+   *
+   * ATENCIÓN AL CONTRATO: el botón PRINCIPAL «➕ Crear …» (`data-lienzo-crear`)
+   * ejecuta SIEMPRE el alta directa de un clic (`crearItem`). Este callback sólo
+   * lo consume el botón chico «🗂️ Usar plantilla» (`data-lienzo-plantilla`); si
+   * el nivel no lo registra, ese botón se retira del DOM.
    */
   abrirGenerador?: () => void;
   /**

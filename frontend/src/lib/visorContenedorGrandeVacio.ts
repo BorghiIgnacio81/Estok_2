@@ -42,9 +42,9 @@ export function conectarLienzoHabitacionVacia(opts: OpcionesHabitacionVacia): vo
       adaptador: adaptadorContenedores(),
       notificarCambios: () => window.dispatchEvent(new CustomEvent('estok:espacios-cambiados')),
       crearItem: (nuevo) => crearMuebleEnHabitacion(opts, nuevo),
-      // ASISTENTE VISUAL (Nivel 2): el botón «➕ Crear mueble aquí» del cuarto
-      // vacío abre PRIMERO las 4 disposiciones de muebles. «Crear en blanco» cae
-      // al alta manual del rectángulo suelto.
+      // ASISTENTE VISUAL (Nivel 2) — ACCIÓN SECUNDARIA «🗂️ Usar plantilla»: abre
+      // las 4 disposiciones de muebles. El botón principal «➕ Crear …» NO pasa
+      // por acá: crea el rectángulo suelto de inmediato (`crearItem`).
       abrirGenerador: () => {
         const room = opts.room();
         abrirGeneradorVisualEspacial({

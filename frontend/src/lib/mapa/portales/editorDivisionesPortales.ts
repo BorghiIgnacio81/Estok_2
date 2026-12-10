@@ -417,11 +417,14 @@ export function pintarEditorDivisiones(
     rooms: () => items,
     adaptador: adaptadorContenedores(),
     crearItem: (nuevo) => crearEspacioEnNodo(nodo, items.length, nuevo),
-    // PLANTILLAS 2D DEL NIVEL ACTIVO (adaptador de la cascada):
+    // PLANTILLAS 2D DEL NIVEL ACTIVO (adaptador de la cascada) — ACCIÓN
+    // SECUNDARIA «🗂️ Usar plantilla»:
     //   · Habitación → 4 disposiciones de muebles dentro del cuarto.
     //   · Mueble     → 4 estructuras de cajones/estantes/barrales/maleteros.
     //   · Estante    → 4 maquetas de cómo acomodar y apilar las cajas.
-    // «Crear en blanco» delega en el alta manual original del nodo.
+    // El botón PRINCIPAL «➕ Crear Espacio» NO pasa por acá: crea la división de
+    // inmediato (`crearItem` de arriba) y el latido la dibuja en el plano activo.
+    // «Crear en blanco» del asistente delega en el alta manual original del nodo.
     abrirGenerador: () =>
       abrirGeneradorDivisiones({
         nodo,

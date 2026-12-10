@@ -499,7 +499,9 @@ function enlazarVisor(): void {
       adaptador: adaptadorContenedores(),
       notificarCambios: notificarEspacios,
       crearItem: crearMuebleEnHabitacion,
-      // Plantillas 2D del Nivel 2: 4 disposiciones de muebles en el cuarto.
+      // Plantillas 2D del Nivel 2 — ACCIÓN SECUNDARIA «🗂️ Usar plantilla»: 4
+      // disposiciones de muebles en el cuarto. El botón principal «➕ Espacio»
+      // crea el mueble suelto de inmediato (`crearItem`) sin abrir el asistente.
       abrirGenerador: () =>
         abrirGeneradorVisualEspacial({
           nivel: 2,

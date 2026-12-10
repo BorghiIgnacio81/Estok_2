@@ -350,12 +350,29 @@ function sueltasHtml(
 }
 
 /**
+ * ACCIÓN SECUNDARIA OPCIONAL «🗂️ Usar plantilla» (fuente ÚNICA del markup).
+ *
+ * El botón PRINCIPAL de cada lienzo («➕ Crear Espacio / Espacio / Habitación /
+ * Estante») ejecuta el ALTA DIRECTA de un clic: el espacio se dibuja en el plano
+ * activo sin asistente ni pantallas intermedias. Las 4 plantillas 2D quedan como
+ * camino ALTERNATIVO en este botón, deliberadamente más chico y de bajo contraste.
+ *
+ * Si el nivel no registra `abrirGenerador` (onboarding, planos sin asistente), el
+ * orquestador (`lib/plantaUnicaInteractivo.ts` → `conectarCreacion`) RETIRA este
+ * botón para que nunca quede un control inerte en la cabecera del lienzo.
+ */
+const BOTON_PLANTILLA_HTML =
+  '<button type="button" class="lienzo-elastico-plantilla" data-lienzo-plantilla title="Abrir el asistente de plantillas 2D (opcional)">🗂️ Usar plantilla</button>';
+
+/**
  * LIENZO ELÁSTICO GENÉRICO (Nivel 2 habitación / Nivel 3-4 interior del mueble).
  * Renderiza una lista de `ItemElastico` como rectángulos libres fusionables,
  * con el MISMO lenguaje visual que Planta Única (color homogéneo, sin etiquetas
  * redundantes y con el checkbox permanente de fusión en la esquina).
  *
  *  - etiquetaCrear: texto del botón de creación (data-lienzo-crear). Opcional.
+ *    Al lado se dibuja la acción secundaria «🗂️ Usar plantilla» (ver
+ *    BOTON_PLANTILLA_HTML): el alta directa queda en el botón principal.
  *  - textoVacio:   mensaje cuando el lienzo no tiene ítems.
  *  - tip:          ayuda contextual opcional bajo la cabecera.
  *  - tipSoloEnEdicion: el cartel de ayuda nace OCULTO y sólo aparece cuando el
@@ -427,7 +444,7 @@ export function renderLienzoElastico(opts: {
   );
   const { grupos, sueltas } = agruparFusiones(items);
   const botonCrear = etiquetaCrear
-    ? `<button type="button" class="lienzo-elastico-nueva" data-lienzo-crear title="Crear un nuevo espacio libre en este lienzo">➕ ${escapeHtml(etiquetaCrear)}</button>`
+    ? `<button type="button" class="lienzo-elastico-nueva" data-lienzo-crear title="Crear un nuevo espacio en este lienzo (un clic, se dibuja al instante)">➕ ${escapeHtml(etiquetaCrear)}</button>${BOTON_PLANTILLA_HTML}`
     : '';
   const vacio =
     items.length === 0
@@ -478,8 +495,8 @@ export function renderPlantaUnica(opts: {
   const textoCrear = etiquetaCrear ?? 'Nueva ubicación';
 
   const botonCrear = etiquetaCrear
-    ? `<button type="button" class="lienzo-elastico-nueva" data-lienzo-crear title="Inyectar ${escapeHtml(etiquetaCrear.toLowerCase())} en el plano">➕ ${escapeHtml(etiquetaCrear)}</button>`
-    : `<button type="button" class="planta-unica-nueva" data-nueva-ubicacion title="Inyectar una habitación/espacio libre dentro del departamento">
+    ? `<button type="button" class="lienzo-elastico-nueva" data-lienzo-crear title="Inyectar ${escapeHtml(etiquetaCrear.toLowerCase())} en el plano (un clic, se dibuja al instante)">➕ ${escapeHtml(etiquetaCrear)}</button>`
+    : `<button type="button" class="planta-unica-nueva" data-nueva-ubicacion title="Inyectar una habitación/espacio libre dentro del departamento (un clic)">
         <img src="${ASSET_NUEVA_UBICACION}" alt="Nueva ubicación" />
       </button>`;
 
@@ -496,6 +513,7 @@ export function renderPlantaUnica(opts: {
   <div class="planta-unica-raiz" data-planta-unica>
     <div class="planta-unica-cab">
       ${botonCrear}
+      ${BOTON_PLANTILLA_HTML}
       <button type="button" class="planta-unica-fusionar" data-fusionar disabled title="Seleccioná 2 o más espacios para fusionarlos en un único espacio en «L»">🔗 Fusionar Espacios</button>
       <span class="planta-unica-contador" data-fusion-contador>0 seleccionados</span>
     </div>

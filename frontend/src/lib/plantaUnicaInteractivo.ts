@@ -155,38 +155,49 @@ function conectarRenombrado(opts: OpcionesPlantaUnica): void {
 // =============================================================================
 
 function conectarCreacion(opts: OpcionesPlantaUnica): void {
+  // ACCIÓN PRINCIPAL «➕ Crear …» → ALTA DIRECTA DE UN CLIC: el espacio se crea
+  // y se dibuja en el plano 2D activo sin asistente, modal ni pantallas
+  // intermedias. El nombre por defecto lo aporta el alta del nivel (`crearItem`)
+  // y se puede renombrar in-place con un clic sobre la tarjeta.
   opts.scope
     .querySelectorAll<HTMLElement>('[data-nueva-ubicacion],[data-lienzo-crear]')
     .forEach((btn) => {
       // Anti-doble-binding: los visores pueden reconectar el mismo host sin
-      // repintarlo; un botón debe abrir UN solo asistente por clic.
+      // repintarlo; un botón debe disparar UN solo alta por clic.
       if (btn.dataset.gveHandler === '1') return;
       btn.dataset.gveHandler = '1';
       btn.addEventListener('click', () => void onNuevoEspacio(opts, btn));
     });
+
+  // ACCIÓN SECUNDARIA «🗂️ Usar plantilla» → asistente opcional de 4 maquetas 2D.
+  // Si el nivel NO registra `abrirGenerador` el botón se RETIRA del DOM: nunca
+  // queda un control inerte en la cabecera del lienzo.
+  opts.scope.querySelectorAll<HTMLElement>('[data-lienzo-plantilla]').forEach((btn) => {
+    if (!opts.abrirGenerador) {
+      btn.remove();
+      return;
+    }
+    if (btn.dataset.gveHandler === '1') return;
+    btn.dataset.gveHandler = '1';
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      onUsarPlantilla(opts, btn);
+    });
+  });
 }
 
 /**
- * HANDLER ÚNICO «onNuevoEspacio» · FLUJO DE APERTURA DEL ASISTENTE VISUAL.
+ * HANDLER «onNuevoEspacio» · ALTA DIRECTA DEL ESPACIO (1 clic).
  *
- * TODO botón de alta de espacio (`data-lienzo-crear`, `data-nueva-ubicacion` y
- * los equivalentes de los visores) pasa PRIMERO por el Generador Visual de
- * Plantillas 2D. Sólo cuando el nivel no registró `abrirGenerador` —o cuando el
- * asistente falla al montarse— se ejecuta el alta manual directa. La opción
- * «Crear en blanco» del propio asistente delega en `crearRectangulo` (el editor
- * manual en blanco), de modo que el comportamiento original queda intacto.
+ * El botón principal de cada lienzo (`data-lienzo-crear`, `data-nueva-ubicacion`)
+ * crea el rectángulo YA: `crearRectangulo` delega en el `crearItem` del nivel
+ * (POST real) y el latido de cambios lo dibuja al instante en el plano activo.
+ * NO abre el asistente de plantillas: ese camino vive en el botón secundario
+ * «🗂️ Usar plantilla» (`onUsarPlantilla`), que es opcional.
  */
 async function onNuevoEspacio(opts: OpcionesPlantaUnica, btn: HTMLElement): Promise<void> {
   if (btn.dataset.creando === '1') return;
-  if (opts.abrirGenerador) {
-    try {
-      opts.abrirGenerador();
-      return;
-    } catch (error) {
-      // Si el modal no puede montarse, la creación manual sigue disponible.
-      console.error('No se pudo abrir el Generador Visual Espacial; se usa el alta manual.', error);
-    }
-  }
   btn.dataset.creando = '1';
   btn.classList.add('pu-creando');
   try {
@@ -194,6 +205,24 @@ async function onNuevoEspacio(opts: OpcionesPlantaUnica, btn: HTMLElement): Prom
   } finally {
     delete btn.dataset.creando;
     btn.classList.remove('pu-creando');
+  }
+}
+
+/**
+ * HANDLER «onUsarPlantilla» · ACCESO SECUNDARIO AL ASISTENTE VISUAL 2D.
+ *
+ * Abre el Generador Visual Espacial del nivel (`abrirGenerador`) con las 4
+ * plantillas + la opción «Crear en blanco». Es el camino alternativo: la acción
+ * rápida del operador sigue siendo el botón principal de un clic.
+ */
+function onUsarPlantilla(opts: OpcionesPlantaUnica, btn: HTMLElement): void {
+  if (btn.dataset.creando === '1') return;
+  try {
+    opts.abrirGenerador?.();
+  } catch (error) {
+    // Si el modal no puede montarse, el alta directa sigue disponible.
+    console.error('No se pudo abrir el Generador Visual Espacial de plantillas.', error);
+    toast('⚠️ El asistente de plantillas no está disponible. Usá «➕ Crear …».');
   }
 }
 

@@ -295,7 +295,9 @@ function montarEditorHabitacionesDerecha(): void {
     adaptador: adaptadorUbicaciones(),
     apartamentoId: () => div.id,
     crearItem: crearEnPlanta,
-    // Plantillas 2D del Nivel 1: 4 distribuciones de casa/depto según cuartos.
+    // Plantillas 2D del Nivel 1 — ACCIÓN SECUNDARIA «🗂️ Usar plantilla»: 4
+    // distribuciones de casa/depto según cuartos. El botón principal «➕ Habitación»
+    // crea la habitación de inmediato (`crearEnPlanta`), sin abrir el asistente.
     abrirGenerador: () => abrirGeneradorPlanta(`Distribución de «${div.nombre}»`, crearEnPlanta),
     notificarCambios: () => window.dispatchEvent(new CustomEvent('estok:espacios-cambiados')),
   });
@@ -321,7 +323,8 @@ function enlazar(): void {
       apartamentoId: () => apartamentoDePlantaUnica(estado.divisiones)?.id ?? null,
       asegurarApartamento: crearApartamentoSiFalta,
       crearItem: crearEnDepartamento,
-      // Plantillas 2D del Nivel 1 (Modo Planta Única): 4 distribuciones.
+      // Plantillas 2D del Nivel 1 (Modo Planta Única) — ACCIÓN SECUNDARIA
+      // «🗂️ Usar plantilla»: 4 distribuciones. El botón principal crea directo.
       abrirGenerador: () =>
         abrirGeneradorPlanta('Distribución del departamento', crearEnDepartamento),
       notificarCambios: () => window.dispatchEvent(new CustomEvent('estok:espacios-cambiados')),
