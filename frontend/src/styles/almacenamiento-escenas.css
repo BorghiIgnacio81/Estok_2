@@ -247,6 +247,15 @@
 .bandeja-chip-arrastrando {
   opacity: 0.45;
 }
+/* RECEPTOR «guardar dentro»: el chip de una caja se realza mientras un bulto
+   está suspendido encima (lib/bandejaChipDestino.ts). */
+.bandeja-chip-recibe {
+  outline: 2px dashed #16a34a;
+  outline-offset: 2px;
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #14532d;
+}
 .bandeja-chip-img {
   height: 22px;
   width: auto;

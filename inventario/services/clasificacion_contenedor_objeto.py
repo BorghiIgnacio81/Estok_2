@@ -31,6 +31,9 @@ REGLA ÚNICA (idempotente, no destructiva)
       · `es_contenedor = True` (el flag de contenedor NUNCA se pierde).
       · `categoria = «Cajas y Contenedores»` SI Y SÓLO SI no tenía categoría:
         una categoría elegida por el operador jamás se pisa.
+      · Su `Contenedor` físico tipo CAJA (`contenedor_de_caja_objeto`): sin ese
+        registro la caja no puede recibir objetos ni aparece como bulto en las
+        pestañas de cajas.
 
     La siembra de la categoría base se delega en
     `services.seeding_categorias.sembrar_categorias_adicionales`, fuente única.
@@ -48,6 +51,10 @@ import logging
 from ..models import Categoria
 from .arbol_inventario_objetos_contenedor import es_nombre_de_caja
 from .categorias_meli import CATEGORIAS_BASE_ADICIONALES
+# MATERIALIZACIÓN FÍSICA del bulto: el Objeto-caja recibe su `Contenedor` tipo
+# CAJA (idempotente). Vive en un módulo propio porque importa el modelo
+# `Contenedor` y dispara la creación del espacio que recibe objetos.
+from .contenedor_de_caja_objeto import asegurar_contenedor_de_caja
 from .taxonomia_contenedor import es_categoria_que_declara_contenedor
 
 logger = logging.getLogger(__name__)
@@ -185,10 +192,16 @@ def es_objeto_caja(objeto) -> bool:
 
 def asegurar_clasificacion_contenedor(objeto) -> bool:
     """
-    Persiste la coherencia caja ⇄ categoría. Devuelve True si hubo cambios.
+    Persiste la coherencia caja ⇄ categoría ⇄ Contenedor físico.
 
-    Sólo escribe lo que falta: nunca quita la marca ni reemplaza una categoría
-    existente elegida por el operador.
+    Devuelve True si hubo cambios. Sólo escribe lo que falta: nunca quita la
+    marca ni reemplaza una categoría existente elegida por el operador.
+
+    MATERIALIZACIÓN FÍSICA (fix «Caja Ropa y lanas»): tras garantizar la marca y
+    la categoría, se asegura el `Contenedor` tipo CAJA del bulto
+    (`services/contenedor_de_caja_objeto.asegurar_contenedor_de_caja`). Sin ese
+    registro la caja no puede RECIBIR objetos por Drag & Drop —los receptores
+    resuelven la FK `Contenedor`— y queda listada como un objeto más.
     """
     if not es_objeto_caja(objeto):
         return False
@@ -204,12 +217,14 @@ def asegurar_clasificacion_contenedor(objeto) -> bool:
             objeto.categoria = categoria
             cambios.append('categoria')
 
-    if not cambios:
-        return False
+    if cambios:
+        objeto.save(update_fields=cambios)
+        logger.info(
+            'Clasificación de contenedor asegurada en el objeto %s (%s).',
+            objeto.pk, ', '.join(cambios),
+        )
 
-    objeto.save(update_fields=cambios)
-    logger.info(
-        'Clasificación de contenedor asegurada en el objeto %s (%s).',
-        objeto.pk, ', '.join(cambios),
-    )
-    return True
+    # CONTENEDOR FÍSICO de la caja: idempotente (corte en memoria por la marca
+    # de dualidad) y silencioso ante datos incompletos.
+    contenedor = asegurar_contenedor_de_caja(objeto)
+    return bool(cambios) or contenedor is not None

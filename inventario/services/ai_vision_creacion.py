@@ -106,6 +106,26 @@ class AIVisionCreacionMixin:
                         registrado_por=user,
                     )
 
+                # ==========================================================
+                # CAJA FÍSICA (fix «Caja Ropa y lanas»): cuando la foto/IA
+                # describe un CONTENEDOR (caja, baúl, maleta, organizador) o el
+                # rótulo lo declara caja, el bulto recibe su registro en
+                # `Contenedor` con `tipo='CAJA'` y queda vinculado por la regla
+                # de dualidad (el Objeto conserva `es_contenedor=True` y pasa a
+                # ser el espejo del espacio). Sin ese registro la caja se
+                # guardaba como un objeto más del inventario y NO podía recibir
+                # elementos por Drag & Drop.
+                # La señal post_save ya lo garantiza; se re-verifica acá para
+                # reportar el id del Contenedor en la respuesta del endpoint.
+                # ==========================================================
+                from .clasificacion_contenedor_objeto import (
+                    asegurar_clasificacion_contenedor,
+                )
+                from .contenedor_de_caja_objeto import contenedor_de_caja
+
+                asegurar_clasificacion_contenedor(objeto)
+                caja = contenedor_de_caja(objeto)
+
                 logger.info(
                     "Objeto creado desde visión: '%s' (categoría: %s, meli_id: %s, estado: %s)",
                     objeto.nombre,
@@ -123,6 +143,10 @@ class AIVisionCreacionMixin:
                     "campos_pendientes": vision_result.campos_pendientes,
                     "valor_estimado": float(vision_result.precio_estimado_mercado)
                     if vision_result.precio_estimado_mercado else None,
+                    # MARCA DE CAJA: el cliente puede abrir/enlazar directamente
+                    # el contenedor físico recién creado.
+                    "es_contenedor": bool(objeto.es_contenedor),
+                    "contenedor_caja_id": str(caja.pk) if caja is not None else None,
                 }
 
         except Exception as e:

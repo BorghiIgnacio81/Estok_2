@@ -176,17 +176,28 @@ def asegurar_clasificacion_de_caja(sender, instance, **kwargs):
         `services/clasificacion_contenedor_objeto.asegurar_clasificacion_contenedor`
         (idempotente y no destructiva): si el registro es caja por marca,
         categoría, rótulo que EMPIEZA por «Caja» o alta rápida, fuerza
-        `es_contenedor=True` y le asigna «Cajas y Contenedores» SÓLO si no
-        tenía categoría.
+        `es_contenedor=True`, le asigna «Cajas y Contenedores» SÓLO si no tenía
+        categoría y le garantiza su `Contenedor` físico tipo CAJA
+        (`services/contenedor_de_caja_objeto`), que es lo que le permite
+        RECIBIR objetos por Drag & Drop.
 
     CORTE CIRCUITO
-        Se sale sin consultar nada cuando el registro ya está completo
-        (`es_contenedor=True` + categoría) y cuando es el espejo de dualidad de
-        un Contenedor (su caja real ya es un chip propio: marcarlo duplicaría
-        el bulto en las pestañas de cajas). El `save(update_fields=…)` que hace
-        el servicio vuelve a entrar acá y corta por el primer guardia.
+        Se sale sin consultar nada cuando el registro ya está COMPLETO
+        (`es_contenedor=True` + categoría + Contenedor físico materializado) y
+        cuando es el espejo de dualidad de un Contenedor (su caja real ya es un
+        chip propio: marcarlo duplicaría el bulto en las pestañas de cajas). El
+        `save(update_fields=…)` que hace el servicio vuelve a entrar acá y corta
+        por el primer guardia.
     """
-    if instance.es_contenedor and instance.categoria_id is not None:
+    # Import diferido: el paquete de servicios se carga después de que
+    # `apps.ready()` conecta estas señales (evita ciclos de importación).
+    from .services.contenedor_de_caja_objeto import tiene_contenedor_de_caja
+
+    if (
+        instance.es_contenedor
+        and instance.categoria_id is not None
+        and tiene_contenedor_de_caja(instance)
+    ):
         return
     if (instance.especificaciones or {}).get('es_espejo_contenedor'):
         return

@@ -67,6 +67,10 @@ import { ALCANCE_POR_DEFECTO, construirColumnas } from './bandejaColumnas';
 import type { AlcanceBandeja } from './bandejaColumnas';
 // Reubicación de una caja existente: FUENTE ÚNICA de la mutación a «En Tránsito».
 import { enviarCajaATransito } from './cajaReubicar';
+// RECEPTOR «guardar dentro»: soltar un bulto SOBRE el chip de una caja lo
+// guarda dentro de ella (recursivo), sin que el host lo interprete como
+// extracción a «por ubicar».
+import { enlazarChipsDestino } from './bandejaChipDestino';
 
 let contenedores: ContenedorBandeja[] = [];
 let objetos: ObjetoBandeja[] = [];
@@ -160,6 +164,10 @@ let arrastrandoChip = false;
 
 function enlazar(): void {
   enlazarAlcance();
+  // RECEPTORES de la canasta: los chips de cajas aceptan la suelta de otro
+  // bulto para guardarlo DENTRO (se conectan antes que el host de extracción;
+  // el chip corta la propagación de su propio drop).
+  enlazarChipsDestino(hosts);
   for (const host of hosts) {
     host.querySelectorAll<HTMLElement>('[data-bandeja-dnd]').forEach((chip) => {
       chip.addEventListener('dragstart', (e) => {

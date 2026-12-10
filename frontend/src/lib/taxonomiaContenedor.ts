@@ -450,12 +450,20 @@ export interface ObjetoClasificable {
    * el registro ES el bulto físico aunque su categoría sea temática.
    */
   esta_llena?: boolean | null;
+  /**
+   * ESPEJO DE CAJA: UUID del `Contenedor` tipo CAJA que materializa al objeto
+   * (`especificaciones.caja_contenedor` del backend). Su sola presencia declara
+   * el registro como contenedor: el objeto-caja ya tiene un espacio físico que
+   * aloja otros elementos.
+   */
+  contenedor_caja?: string | null;
 }
 
 /**
  * OBJETO CONTENEDOR: bulto declarado por el operador (`es_contenedor=true`),
  * por CAJA LLENA / lote en foto (`esta_llena=true`), por la categoría base
- * «Cajas y Contenedores» o por su RÓTULO de caja (empieza por «Caja»).
+ * «Cajas y Contenedores», por su RÓTULO de caja (empieza por «Caja») o por
+ * tener ya su espejo de caja materializado (`contenedor_caja`).
  *
  * La consumen las vistas que deben agrupar estos registros junto a las cajas
  * físicas (bandeja de Almacenamiento, listado de /objetos) y NUNCA entre los
@@ -465,6 +473,7 @@ export interface ObjetoClasificable {
 export function esObjetoContenedor(objeto: ObjetoClasificable | null | undefined): boolean {
   if (objeto?.es_contenedor === true) return true;
   if (objeto?.esta_llena === true) return true;
+  if (objeto?.contenedor_caja) return true;
   if (esCategoriaQueDeclaraContenedor(objeto?.categoria_nombre)) return true;
   return esNombreDeCaja(objeto?.nombre);
 }

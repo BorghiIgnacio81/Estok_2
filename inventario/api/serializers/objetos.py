@@ -87,6 +87,11 @@ class ObjetoListSerializer(serializers.ModelSerializer):
     # usa para excluir el espejo del contenido del propio espacio, incluso si el
     # operador le asignó una Categoría (que antes lo hacía indistinguible).
     es_espejo_contenedor = serializers.SerializerMethodField()
+    # CONTENEDOR FÍSICO DE LA CAJA: UUID del `Contenedor` (tipo CAJA) que
+    # materializa a un Objeto declarado caja/contenedor. Es la FK que reciben los
+    # destinos de Drag & Drop, así que el cliente puede enlazar la tarjeta del
+    # objeto con su espacio real (`services/contenedor_de_caja_objeto`).
+    contenedor_caja = serializers.SerializerMethodField()
 
     class Meta:
         model = Objeto
@@ -109,6 +114,8 @@ class ObjetoListSerializer(serializers.ModelSerializer):
             # previo del serializer cambia su contrato.
             'descripcion', 'updated_at',
             'owner_action', 'en_transito_interno', 'es_espejo_contenedor',
+            # Contenedor físico de la caja declarada (id del `Contenedor` CAJA).
+            'contenedor_caja',
             # IDs espaciales para el árbol de la Mudanza Inter-Estok
             'estok', 'ubicacion', 'contenedor',
         ]
@@ -117,6 +124,20 @@ class ObjetoListSerializer(serializers.ModelSerializer):
         """True si el Objeto es el espejo de dualidad de un Contenedor."""
         especificaciones = obj.especificaciones or {}
         return bool(especificaciones.get('es_espejo_contenedor'))
+
+    def get_contenedor_caja(self, obj):
+        """
+        UUID del Contenedor (tipo CAJA) que materializa al Objeto-caja, o None.
+
+        Sólo devuelve el id cuando la marca de dualidad de caja está presente
+        (`especificaciones.caja_contenedor`): una caja legacy que todavía no fue
+        convertida no expone el `contenedor` padre como si fuera su propio
+        espacio físico. La conversión se ejecuta al guardar (señal post_save) y
+        para el padrón histórico con
+        `manage.py convertir_cajas_a_contenedor --apply`.
+        """
+        especificaciones = obj.especificaciones or {}
+        return especificaciones.get('caja_contenedor')
 
     def get_categoria_slug(self, obj):
         """

@@ -236,7 +236,13 @@ def construir_arbol_estok(
         # (Revistas, Libros, Adaptadores…) tenga asignada, ni de si aloja ítems,
         # ni de si está apoyada en un espacio del cuarto. Si el registro declara
         # ser contenedor o caja de lote, su lugar es esta sección.
-        if es_objeto_contenedor(od):
+        #
+        # EXCEPCIÓN · ESPEJO DE UNA CAJA FÍSICA: un Objeto marcado como espejo
+        # (`especificaciones.es_espejo_contenedor`) ya tiene su tarjeta propia
+        # como `Contenedor` tipo CAJA en esta misma sección. Listarlo además
+        # como «objeto contenedor» duplicaría el bulto en /objetos (defecto real
+        # del alta por foto/IA: la caja aparecía dos veces).
+        if es_objeto_contenedor(od) and not od.get('es_espejo_contenedor'):
             objetos_contenedor.append(od)
             continue
 

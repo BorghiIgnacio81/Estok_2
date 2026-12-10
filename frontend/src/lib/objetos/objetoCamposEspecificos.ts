@@ -104,8 +104,16 @@ export const CAMPOS_ESPECIFICOS: Record<FamiliaObjeto, CampoEspecifico[]> = {
 /**
  * Banderas internas del JSON `especificaciones` (metadatos del sistema, no
  * especificaciones del producto): no se muestran ni se sobrescriben al guardar.
+ *
+ * `caja_contenedor` guarda el UUID del `Contenedor` tipo CAJA que materializa a
+ * un Objeto declarado caja (`services/contenedor_de_caja_objeto`): es una marca
+ * de dualidad, no un atributo técnico del producto.
  */
-export const CLAVES_INTERNAS_ESPECIFICACIONES = ['es_espejo_contenedor', 'alta_rapida'] as const;
+export const CLAVES_INTERNAS_ESPECIFICACIONES = [
+  'es_espejo_contenedor',
+  'alta_rapida',
+  'caja_contenedor',
+] as const;
 
 // =============================================================================
 // MAPEO CATEGORÍA → FAMILIA

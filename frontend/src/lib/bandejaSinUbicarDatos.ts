@@ -78,6 +78,13 @@ export interface ObjetoBandeja {
   es_contenedor: boolean;
   /** CAJA LLENA / LOTE EN FOTO: declara el registro como bulto contenedor. */
   esta_llena: boolean;
+  /**
+   * ESPEJO DE CAJA: UUID del `Contenedor` tipo CAJA que materializa al objeto
+   * (`?bandeja=todos` lo entrega como `contenedor_caja`). Con este dato el
+   * objeto-caja se reconoce como bulto contenedor aunque su categoría sea
+   * temática y la marca `es_contenedor` no haya viajado.
+   */
+  contenedor_caja: string | null;
   /** Categoría visible (permite reconocer «Cajas y Contenedores»). */
   categoria_nombre: string | null;
   /** Foto real: la minifoto del chip reemplaza al ícono genérico. */
@@ -155,6 +162,9 @@ function normalizarObjeto(o: Record<string, unknown>): ObjetoBandeja {
     // CAJA LLENA / LOTE EN FOTO: la declaración del lote también convierte el
     // registro en contenedor (`esObjetoContenedor`), sin importar la categoría.
     esta_llena: o.esta_llena === true,
+    // ESPEJO DE CAJA: la caja física del objeto ya existe como `Contenedor`
+    // (`especificaciones.caja_contenedor`) → el registro es un bulto contenedor.
+    contenedor_caja: o.contenedor_caja != null ? String(o.contenedor_caja) : null,
     categoria_nombre: o.categoria_nombre != null ? String(o.categoria_nombre) : null,
     // MINIFOTO del chip: foto real del objeto (la resolución de las claves de la
     // API vive en la fuente única lib/objetos/minifotoObjeto.ts).

@@ -81,6 +81,9 @@ export const CLAVES_FICHA_TECNICA: readonly string[] = [
 const CLAVES_INTERNAS_ESPECIFICACIONES = new Set([
   'es_espejo_contenedor',
   'alta_rapida',
+  // UUID del Contenedor tipo CAJA que materializa el objeto-caja (marca de
+  // dualidad del sistema, no especificación técnica del producto).
+  'caja_contenedor',
 ]);
 
 // =============================================================================

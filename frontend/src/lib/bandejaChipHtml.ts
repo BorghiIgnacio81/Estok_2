@@ -112,7 +112,17 @@ export function chipHtml(chip: ChipBandeja): string {
   // su inventario interno completo). El arrastre sigue intacto: el handler de
   // clic ignora el gesto cuando hubo dragstart (ver bandejaSinUbicar.ts).
   const ayuda = `${ayudaBase} Clic para abrir su ficha de detalle.`;
-  return `<span class="${clases.join(' ')}" draggable="true" data-bandeja-dnd="${chip.id}" data-bandeja-tipo="${chip.tipo}" data-bandeja-abrir="${escapeHtml(fichaDe(chip))}" role="link" tabindex="0" title="${escapeHtml(ayuda)}">
+  // DESTINO DE SUELTA («guardar dentro»): sólo una caja/mueble del inventario
+  // puede RECIBIR bultos arrastrados desde la propia canasta (lib/bandejaChipDestino).
+  const destino =
+    chip.tipo === 'contenedor'
+      ? ` data-bandeja-destino="${chip.id}" data-bandeja-destino-nombre="${escapeHtml(chip.nombre)}"`
+      : '';
+  const ayudaReceptor =
+    chip.tipo === 'contenedor'
+      ? ` También RECIBE: soltá un objeto u otra caja encima para guardarlo adentro.`
+      : '';
+  return `<span class="${clases.join(' ')}" draggable="true" data-bandeja-dnd="${chip.id}" data-bandeja-tipo="${chip.tipo}" data-bandeja-abrir="${escapeHtml(fichaDe(chip))}"${destino} role="link" tabindex="0" title="${escapeHtml(ayuda + ayudaReceptor)}">
     <img src="${chip.img}" alt="" class="${claseImg}" draggable="false" />
     <span class="bandeja-chip-nombre">${eco} ${escapeHtml(chip.nombre)}${escapeHtml(transito)}${escapeHtml(anidado)}</span>
   </span>`;
