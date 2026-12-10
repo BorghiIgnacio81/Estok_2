@@ -51,6 +51,10 @@ type ContenedorDetalle = {
   tipo?: string | null;
   foto?: string | null;
   ubicacion_nombre?: string | null;
+  /** Habitación REAL que la aloja: snapshot de reconciliación del carrito. */
+  ubicacion?: string | null;
+  /** Contenedor padre REAL (estante/mueble/caja): snapshot de reconciliación. */
+  parent_contenedor?: string | null;
 };
 
 /** Hosts activos de la tarjeta (panel lateral ⇄ canasta del pie). */
@@ -101,19 +105,33 @@ function registrarSuelta(de: DragEvent): void {
   if (de.dataTransfer?.getData(MIME_ORIGEN) !== 'transito') return;
   huboDrop = true;
   // BAJA INMEDIATA DEL CARRITO (lista + badge): apenas termina el despacho del
-  // `drop`, si algun receptor lo ACEPTO (`defaultPrevented`) la reubicacion se
-  // esta persistiendo, asi que el bulto sale YA de "En transito" sin esperar el
-  // latido. Evita el estado duplicado (dentro del estante y en el carrito).
-  // Si nadie lo acepto, el bulto sigue en el carrito: no se movio.
+  // `drop`, si algún receptor lo ACEPTO (`defaultPrevented`) la reubicación se
+  // está persistiendo, así que el bulto sale YA de «En tránsito» sin esperar el
+  // latido. Es el paso que deja `en_transito = false` en el estado local: el
+  // receptor, en paralelo, persiste `parent_contenedor`/`contenedor` = destino.
+  // Si nadie lo aceptó, el bulto sigue en el carrito: no se movió.
   const id = pendiente;
   if (!id) return;
   window.setTimeout(() => {
     if (!de.defaultPrevented) return;
-    const item = listarTransito().find((existente) => existente.id === id) ?? null;
-    if (!quitarDeTransito(id)) return;
     limpiarPendiente();
-    toast(`✅ «${item?.nombre ?? 'Elemento'}» reubicado: salió de «📦 En tránsito».`);
+    salirDelCarrito(id);
   }, 0);
+}
+
+/**
+ * BAJA DEL CARRITO (`en_transito = false` en el estado local del bulto).
+ *
+ * FUENTE ÚNICA de la salida del carrito. La usan las TRES vías que resuelven una
+ * suelta: el Drop aceptado por un receptor, el latido de los receptores y la
+ * reconciliación contra el padrón (`bandejaTransitoLocal.ts`). Saca el ítem de la
+ * lista persistida y avisa al operador; `true` si el bulto estaba en el carrito.
+ */
+function salirDelCarrito(id: string): boolean {
+  const item = listarTransito().find((existente) => existente.id === id) ?? null;
+  if (!quitarDeTransito(id)) return false;
+  toast(`✅ «${item?.nombre ?? 'Elemento'}» reubicado: salió de «📦 En tránsito».`);
+  return true;
 }
 
 /**
@@ -125,10 +143,8 @@ function registrarSuelta(de: DragEvent): void {
 function confirmarSuelta(): void {
   if (!pendiente || !huboDrop) return;
   const id = pendiente;
-  const item = listarTransito().find((existente) => existente.id === id) ?? null;
   limpiarPendiente();
-  if (!quitarDeTransito(id)) return;
-  toast(`✅ «${item?.nombre ?? 'Elemento'}» reubicado: salió de «📦 En tránsito».`);
+  salirDelCarrito(id);
 }
 
 // -----------------------------------------------------------------------------
@@ -178,6 +194,13 @@ async function resolverBulto(
         // MINIFOTO: foto real del objeto o ícono canónico de su categoría.
         img: urlImagenObjeto(objeto),
         detalle: procedenciaDe(objeto.ubicacion_nombre),
+        // SNAPSHOT DE RECONCILIACIÓN: habitación + caja/mueble que lo alojaban
+        // AL APARTARLO. Si el padrón después devuelve otra relación, el Drop ya
+        // se resolvió y el bulto sale de «En tránsito» solo.
+        snapshot: {
+          ubicacion: objeto.ubicacion != null ? String(objeto.ubicacion) : null,
+          padre: objeto.contenedor != null ? String(objeto.contenedor) : null,
+        },
       };
     }
     const contenedor: ContenedorDetalle = await res.json();
@@ -187,6 +210,12 @@ async function resolverBulto(
       nombre: String(contenedor.nombre ?? '').trim() || 'Caja',
       img: imagenDeContenedor(contenedor),
       detalle: procedenciaDe(contenedor.ubicacion_nombre),
+      // Mismo snapshot que el objeto: `parent_contenedor` + `ubicacion` reales.
+      snapshot: {
+        ubicacion: contenedor.ubicacion != null ? String(contenedor.ubicacion) : null,
+        padre:
+          contenedor.parent_contenedor != null ? String(contenedor.parent_contenedor) : null,
+      },
     };
   } catch {
     return null;

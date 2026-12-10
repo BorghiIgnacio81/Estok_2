@@ -7,8 +7,10 @@
 //
 //   📦 CAJAS Y MUEBLES        · checkbox «Mostrar todas las cajas»
 //        · DESMARCADO (default) → sólo cajas RAÍZ
-//          (`parent_contenedor IS NULL`, ver `esCajaSueltaDeBandeja`): la caja
-//          está libre para arrastrarse a un estante o a una habitación.
+//          (`parent_contenedor IS NULL`, ver `esCajaSueltaDeBandeja`) que ADEMÁS
+//          no estén retenidas en el carrito «📦 En tránsito»: la caja está libre
+//          para arrastrarse a un estante o a una habitación. Un bulto apartado se
+//          dibuja ÚNICAMENTE en la tarjeta del carrito, nunca en las dos caras.
 //        · MARCADO → TODAS las cajas y muebles del inventario, incluidas las
 //          que ya están dentro de otra caja o mueble (`parent_contenedor`
 //          NOT NULL) y los muebles móviles del visor.
@@ -27,6 +29,10 @@
 
 import type { ChipBandeja, ColumnaBandeja } from './bandejaChipHtml';
 import type { ContenedorBandeja, ObjetoBandeja } from './bandejaSinUbicarDatos';
+// Ids del carrito «📦 En tránsito» (ya reconciliados contra el padrón): el filtro
+// estricto de «Cajas sueltas» los excluye para que ningún bulto se dibuje dos
+// veces. Import de SOLO TIPO: no crea dependencia de runtime.
+import type { IdsEnTransitoLocal } from './bandejaTransitoLocal';
 import {
   esCajaEnLimbo,
   esCajaSueltaDeBandeja,
@@ -61,6 +67,12 @@ export interface AlcanceBandeja {
 
 /** Alcance por DEFECTO: las dos columnas muestran sólo lo que está suelto. */
 export const ALCANCE_POR_DEFECTO: AlcanceBandeja = { cajas: false, objetos: false };
+
+/**
+ * Sin bultos retenidos en el carrito: el filtro de tránsito es una operación
+ * nula. Se reutiliza el MISMO objeto en cada llamada para no asignar Sets.
+ */
+const SIN_TRANSITO: IdsEnTransitoLocal = { cajas: new Set<string>(), objetos: new Set<string>() };
 
 /** OBJETO-CAJA SUELTO: registro declarado caja/contenedor sin contenedor. */
 function esObjetoCajaSuelto(o: ObjetoBandeja): boolean {
@@ -144,11 +156,20 @@ function chipObjetoContenedor(o: ObjetoBandeja): ChipBandeja {
  * El reparto es DISJUNTO: los Objetos declarados caja viajan con las cajas
  * (columna 1) y los objetos finos con los objetos (columna 2), de modo que
  * ningún bulto se lista dos veces.
+ *
+ * `enTransito` son los ids VIGENTES del carrito «📦 En tránsito»
+ * (`bandejaTransitoLocal.aplicarTransitoLocal`). Con el alcance DESMARCADO esos
+ * bultos se excluyen de la columna: ya se dibujan en la tarjeta del carrito, así
+ * que listarlos acá además los mostraría DUPLICADOS (el caso «Caja 01 guardada
+ * en Estante 1 pero seguía apareciendo entre las sueltas»). Con «Mostrar todas
+ * las cajas» el inventario se lista completo a propósito y el chip conserva el
+ * rótulo «· En tránsito».
  */
 export function construirColumnas(
   contenedores: ContenedorBandeja[],
   objetos: ObjetoBandeja[],
   alcance: AlcanceBandeja = ALCANCE_POR_DEFECTO,
+  enTransito: IdsEnTransitoLocal = SIN_TRANSITO,
 ): ColumnaBandeja[] {
   // SEPARACIÓN DE BULTOS CONTENEDOR: los Objetos declarados caja/contenedor
   // viajan con las CAJAS y JAMÁS se listan como objetos sueltos.
@@ -156,10 +177,19 @@ export function construirColumnas(
   const objetosSimples = objetos.filter((o) => !esObjetoContenedor(o));
 
   // COLUMNA 1 · CAJAS Y MUEBLES
-  const cajas = alcance.cajas ? contenedores : contenedores.filter(esCajaSueltaDeBandeja);
+  // FILTRO ESTRICTO (alcance por defecto): raíz suelta (`parent_contenedor`
+  // nulo) Y FUERA del carrito de tránsito. Una caja con contenedor padre ya está
+  // ubicada; una caja retenida espera destino en la tarjeta «📦 En tránsito».
+  const cajas = alcance.cajas
+    ? contenedores
+    : contenedores.filter(
+        (caja) => esCajaSueltaDeBandeja(caja) && !enTransito.cajas.has(caja.id),
+      );
   const cajasObjeto = alcance.cajas
     ? objetosContenedor
-    : objetosContenedor.filter(esObjetoCajaSuelto);
+    : objetosContenedor.filter(
+        (o) => esObjetoCajaSuelto(o) && !enTransito.objetos.has(o.id),
+      );
 
   // COLUMNA 2 · OBJETOS
   const objetosVisibles = alcance.objetos

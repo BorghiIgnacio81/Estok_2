@@ -74,8 +74,9 @@ import { enviarCajaATransito } from './cajaReubicar';
 // extracción a «por ubicar».
 import { enlazarChipsDestino } from './bandejaChipDestino';
 // OVERLAY «EN TRÁNSITO» (UI optimista): un bulto retenido en el carrito se
-// presenta como RAÍZ SUELTA en el limbo, así entra en la columna con el
-// checkbox de alcance DESMARCADO (`parent_contenedor === null`).
+// presenta como RAÍZ SUELTA en el limbo y sus ids VIGENTES se excluyen de «Cajas
+// sueltas» (nunca en las dos caras). Además reconcilia el carrito contra el
+// padrón: lo que ya fue reubicado por un Drop sale y se prohíbe en tránsito.
 import { aplicarTransitoLocal } from './bandejaTransitoLocal';
 // OVERLAY «GUARDADO DENTRO» (UI optimista): el Drop de una caja en una división,
 // estante o compartimento declara el padre en el acto, así el filtro de «cajas
@@ -125,21 +126,21 @@ async function cargar(): Promise<void> {
 function render(): void {
   if (!hosts.length) return;
   // OVERLAY «EN TRÁNSITO»: los bultos retenidos en el carrito se presentan como
-  // raíces sueltas del limbo ANTES de repartir las columnas. Se aplica sobre una
-  // COPIA en cada repintado (`contenedores` / `objetos` conservan el padrón real
-  // del servidor), así sacar la pieza del carrito restituye su jerarquía sin
-  // volver a consultar la API y el cambio de alcance es inmediato.
-  //
-  // OVERLAY «GUARDADO DENTRO»: después del carrito se superpone la asignación
-  // optimista del último Drop (la caja quedó dentro de una división/estante). El
-  // orden es deliberado: un bulto recién soltado YA salió del carrito, así que
-  // si las dos anotaciones convivieran, manda la asignación real.
-  const datos = aplicarAsignacionLocal(aplicarTransitoLocal({ contenedores, objetos }));
+  // raíces sueltas del limbo y se devuelven sus ids VIGENTES (reconciliados
+  // contra el padrón: una caja ya reubicada se purga del carrito y se prohíbe en
+  // «En tránsito»). Se aplica sobre una COPIA en cada repintado, sin reconsultar
+  // la API. Después se superpone la asignación optimista del último Drop
+  // («GUARDADO DENTRO»): un bulto recién soltado YA salió del carrito, así que
+  // si las dos anotaciones convivieran manda la asignación real.
+  const transito = aplicarTransitoLocal({ contenedores, objetos });
+  const datos = aplicarAsignacionLocal(transito.datos);
 
   const columnas: ColumnaBandeja[] = construirColumnas(
     datos.contenedores,
     datos.objetos,
     alcance,
+    // FILTRO ESTRICTO: «Cajas sueltas» no repite lo que ya está en el carrito.
+    transito.ids,
   );
   // El contador global cuenta BULTOS ÚNICOS visibles con el alcance vigente. Las
   // dos columnas son disjuntas, pero el Set mantiene el contador correcto ante

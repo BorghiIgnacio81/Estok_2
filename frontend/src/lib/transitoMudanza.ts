@@ -50,6 +50,27 @@ export interface ItemTransito {
   img: string;
   /** Procedencia legible («desde 🗄️ Estante 2»). Sólo informativa. */
   detalle?: string | null;
+  /**
+   * SNAPSHOT DE RECONCILIACIÓN: relación espacial REAL del bulto en PostgreSQL
+   * (habitación + contenedor padre) en el instante en que se lo apartó.
+   *
+   * No se muestra: es el dato con el que `bandejaTransitoLocal` detecta que el
+   * bulto YA fue reubicado por un Drop aunque el carrito no se haya enterado.
+   * Si la relación actual del padrón difiere de este snapshot, el bulto sale de
+   * «En tránsito» solo (nunca queda dibujado en dos lugares a la vez).
+   *
+   * `null` en los ítems guardados antes de existir este campo: sin snapshot no
+   * hay reconciliación posible, así que el ítem se respeta tal cual.
+   */
+  snapshot?: SnapshotEspacial | null;
+}
+
+/** Relación espacial de un bulto: la habitación y el contenedor que lo alojan. */
+export interface SnapshotEspacial {
+  /** UUID de la habitación (`null` = sin espacio físico). */
+  ubicacion: string | null;
+  /** UUID del contenedor padre (caja/mueble/estante, `null` = raíz suelta). */
+  padre: string | null;
 }
 
 /** Prefijo de la clave de persistencia (se sufija con el Estok activo). */
@@ -72,6 +93,18 @@ function esItemTransito(valor: unknown): valor is ItemTransito {
   if (!id) return false;
   if (tipo !== 'objeto' && tipo !== 'caja') return false;
   return true;
+}
+
+/** Normaliza el snapshot espacial leído de localStorage (`null` si no existe). */
+function normalizarSnapshot(valor: unknown): SnapshotEspacial | null {
+  if (!valor || typeof valor !== 'object') return null;
+  const crudo = valor as Record<string, unknown>;
+  // Sin NINGUNA de las dos claves el ítem es viejo: no hay nada que reconciliar.
+  if (!('ubicacion' in crudo) && !('padre' in crudo)) return null;
+  return {
+    ubicacion: crudo.ubicacion != null ? String(crudo.ubicacion) : null,
+    padre: crudo.padre != null ? String(crudo.padre) : null,
+  };
 }
 
 
@@ -97,6 +130,7 @@ export function listarTransito(): ItemTransito[] {
       nombre: String(item.nombre ?? '').trim() || 'Elemento',
       img: String(item.img ?? '').trim(),
       detalle: item.detalle != null ? String(item.detalle) : null,
+      snapshot: normalizarSnapshot(item.snapshot),
     }));
   } catch {
     // JSON corrupto: se descarta en vez de romper la pantalla.
@@ -133,6 +167,11 @@ export function agregarATransito(item: ItemTransito): 'agregado' | 'duplicado' {
     nombre: String(item.nombre ?? '').trim() || 'Elemento',
     img: String(item.img ?? '').trim(),
     detalle: item.detalle ?? null,
+    // COPIA del snapshot: es la referencia con la que se detecta, más tarde, que
+    // el bulto fue reubicado por un Drop (`bandejaTransitoLocal`).
+    snapshot: item.snapshot
+      ? { ubicacion: item.snapshot.ubicacion ?? null, padre: item.snapshot.padre ?? null }
+      : null,
   });
   guardar(items);
   return 'agregado';

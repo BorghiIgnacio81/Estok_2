@@ -14,16 +14,27 @@
 // OVERLAY: todo bulto retenido en el carrito se presenta como RAÍZ SUELTA
 // (`parent_contenedor = null`) en la habitación VIRTUAL «En Tránsito». Con eso:
 //
-//   1. FILTRO · entra en la columna «📦 Cajas y Muebles» con el alcance
-//      DESMARCADO, porque la condición vigente pasa a ser exactamente
-//      `parent_contenedor === null` (incluye «En tránsito» y recién
-//      desvinculadas). La purga de arquitectura modelada sigue aplicándose, pero
-//      el limbo la rescata (`esCajaSueltaDeBandeja`).
-//   2. RÓTULO · el chip muestra «· En tránsito» (mismo predicado
+//   1. RÓTULO · el chip muestra «· En tránsito» (mismo predicado
 //      `esCajaEnLimbo` / `esObjetoEnLimbo` que usa el resto de la app).
+//   2. Jerarquía coherente mientras el bulto está apartado: el padrón todavía
+//      dice que vive en su estante/caja anterior (apartar NO muta la base), así
+//      que el overlay declara la relación de tránsito sólo para la presentación.
 //   3. REACTIVIDAD INMEDIATA · el overlay se recalcula en CADA `render()` y el
-//      repintado lo dispara el latido del carrito (`escucharTransito`), así el
-//      cambio de alcance refleja la caja suelta al instante, sin F5.
+//      repintado lo dispara el latido del carrito (`escucharTransito`).
+//
+// FILTRO ESTRICTO (nunca en dos lugares)
+//   `aplicarTransitoLocal` devuelve además los ids VIGENTES de tránsito. La
+//   columna «Cajas sueltas» los excluye (`bandejaColumnas.ts`): un bulto retenido
+//   se dibuja ÚNICAMENTE en la tarjeta «📦 En tránsito», jamás en las dos caras a
+//   la vez.
+//
+//   RECONCILIACIÓN CONTRA EL PADRÓN: cada ítem del carrito guarda un snapshot de
+//   la relación espacial que tenía al apartarse (`ItemTransito.snapshot`, tomado
+//   en `transitoMudanzaZona.ts`). Si el padrón devuelve otra relación, significa
+//   que el Drop YA se persistió (`parent_contenedor` = estante destino) y el
+//   carrito se quedó con una entrada vieja: ese bulto se prohíbe en «En tránsito»
+//   y se lo saca de la lista en el acto. Es la red de seguridad para el caso
+//   «Caja 01 quedó guardada en Estante 1 pero seguía dibujada en tránsito».
 //
 // QUÉ NO HACE
 //   · No muta la base ni reemplaza al servidor: PostgreSQL sigue siendo la
@@ -36,7 +47,7 @@
 // =============================================================================
 
 // Estado GLOBAL y PERSISTENTE del carrito (localStorage por Estok activo).
-import { listarTransito } from './transitoMudanza';
+import { listarTransito, quitarDeTransito, type ItemTransito } from './transitoMudanza';
 // Nombre canónico del limbo de mudanza: fuente ÚNICA del concepto en el cliente.
 import { NOMBRES_LIMBO } from './taxonomiaContenedor';
 import type {
@@ -57,27 +68,11 @@ export interface IdsEnTransitoLocal {
 }
 
 /**
- * Lee el carrito vigente y devuelve sus ids por naturaleza.
- *
- * `tipoEntidad` es el discriminante explícito del contrato de arrastre
- * (`lib/arrastreEntidad.ts`): 'caja' → `Contenedor`, 'objeto' → `Objeto`.
- */
-export function idsEnTransitoLocal(): IdsEnTransitoLocal {
-  const cajas = new Set<string>();
-  const objetos = new Set<string>();
-  for (const item of listarTransito()) {
-    if (item.tipoEntidad === 'caja') cajas.add(item.id);
-    else objetos.add(item.id);
-  }
-  return { cajas, objetos };
-}
-
-/**
  * CAJA / MUEBLE retenido: RAÍZ SUELTA en el limbo virtual.
  *
- * `parent_contenedor = null` es lo que la vuelve a listar entre las cajas
- * sueltas; `ubicacion_nombre` = limbo la rescata de la purga de arquitectura
- * modelada (una caja desvinculada puede conservar `ui_*` residual del lienzo).
+ * `parent_contenedor = null` es lo que la vuelve a listar como raíz suelta;
+ * `ubicacion_nombre` = limbo la rescata de la purga de arquitectura modelada
+ * (una caja desvinculada puede conservar `ui_*` residual del lienzo).
  */
 function cajaEnTransito(caja: ContenedorBandeja): ContenedorBandeja {
   return {
@@ -96,23 +91,111 @@ function objetoEnTransito(objeto: ObjetoBandeja): ObjetoBandeja {
   };
 }
 
+/** Relación espacial REAL de un bulto según el padrón del servidor. */
+interface RelacionPadron {
+  /** Habitación que lo aloja (`null` = sin espacio físico). */
+  ubicacion: string | null;
+  /** Contenedor padre (`null` = raíz suelta). */
+  padre: string | null;
+}
+
+/** Relación espacial de una CAJA del padrón (`null` = no vino en el payload). */
+function relacionDeCaja(caja: ContenedorBandeja | undefined): RelacionPadron | null {
+  if (!caja) return null;
+  return { ubicacion: caja.ubicacion ?? null, padre: caja.parent_contenedor ?? null };
+}
+
+/** Relación espacial de un OBJETO del padrón (`contenedor` = caja que lo aloja). */
+function relacionDeObjeto(objeto: ObjetoBandeja | undefined): RelacionPadron | null {
+  if (!objeto) return null;
+  return { ubicacion: objeto.ubicacion ?? null, padre: objeto.contenedor ?? null };
+}
+
+/**
+ * ¿El bulto CAMBIÓ de relación espacial desde que se lo apartó?
+ *
+ * Sin snapshot (ítems guardados antes de existir el dato) NO se reconcilia: no
+ * hay forma de distinguir un apartado pendiente de uno ya reubicado, así que se
+ * respeta el carrito.
+ */
+function fueReubicado(item: ItemTransito, ahora: RelacionPadron): boolean {
+  const antes = item.snapshot;
+  if (!antes) return false;
+  return antes.ubicacion !== ahora.ubicacion || antes.padre !== ahora.padre;
+}
+
+/**
+ * BAJA DIFERIDA de las entradas obsoletas del carrito.
+ *
+ * Se difiere con `setTimeout(0)` a propósito: `quitarDeTransito` emite el latido
+ * del carrito y ese latido vuelve a entrar a `render()`. Hacerlo dentro del
+ * repintado en curso dejaría el DOM pintado con el padrón viejo.
+ */
+function olvidarReubicados(ids: string[]): void {
+  window.setTimeout(() => {
+    for (const id of ids) quitarDeTransito(id);
+  }, 0);
+}
+
+/** Resultado del overlay: padrón con tránsito aplicado + ids VIGENTES. */
+export interface TransitoLocalAplicado {
+  /** Copia del padrón con la relación de tránsito superpuesta. */
+  datos: DatosBandeja;
+  /**
+   * Ids que la UI DEBE tratar como «En tránsito» (carrito vigente, ya
+   * reconciliado). La columna «Cajas sueltas» los excluye para que un bulto
+   * nunca se dibuje en las dos caras a la vez.
+   */
+  ids: IdsEnTransitoLocal;
+}
+
 /**
  * Aplica el estado del carrito «📦 En tránsito» sobre el padrón ya cargado.
+ *
+ * FILTRO ESTRICTO: un bulto retenido se dibuja SÓLO en la tarjeta «📦 En
+ * tránsito». Además, si el padrón demuestra que YA fue reubicado (su
+ * `parent_contenedor`/`contenedor` o su `ubicacion` cambió respecto del snapshot
+ * del apartado), se prohíbe dibujarlo como tránsito y se purga del carrito.
  *
  * Devuelve COPIAS: el padrón original (`contenedores` / `objetos` del módulo de
  * estado de la canasta) nunca se muta, así sacar un bulto del carrito restituye
  * su jerarquía real sin volver a consultar la API.
  */
-export function aplicarTransitoLocal(datos: DatosBandeja): DatosBandeja {
-  const { cajas, objetos } = idsEnTransitoLocal();
+export function aplicarTransitoLocal(datos: DatosBandeja): TransitoLocalAplicado {
+  const cajas = new Set<string>();
+  const objetos = new Set<string>();
+  const reubicados: string[] = [];
+  // Índices del padrón: la relación REAL de cada bulto en PostgreSQL.
+  const cajasPorId = new Map(datos.contenedores.map((caja) => [caja.id, caja] as const));
+  const objetosPorId = new Map(datos.objetos.map((objeto) => [objeto.id, objeto] as const));
+
+  for (const item of listarTransito()) {
+    const relacion =
+      item.tipoEntidad === 'caja'
+        ? relacionDeCaja(cajasPorId.get(item.id))
+        : relacionDeObjeto(objetosPorId.get(item.id));
+    if (relacion && fueReubicado(item, relacion)) {
+      reubicados.push(item.id);
+      continue;
+    }
+    if (item.tipoEntidad === 'caja') cajas.add(item.id);
+    else objetos.add(item.id);
+  }
+
+  if (reubicados.length) olvidarReubicados(reubicados);
+
   // Camino rápido: sin bultos retenidos el overlay es una operación nula.
-  if (!cajas.size && !objetos.size) return datos;
+  if (!cajas.size && !objetos.size) return { datos, ids: { cajas, objetos } };
   return {
-    contenedores: datos.contenedores.map((caja) =>
-      cajas.has(caja.id) ? cajaEnTransito(caja) : caja,
-    ),
-    objetos: datos.objetos.map((objeto) =>
-      objetos.has(objeto.id) ? objetoEnTransito(objeto) : objeto,
-    ),
+    datos: {
+      contenedores: datos.contenedores.map((caja) =>
+        cajas.has(caja.id) ? cajaEnTransito(caja) : caja,
+      ),
+      objetos: datos.objetos.map((objeto) =>
+        objetos.has(objeto.id) ? objetoEnTransito(objeto) : objeto,
+      ),
+    },
+    ids: { cajas, objetos },
   };
 }
+
