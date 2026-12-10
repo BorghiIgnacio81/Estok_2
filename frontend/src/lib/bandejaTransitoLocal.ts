@@ -22,19 +22,25 @@
 //   3. REACTIVIDAD INMEDIATA · el overlay se recalcula en CADA `render()` y el
 //      repintado lo dispara el latido del carrito (`escucharTransito`).
 //
-// FILTRO ESTRICTO (nunca en dos lugares)
-//   `aplicarTransitoLocal` devuelve además los ids VIGENTES de tránsito. La
-//   columna «Cajas sueltas» los excluye (`bandejaColumnas.ts`): un bulto retenido
-//   se dibuja ÚNICAMENTE en la tarjeta «📦 En tránsito», jamás en las dos caras a
-//   la vez.
+// REGLA DE ESTADO ÚNICA (sin contradicciones)
+//   `en_transito = true`  ⇔ el bulto está en el carrito (localStorage).
+//   `parent_contenedor = null` ⇔ el overlay lo presenta como RAÍZ SUELTA.
 //
-//   RECONCILIACIÓN CONTRA EL PADRÓN: cada ítem del carrito guarda un snapshot de
-//   la relación espacial que tenía al apartarse (`ItemTransito.snapshot`, tomado
-//   en `transitoMudanzaZona.ts`). Si el padrón devuelve otra relación, significa
-//   que el Drop YA se persistió (`parent_contenedor` = estante destino) y el
-//   carrito se quedó con una entrada vieja: ese bulto se prohíbe en «En tránsito»
-//   y se lo saca de la lista en el acto. Es la red de seguridad para el caso
-//   «Caja 01 quedó guardada en Estante 1 pero seguía dibujada en tránsito».
+//   · «📦 En tránsito» → `en_transito = true` Y padre nulo (el overlay garantiza
+//     el padre nulo, así que la tarjeta sólo lista bultos sin contenedor).
+//   · «Cajas sueltas»  → padre nulo, CON o SIN tránsito: la caja apartada se
+//     dibuja en los DOS paneles a propósito (bandejaColumnas.ts ya no excluye los
+//     ids del carrito). Al soltarla sobre un estante/mueble el Drop le asigna el
+//     padre y sale de ambos.
+//
+//   RECONCILIACIÓN CONTRA EL PADRÓN (`en_transito = false` automático): cada
+//   ítem del carrito guarda un snapshot de la relación espacial que tenía al
+//   apartarse (`ItemTransito.snapshot`, tomado en `transitoMudanzaZona.ts`). Si el
+//   padrón devuelve otra relación, significa que el Drop YA se persistió
+//   (`parent_contenedor` = estante destino) y el carrito se quedó con una entrada
+//   vieja: ese bulto se prohíbe en «En tránsito» y se lo saca de la lista en el
+//   acto. Es la red de seguridad para el caso «Caja 01 quedó guardada en
+//   Estante 1 pero seguía dibujada en tránsito».
 //
 // QUÉ NO HACE
 //   · No muta la base ni reemplaza al servidor: PostgreSQL sigue siendo la
@@ -58,14 +64,6 @@ import type {
 
 /** Rótulo de la habitación virtual donde esperan los bultos apartados. */
 export const NOMBRE_TRANSITO_LOCAL: string = NOMBRES_LIMBO[0];
-
-/** Bultos retenidos en el carrito, separados por la naturaleza del recurso. */
-export interface IdsEnTransitoLocal {
-  /** ids de `Contenedor` (cajas / muebles móviles) retenidos. */
-  cajas: Set<string>;
-  /** ids de `Objeto` retenidos. */
-  objetos: Set<string>;
-}
 
 /**
  * CAJA / MUEBLE retenido: RAÍZ SUELTA en el limbo virtual.
@@ -137,31 +135,22 @@ function olvidarReubicados(ids: string[]): void {
   }, 0);
 }
 
-/** Resultado del overlay: padrón con tránsito aplicado + ids VIGENTES. */
-export interface TransitoLocalAplicado {
-  /** Copia del padrón con la relación de tránsito superpuesta. */
-  datos: DatosBandeja;
-  /**
-   * Ids que la UI DEBE tratar como «En tránsito» (carrito vigente, ya
-   * reconciliado). La columna «Cajas sueltas» los excluye para que un bulto
-   * nunca se dibuje en las dos caras a la vez.
-   */
-  ids: IdsEnTransitoLocal;
-}
-
 /**
  * Aplica el estado del carrito «📦 En tránsito» sobre el padrón ya cargado.
  *
- * FILTRO ESTRICTO: un bulto retenido se dibuja SÓLO en la tarjeta «📦 En
- * tránsito». Además, si el padrón demuestra que YA fue reubicado (su
+ * ESTADO ÚNICO: todo bulto del carrito se presenta como RAÍZ SUELTA del limbo
+ * (`parent_contenedor` / `contenedor` = null), así que cumple la condición del
+ * panel «📦 En tránsito» (`en_transito = true` Y padre nulo) y A LA VEZ la de
+ * «Cajas sueltas» (padre nulo). Si el padrón demuestra que YA fue reubicado (su
  * `parent_contenedor`/`contenedor` o su `ubicacion` cambió respecto del snapshot
- * del apartado), se prohíbe dibujarlo como tránsito y se purga del carrito.
+ * del apartado), se prohíbe dibujarlo como tránsito y se purga del carrito: es el
+ * `en_transito = false` automático que lo saca de los dos paneles.
  *
  * Devuelve COPIAS: el padrón original (`contenedores` / `objetos` del módulo de
  * estado de la canasta) nunca se muta, así sacar un bulto del carrito restituye
  * su jerarquía real sin volver a consultar la API.
  */
-export function aplicarTransitoLocal(datos: DatosBandeja): TransitoLocalAplicado {
+export function aplicarTransitoLocal(datos: DatosBandeja): DatosBandeja {
   const cajas = new Set<string>();
   const objetos = new Set<string>();
   const reubicados: string[] = [];
@@ -185,17 +174,14 @@ export function aplicarTransitoLocal(datos: DatosBandeja): TransitoLocalAplicado
   if (reubicados.length) olvidarReubicados(reubicados);
 
   // Camino rápido: sin bultos retenidos el overlay es una operación nula.
-  if (!cajas.size && !objetos.size) return { datos, ids: { cajas, objetos } };
+  if (!cajas.size && !objetos.size) return datos;
   return {
-    datos: {
-      contenedores: datos.contenedores.map((caja) =>
-        cajas.has(caja.id) ? cajaEnTransito(caja) : caja,
-      ),
-      objetos: datos.objetos.map((objeto) =>
-        objetos.has(objeto.id) ? objetoEnTransito(objeto) : objeto,
-      ),
-    },
-    ids: { cajas, objetos },
+    contenedores: datos.contenedores.map((caja) =>
+      cajas.has(caja.id) ? cajaEnTransito(caja) : caja,
+    ),
+    objetos: datos.objetos.map((objeto) =>
+      objetos.has(objeto.id) ? objetoEnTransito(objeto) : objeto,
+    ),
   };
 }
 

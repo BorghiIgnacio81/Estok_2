@@ -6,11 +6,12 @@
 // sus chips, aplicando el ALCANCE que elige el operador con los checkboxes:
 //
 //   📦 CAJAS Y MUEBLES        · checkbox «Mostrar todas las cajas»
-//        · DESMARCADO (default) → sólo cajas RAÍZ
-//          (`parent_contenedor IS NULL`, ver `esCajaSueltaDeBandeja`) que ADEMÁS
-//          no estén retenidas en el carrito «📦 En tránsito»: la caja está libre
-//          para arrastrarse a un estante o a una habitación. Un bulto apartado se
-//          dibuja ÚNICAMENTE en la tarjeta del carrito, nunca en las dos caras.
+//        · DESMARCADO (default) → TODAS las cajas con `parent_contenedor IS
+//          NULL` (ver `esCajaSueltaDeBandeja`), estén o NO en tránsito: una caja
+//          apartada en el carrito «📦 En tránsito» no tiene contenedor padre, así
+//          que se lista ADEMÁS en el carrito. REGLA DE ESTADO ÚNICA:
+//            · «📦 En tránsito» → `en_transito = true` Y padre nulo.
+//            · «Cajas sueltas»  → padre nulo (con o sin tránsito).
 //        · MARCADO → TODAS las cajas y muebles del inventario, incluidas las
 //          que ya están dentro de otra caja o mueble (`parent_contenedor`
 //          NOT NULL) y los muebles móviles del visor.
@@ -29,10 +30,6 @@
 
 import type { ChipBandeja, ColumnaBandeja } from './bandejaChipHtml';
 import type { ContenedorBandeja, ObjetoBandeja } from './bandejaSinUbicarDatos';
-// Ids del carrito «📦 En tránsito» (ya reconciliados contra el padrón): el filtro
-// estricto de «Cajas sueltas» los excluye para que ningún bulto se dibuje dos
-// veces. Import de SOLO TIPO: no crea dependencia de runtime.
-import type { IdsEnTransitoLocal } from './bandejaTransitoLocal';
 import {
   esCajaEnLimbo,
   esCajaSueltaDeBandeja,
@@ -67,12 +64,6 @@ export interface AlcanceBandeja {
 
 /** Alcance por DEFECTO: las dos columnas muestran sólo lo que está suelto. */
 export const ALCANCE_POR_DEFECTO: AlcanceBandeja = { cajas: false, objetos: false };
-
-/**
- * Sin bultos retenidos en el carrito: el filtro de tránsito es una operación
- * nula. Se reutiliza el MISMO objeto en cada llamada para no asignar Sets.
- */
-const SIN_TRANSITO: IdsEnTransitoLocal = { cajas: new Set<string>(), objetos: new Set<string>() };
 
 /** OBJETO-CAJA SUELTO: registro declarado caja/contenedor sin contenedor. */
 function esObjetoCajaSuelto(o: ObjetoBandeja): boolean {
@@ -157,19 +148,18 @@ function chipObjetoContenedor(o: ObjetoBandeja): ChipBandeja {
  * (columna 1) y los objetos finos con los objetos (columna 2), de modo que
  * ningún bulto se lista dos veces.
  *
- * `enTransito` son los ids VIGENTES del carrito «📦 En tránsito»
- * (`bandejaTransitoLocal.aplicarTransitoLocal`). Con el alcance DESMARCADO esos
- * bultos se excluyen de la columna: ya se dibujan en la tarjeta del carrito, así
- * que listarlos acá además los mostraría DUPLICADOS (el caso «Caja 01 guardada
- * en Estante 1 pero seguía apareciendo entre las sueltas»). Con «Mostrar todas
- * las cajas» el inventario se lista completo a propósito y el chip conserva el
- * rótulo «· En tránsito».
+ * ESTADO «EN TRÁNSITO»: NO se excluye nada de la columna. La única condición de
+ * «Cajas sueltas» es NO tener contenedor padre (`parent_contenedor IS NULL`),
+ * así que una caja apartada en el carrito «📦 En tránsito» se lista en los DOS
+ * lugares a propósito: en la tarjeta del carrito (porque su `en_transito` es
+ * verdadero) y acá (porque su padre es nulo). El chip conserva el rótulo
+ * «· En tránsito». Al soltarla sobre un estante/mueble el Drop le asigna el
+ * padre (`en_transito = false`) y desaparece de ambos paneles.
  */
 export function construirColumnas(
   contenedores: ContenedorBandeja[],
   objetos: ObjetoBandeja[],
   alcance: AlcanceBandeja = ALCANCE_POR_DEFECTO,
-  enTransito: IdsEnTransitoLocal = SIN_TRANSITO,
 ): ColumnaBandeja[] {
   // SEPARACIÓN DE BULTOS CONTENEDOR: los Objetos declarados caja/contenedor
   // viajan con las CAJAS y JAMÁS se listan como objetos sueltos.
@@ -177,19 +167,15 @@ export function construirColumnas(
   const objetosSimples = objetos.filter((o) => !esObjetoContenedor(o));
 
   // COLUMNA 1 · CAJAS Y MUEBLES
-  // FILTRO ESTRICTO (alcance por defecto): raíz suelta (`parent_contenedor`
-  // nulo) Y FUERA del carrito de tránsito. Una caja con contenedor padre ya está
-  // ubicada; una caja retenida espera destino en la tarjeta «📦 En tránsito».
+  // FILTRO DE RAÍZ (alcance por defecto): toda caja con `parent_contenedor`
+  // nulo, esté o no en tránsito. Una caja con contenedor padre ya está ubicada
+  // dentro de un estante/mueble y no se lista.
   const cajas = alcance.cajas
     ? contenedores
-    : contenedores.filter(
-        (caja) => esCajaSueltaDeBandeja(caja) && !enTransito.cajas.has(caja.id),
-      );
+    : contenedores.filter((caja) => esCajaSueltaDeBandeja(caja));
   const cajasObjeto = alcance.cajas
     ? objetosContenedor
-    : objetosContenedor.filter(
-        (o) => esObjetoCajaSuelto(o) && !enTransito.objetos.has(o.id),
-      );
+    : objetosContenedor.filter((o) => esObjetoCajaSuelto(o));
 
   // COLUMNA 2 · OBJETOS
   const objetosVisibles = alcance.objetos
@@ -203,7 +189,7 @@ export function construirColumnas(
       etiquetaAlcance: 'Mostrar todas las cajas',
       descripcion: alcance.cajas
         ? 'TODAS las cajas y muebles del inventario, incluidas las que ya están guardadas dentro de otra caja o mueble.'
-        : 'Sólo cajas SUELTAS (sin contenedor padre): listas para arrastrarlas a un estante o a una habitación.',
+        : 'Sólo cajas SUELTAS (sin contenedor padre), incluidas las que están «En tránsito»: listas para arrastrarlas a un estante o a una habitación.',
       vacio: alcance.cajas
         ? 'Sin cajas ni muebles en el inventario.'
         : 'Sin cajas sueltas para reubicar.',

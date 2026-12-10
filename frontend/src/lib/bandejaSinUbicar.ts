@@ -74,9 +74,10 @@ import { enviarCajaATransito } from './cajaReubicar';
 // extracción a «por ubicar».
 import { enlazarChipsDestino } from './bandejaChipDestino';
 // OVERLAY «EN TRÁNSITO» (UI optimista): un bulto retenido en el carrito se
-// presenta como RAÍZ SUELTA en el limbo y sus ids VIGENTES se excluyen de «Cajas
-// sueltas» (nunca en las dos caras). Además reconcilia el carrito contra el
-// padrón: lo que ya fue reubicado por un Drop sale y se prohíbe en tránsito.
+// presenta como RAÍZ SUELTA en el limbo, así se lista en «Cajas sueltas» (padre
+// nulo) y ADEMÁS en la tarjeta «📦 En tránsito» (`en_transito = true`). Además
+// reconcilia el carrito contra el padrón: lo que ya fue reubicado por un Drop
+// sale del carrito y se prohíbe en tránsito.
 import { aplicarTransitoLocal } from './bandejaTransitoLocal';
 // OVERLAY «GUARDADO DENTRO» (UI optimista): el Drop de una caja en una división,
 // estante o compartimento declara el padre en el acto, así el filtro de «cajas
@@ -126,21 +127,21 @@ async function cargar(): Promise<void> {
 function render(): void {
   if (!hosts.length) return;
   // OVERLAY «EN TRÁNSITO»: los bultos retenidos en el carrito se presentan como
-  // raíces sueltas del limbo y se devuelven sus ids VIGENTES (reconciliados
-  // contra el padrón: una caja ya reubicada se purga del carrito y se prohíbe en
-  // «En tránsito»). Se aplica sobre una COPIA en cada repintado, sin reconsultar
-  // la API. Después se superpone la asignación optimista del último Drop
+  // raíces sueltas del limbo (padre nulo) y se reconcilian contra el padrón: una
+  // caja ya reubicada por un Drop se purga del carrito y se prohíbe en «En
+  // tránsito». Se aplica sobre una COPIA en cada repintado, sin reconsultar la
+  // API. Después se superpone la asignación optimista del último Drop
   // («GUARDADO DENTRO»): un bulto recién soltado YA salió del carrito, así que
   // si las dos anotaciones convivieran manda la asignación real.
-  const transito = aplicarTransitoLocal({ contenedores, objetos });
-  const datos = aplicarAsignacionLocal(transito.datos);
+  const datos = aplicarAsignacionLocal(aplicarTransitoLocal({ contenedores, objetos }));
 
+  // REGLA DE ESTADO ÚNICA: «Cajas sueltas» = padre nulo (con o sin tránsito);
+  // «📦 En tránsito» = en el carrito Y padre nulo. Una caja apartada se lista
+  // en los DOS paneles a propósito.
   const columnas: ColumnaBandeja[] = construirColumnas(
     datos.contenedores,
     datos.objetos,
     alcance,
-    // FILTRO ESTRICTO: «Cajas sueltas» no repite lo que ya está en el carrito.
-    transito.ids,
   );
   // El contador global cuenta BULTOS ÚNICOS visibles con el alcance vigente. Las
   // dos columnas son disjuntas, pero el Set mantiene el contador correcto ante
@@ -383,8 +384,9 @@ export function initBandeja(opts: {
   window.addEventListener('estok:objetos-cambiados', refrescarBandeja);
   // REACTIVIDAD INMEDIATA DEL CARRITO «📦 En tránsito»: cuando un bulto entra o
   // sale del carrito, la canasta se repinta al instante (sin F5 ni consulta
-  // extra) con el overlay de `bandejaTransitoLocal.ts`. Así el filtro de «cajas
-  // sueltas» ya refleja la caja recién apartada o desvinculada.
+  // extra) con el overlay de `bandejaTransitoLocal.ts`. Así la caja recién
+  // apartada aparece YA en «Cajas sueltas» (padre nulo) y la recién asignada a un
+  // estante sale de la columna sin esperar al servidor.
   escucharTransito(render);
   // REACTIVIDAD INMEDIATA DEL DROP: soltar una caja/mueble dentro de una
   // división, estante o compartimento anota su `parent_contenedor` en el overlay
