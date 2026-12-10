@@ -28,7 +28,9 @@
 // CONTENIDO · DOS COLUMNAS con un CHECKBOX DE ALCANCE en cada cabecera:
 //   1 · 📦 Cajas y Muebles → «Mostrar todas las cajas».
 //         · DESMARCADO (default): sólo cajas RAÍZ (`parent_contenedor IS NULL`),
-//           listas para ubicar en un estante o una habitación.
+//           listas para ubicar en un estante o una habitación. INCLUYE las que
+//           están «En tránsito» (limbo del servidor o retenidas en el carrito
+//           «📦 En tránsito», ver `bandejaTransitoLocal.ts`).
 //         · MARCADO: todas las cajas y muebles del inventario, incluidas las que
 //           YA están dentro de otra caja o mueble.
 //   2 · 🧸 Objetos → «Mostrar todos los objetos».
@@ -71,6 +73,13 @@ import { enviarCajaATransito } from './cajaReubicar';
 // guarda dentro de ella (recursivo), sin que el host lo interprete como
 // extracción a «por ubicar».
 import { enlazarChipsDestino } from './bandejaChipDestino';
+// OVERLAY «EN TRÁNSITO» (UI optimista): un bulto retenido en el carrito se
+// presenta como RAÍZ SUELTA en el limbo, así entra en la columna con el
+// checkbox de alcance DESMARCADO (`parent_contenedor === null`).
+import { aplicarTransitoLocal } from './bandejaTransitoLocal';
+// LATIDO DEL CARRITO: repinta la canasta en el mismo instante en que el bulto
+// entra o sale de «📦 En tránsito» (evento local + `storage` cross-tab + bfcache).
+import { escucharTransito } from './transitoMudanza';
 
 let contenedores: ContenedorBandeja[] = [];
 let objetos: ObjetoBandeja[] = [];
@@ -106,7 +115,17 @@ async function cargar(): Promise<void> {
 
 function render(): void {
   if (!hosts.length) return;
-  const columnas: ColumnaBandeja[] = construirColumnas(contenedores, objetos, alcance);
+  // OVERLAY «EN TRÁNSITO»: los bultos retenidos en el carrito se presentan como
+  // raíces sueltas del limbo ANTES de repartir las columnas. Se aplica sobre una
+  // COPIA en cada repintado (`contenedores` / `objetos` conservan el padrón real
+  // del servidor), así sacar la pieza del carrito restituye su jerarquía sin
+  // volver a consultar la API y el cambio de alcance es inmediato.
+  const datos = aplicarTransitoLocal({ contenedores, objetos });
+  const columnas: ColumnaBandeja[] = construirColumnas(
+    datos.contenedores,
+    datos.objetos,
+    alcance,
+  );
   // El contador global cuenta BULTOS ÚNICOS visibles con el alcance vigente. Las
   // dos columnas son disjuntas, pero el Set mantiene el contador correcto ante
   // cualquier solapamiento futuro.
@@ -342,6 +361,11 @@ export function initBandeja(opts: {
   // para que el chip del objeto aparezca (o desaparezca) al instante, sin F5 ni
   // tener que forzar el cambio a «Espacio Único».
   window.addEventListener('estok:objetos-cambiados', refrescarBandeja);
+  // REACTIVIDAD INMEDIATA DEL CARRITO «📦 En tránsito»: cuando un bulto entra o
+  // sale del carrito, la canasta se repinta al instante (sin F5 ni consulta
+  // extra) con el overlay de `bandejaTransitoLocal.ts`. Así el filtro de «cajas
+  // sueltas» ya refleja la caja recién apartada o desvinculada.
+  escucharTransito(render);
   enlazarExtraccion();
   void cargar();
 }
