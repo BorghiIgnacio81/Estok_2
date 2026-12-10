@@ -328,9 +328,21 @@ class ObjetoViewSetBase(viewsets.ModelViewSet):
         if not incluir_eliminados:
             qs = qs.filter(deleted_at__isnull=True)
 
+        # CADENAS PRECARGADAS DE LA RUTA JERÁRQUICA (`ruta_jerarquica`): el
+        # serializer sube por `ubicacion.parent_ubicacion` y
+        # `contenedor.parent_contenedor` leyendo SÓLO la caché del ORM
+        # (`services/ubicacion_objeto._padre_precargado`), así que los niveles se
+        # traen acá para que la ficha muestre «Casa → Habitación → Ropero →
+        # Espacio 4 → Estante 1» sin una query por nivel. El tope coincide con
+        # `PROFUNDIDAD_MAXIMA` (5): más allá la cadena se corta sola.
         return qs.select_related(
-            'ubicacion', 'contenedor', 'contenedor__parent_contenedor',
-            'categoria', 'objeto_padre',
+            'estok',
+            'ubicacion', 'ubicacion__parent_ubicacion',
+            'ubicacion__parent_ubicacion__parent_ubicacion',
+            'contenedor', 'contenedor__parent_contenedor',
+            'contenedor__parent_contenedor__parent_contenedor',
+            'contenedor__parent_contenedor__parent_contenedor__parent_contenedor',
+            'categoria', 'objeto_padre', 'objeto_padre__objeto_padre',
         ).prefetch_related('fotos')
 
     def destroy(self, request, *args, **kwargs):

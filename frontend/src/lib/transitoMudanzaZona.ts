@@ -100,6 +100,20 @@ function limpiarPendiente(): void {
 function registrarSuelta(de: DragEvent): void {
   if (de.dataTransfer?.getData(MIME_ORIGEN) !== 'transito') return;
   huboDrop = true;
+  // BAJA INMEDIATA DEL CARRITO (lista + badge): apenas termina el despacho del
+  // `drop`, si algun receptor lo ACEPTO (`defaultPrevented`) la reubicacion se
+  // esta persistiendo, asi que el bulto sale YA de "En transito" sin esperar el
+  // latido. Evita el estado duplicado (dentro del estante y en el carrito).
+  // Si nadie lo acepto, el bulto sigue en el carrito: no se movio.
+  const id = pendiente;
+  if (!id) return;
+  window.setTimeout(() => {
+    if (!de.defaultPrevented) return;
+    const item = listarTransito().find((existente) => existente.id === id) ?? null;
+    if (!quitarDeTransito(id)) return;
+    limpiarPendiente();
+    toast(`✅ «${item?.nombre ?? 'Elemento'}» reubicado: salió de «📦 En tránsito».`);
+  }, 0);
 }
 
 /**

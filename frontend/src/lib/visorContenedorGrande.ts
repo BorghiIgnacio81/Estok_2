@@ -770,6 +770,12 @@ async function asignarObjetoAMueble(
         ubicacion: roomActual.id,
         parent_grid_row: filaEntera,
         parent_grid_col: colEntera,
+        // LIMPIEZA EXPLICITA DEL ESTADO "EN TRANSITO": con un estante/casillero
+        // concreto el operador ya confirmo la ubicacion, asi que el objeto sale
+        // del limbo en la misma transaccion (ObjetoSerializer.validate respeta
+        // este False explicito). En el cuerpo general se omite a proposito: ahi
+        // el backend SI debe marcar "En Transito Interno" (pendiente de estante).
+        ...(enTransito ? {} : { en_transito_interno: false }),
       }),
     });
     if (res.status === 401) {

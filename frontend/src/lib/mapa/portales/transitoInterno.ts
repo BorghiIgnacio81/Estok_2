@@ -136,7 +136,17 @@ export async function guardarEnContenedor(
             ? {}
             : { en_transito_interno: destino.enTransito }),
         }
-      : { contenedor: destino.contenedorId, parent_grid_row: fila, parent_grid_col: col };
+      : {
+          contenedor: destino.contenedorId,
+          parent_grid_row: fila,
+          parent_grid_col: col,
+          // MISMO CONTRATO QUE LA CAJA (ObjetoSerializer.validate): con
+          // `enTransito === false` el objeto queda ASIGNADO y abandona el limbo
+          // "En Transito" en la misma transaccion (nunca en dos lugares).
+          ...(destino.enTransito === undefined || destino.enTransito === null
+            ? {}
+            : { en_transito_interno: destino.enTransito }),
+        };
   const recurso = carga.tipo === 'contenedor' ? 'contenedores' : 'objetos';
   // UI OPTIMISTA: el bulto ya está declarado DENTRO del contenedor receptor, así
   // que la canasta lo saca de las columnas de «sueltos» en el acto. Se revierte

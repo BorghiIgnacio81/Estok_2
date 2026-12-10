@@ -150,6 +150,12 @@ export const prerender = false;
 
             <!-- Ubicación y contenedor -->
             <div class="border-t border-gray-100 pt-3 space-y-2">
+              <!-- RUTA JERÁRQUICA COMPLETA (migas de pan): propiedad raíz →
+                   habitación → mueble → estante/caja. La resuelve el backend
+                   (`ruta_jerarquica`, cadena ascendente completa) y se pinta con
+                   lib/objetos/rutaJerarquicaObjeto.ts: nunca un nivel inventado. -->
+              <div id="rutaJerarquicaObj" class="rounded-lg bg-blue-50/70 px-2.5 py-2"></div>
+
               <div class="flex items-center gap-2 text-sm text-gray-600">
                 <span class="text-base">📍</span>
                 <span id="ubicacionObj">Sin ubicación</span>
@@ -328,6 +334,9 @@ export const prerender = false;
   // del contenedor, ambos con el MISMO estándar visual. La página ya NO usa el
   // `minimapaHtml` rígido ni inyecta CSS propia de minimapas.
   import { renderModuloMinimapa, renderSeccionModulo } from '../../../lib/minimapaModuloUnificado';
+  // RUTA JERARQUICA COMPLETA de la ficha (migas de pan): fuente unica en
+  // lib/objetos/rutaJerarquicaObjeto.ts, alimentada por `ruta_jerarquica` del API.
+  import { renderRutaJerarquica } from '../../../lib/objetos/rutaJerarquicaObjeto';
   // VISTA PATRIMONIAL DEL DETALLE: ficha técnica destacada (formato a cargo de
   // lib/objetos/objetoFichaTecnica.ts) y limpieza de campos base secundarios.
   import { renderVistaDetalle } from '../../../lib/objetos/objetoDetalleVista';
@@ -546,6 +555,10 @@ export const prerender = false;
       document.getElementById('fechaObj')!.textContent = fechaLarga(obj.fecha_registro);
       document.getElementById('ubicacionObj')!.textContent = obj.ubicacion_nombre || 'Sin ubicación';
       document.getElementById('contenedorObj')!.textContent = obj.contenedor_nombre || 'Sin contenedor';
+      // === RUTA JERARQUICA COMPLETA (migas de pan): propiedad raiz -> sub-estante
+      //     final. La cadena ascendente la resuelve el backend (`ruta_jerarquica`)
+      //     y aca solo se pinta: reemplaza la lectura del padre directo.
+      renderRutaJerarquica('rutaJerarquicaObj', obj);
 
       // === MÓDULO UNIFICADO · SECCIÓN: celda exacta (F·C) donde reside este objeto
       //     dentro de su contenedor, con el estándar visual único (trazo negro +

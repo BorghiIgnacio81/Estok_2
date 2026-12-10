@@ -26,6 +26,7 @@ from ...services.ubicacion_objeto import (
     TEXTO_CONTENEDOR_AUSENTE,
     etiqueta_ubicacion_objeto,
     nombre_contenedor_objeto,
+    ruta_jerarquica_objeto,
 )
 from ..exceptions import DecisionDerivadaAVotacion
 
@@ -187,6 +188,9 @@ class ObjetoDetailSerializer(serializers.ModelSerializer):
     # RUTA COMPLETA de la ubicación (fix «ubicación en None» al salvar en un
     # espacio base): el detalle del objeto la expone igual que el listado.
     ubicacion_display = serializers.SerializerMethodField()
+    # RUTA JERÁRQUICA COMPLETA (propiedad raíz → sub-estante final): la ficha del
+    # objeto dibuja las migas de pan con esta cadena, no con el padre directo.
+    ruta_jerarquica = serializers.SerializerMethodField()
     categoria_nombre = serializers.CharField(source='categoria.nombre', read_only=True, default=None)
     categoria_subtipo = serializers.CharField(
         source='categoria.subtipo', read_only=True, default=None,
@@ -228,6 +232,17 @@ class ObjetoDetailSerializer(serializers.ModelSerializer):
     def get_ubicacion_display(self, obj):
         """Ruta física completa: «Habitación · Mueble · Caja» (o el aviso final)."""
         return _ruta_ubicacion(obj)
+
+    def get_ruta_jerarquica(self, obj):
+        """
+        RUTA JERÁRQUICA COMPLETA como migas de pan (propiedad raíz → sub-estante).
+
+        Misma fuente única que el listado
+        (`services/ubicacion_objeto.ruta_jerarquica_objeto`): la ficha muestra
+        «Casa Federación → Habitación Frente → Ropero Empotrado → Espacio 4 →
+        Estante 1» en lugar de sólo el nombre del contenedor padre directo.
+        """
+        return ruta_jerarquica_objeto(obj)
 
     def get_contenedor_nombre(self, obj):
         """Contenedor/espacio/ubicación con fallback (nunca None)."""
@@ -540,6 +555,15 @@ class ObjetoCreateSerializer(serializers.ModelSerializer):
 
         claves = ('contenedor', 'parent_grid_row', 'parent_grid_col')
         if not any(clave in attrs for clave in claves):
+            return attrs
+
+        # DECLARACIÓN EXPLÍCITA DEL CLIENTE («asignado»): cuando el operador
+        # suelta el objeto en un estante/espacio concreto, la petición viaja con
+        # `en_transito_interno = False`. Esa intención MANDA sobre la heurística
+        # —espejo exacto de `ContenedorSerializer._resolver_transito_interno`—
+        # para que el objeto salga del limbo «En Tránsito» en la misma
+        # transacción y no figure a la vez dentro del estante y como pendiente.
+        if attrs.get('en_transito_interno') is False:
             return attrs
 
         if 'contenedor' in attrs:
