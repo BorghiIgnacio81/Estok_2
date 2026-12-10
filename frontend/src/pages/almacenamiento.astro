@@ -164,11 +164,11 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <button type="button" id="btnVolverNivel" class="hidden nav-volver" title="⬅ Volver de Nivel: desandá el camino de portales paso a paso">⬅ Volver de Nivel</button>
-              <!-- ACCIONES PRINCIPALES DE LA PROPIEDAD (mismo lugar del antiguo
-                   «✏️ Editar»): ⚡ Usar plantilla abre el Asistente 2D del Nivel 1;
-                   🛠️ Crear desde cero abre el editor manual en blanco. -->
+              <!-- ACCIONES PRINCIPALES DE LA PROPIEDAD: ⚡ Usar plantilla abre el
+                   Asistente 2D del Nivel 1; ✏️ Editar habilita el editor manual
+                   in-place (crear, renombrar, arrastrar, fusionar, estirar). -->
               <button type="button" data-usar-plantilla class="portales-modo-boton portales-modo-boton--plantilla" title="Abrir el Asistente de Plantillas 2D: elegí cuántos ambientes hay y probá 4 maquetas antes de crear la planta completa">⚡ Usar plantilla</button>
-              <button type="button" data-modo-editar class="portales-modo-boton" title="Abrir el editor manual en blanco: habilitar la edición in-place de los planos (crear, renombrar, arrastrar, fusionar, estirar)">🛠️ Crear desde cero</button>
+              <button type="button" data-modo-editar class="portales-modo-boton" title="Abrir el editor manual en blanco: habilitar la edición in-place de los planos (crear, renombrar, arrastrar, fusionar, estirar)">✏️ Editar</button>
               <button type="button" data-modo-guardar class="portales-modo-boton hidden" title="Guardar ui_width/ui_height por PUT y bloquear la grilla para navegar por portales">💾 Guardar</button>
             </div>
           </div>
@@ -227,13 +227,12 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
               <h2 id="tituloPanelDerecho" class="text-lg font-semibold text-gray-900 flex items-center gap-2">🗺️ Mapa general de la Planta</h2>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              <!-- ACCIONES PRINCIPALES DE LA PROPIEDAD (antes: un único «✏️ Editar»):
-                   ⚡ Usar plantilla → Asistente 2D del Nivel 1 (ambientes ➔ 4
-                     maquetas ➔ habitaciones creadas y YA COLOCADAS en el lienzo).
-                   🛠️ Crear desde cero → editor manual en blanco (data-modo-editar,
-                     conserva la máquina Editar ⇄ Guardar sin cambios). -->
+              <!-- ACCIONES PRINCIPALES DE LA PROPIEDAD: ⚡ Usar plantilla → Asistente
+                   2D del Nivel 1 (ambientes ➔ 4 maquetas ➔ habitaciones creadas y
+                   YA COLOCADAS en el lienzo). ✏️ Editar → editor manual in-place
+                   (data-modo-editar, conserva la máquina Editar ⇄ Guardar). -->
               <button type="button" data-usar-plantilla class="portales-modo-boton portales-modo-boton--plantilla" title="Abrir el Asistente de Plantillas 2D: elegí cuántos ambientes hay y probá 4 maquetas antes de crear la planta completa">⚡ Usar plantilla</button>
-              <button type="button" data-modo-editar class="portales-modo-boton" title="Abrir el editor manual en blanco: habilitar la edición in-place de los planos (crear, renombrar, arrastrar, fusionar, estirar)">🛠️ Crear desde cero</button>
+              <button type="button" data-modo-editar class="portales-modo-boton" title="Abrir el editor manual en blanco: habilitar la edición in-place de los planos (crear, renombrar, arrastrar, fusionar, estirar)">✏️ Editar</button>
               <button type="button" data-modo-guardar class="portales-modo-boton hidden" title="Guardar ui_width/ui_height por PUT y bloquear la grilla para navegar por portales">💾 Guardar</button>
               <button type="button" id="btnOrganizarEscena4" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer" title="Abrir la Organización Interna del mueble: pantalla dividida con la Bandeja de Carga Fina a la derecha">📦 Organizar Contenido</button>
               <button type="button" id="btnVolverEscena" class="nav-volver hidden" title="Volver al nivel anterior del flujo en cascada">

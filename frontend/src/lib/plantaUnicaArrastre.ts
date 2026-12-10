@@ -217,12 +217,30 @@ export function conectarArrastreLibre(opts: OpcionesPlantaUnica): void {
       };
       const pintor = crearPintorFrame(pintarGesto);
 
+      // BLOQUEO DEL DOCUMENTO DURANTE EL ARRASTRE (anti-salto): se activa en el
+      // PRIMER desplazamiento real —un clic simple sobre la tarjeta nunca congela
+      // la página— y se libera SIEMPRE al soltar. Mientras dura, `html`/`body`
+      // llevan `estok-resize-lock` (overflow:hidden + overscroll:none, ver
+      // styles/global.css + styles/planta-unica.css), así la página completa no
+      // hace scroll ni salta en vertical con el dedo apoyado en el espacio.
+      let liberarBloqueo: (() => void) | null = null;
+      const bloquearDocumento = (): void => {
+        if (liberarBloqueo) return;
+        liberarBloqueo = iniciarBloqueoResize();
+      };
+      const liberarDocumento = (): void => {
+        if (!liberarBloqueo) return;
+        liberarBloqueo();
+        liberarBloqueo = null;
+      };
+
       const enMovimiento = (m: PointerEvent): void => {
         contenerGestoTactil(m);
         dL = ((m.clientX - x0) / Math.max(1, rect.width)) * 100;
         dT = ((m.clientY - y0) / Math.max(1, rect.height)) * 100;
         if (!movido && Math.abs(dL) < 0.1 && Math.abs(dT) < 0.1) return; // clic simple
         movido = true;
+        bloquearDocumento();
         pintor.programar();
       };
 
@@ -235,6 +253,8 @@ export function conectarArrastreLibre(opts: OpcionesPlantaUnica): void {
           dT = ((ev.clientY - y0) / Math.max(1, rect.height)) * 100;
         }
         marcarInteraccionEditor();
+        // isResizing/gesto OFF antes de cualquier retorno temprano.
+        liberarDocumento();
         if (!movido) return;
         // CONSOLIDACIÓN LOCAL (una sola escritura): el transform del gesto se
         // convierte en la posición definitiva left/top. Esto es todo lo que ve

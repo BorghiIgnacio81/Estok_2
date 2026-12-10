@@ -4,9 +4,38 @@
    Naranja estricto #f97316 para los acentos del lienzo.
    ============================================================================= */
 
-.planta-unica-raiz {
+/* =============================================================================
+   CONTENEDOR RÍGIDO DEL LIENZO 2D — ANTI-SALTO DE PANTALLA
+   -----------------------------------------------------------------------------
+   El plano (y su editor de divisiones) vive SIEMPRE dentro de una caja de
+   dimensiones controladas: `position: relative` + `width: 100%` +
+   `overflow: hidden` + `overscroll-behavior: contain`.
+   Así, mientras el operador arrastra o estira una división / un borde, el marco
+   que crece NO altera el ancho útil del documento ni el alto del resto de la
+   página: las barras de scroll no aparecen y desaparecen, el lienzo no se
+   re-mide y la pantalla no pega el salto vertical. Es el complemento CSS de
+   `iniciarBloqueoResize()` (lib/bloqueoScrollGesto.ts →
+   `html.estok-resize-lock`, styles/global.css).
+   Alcanza a los DOS motores de render: `renderPlantaUnica` (.planta-unica-raiz)
+   y `renderLienzoElastico` de Niveles 2/3/4 (.lienzo-elastico-raiz).
+   ============================================================================= */
+
+.planta-unica-raiz,
+.lienzo-elastico-raiz {
+  position: relative;
   width: 100%;
+  /* Recorte estricto: ningún contenido del gesto (marco estirado, tarjeta en
+     tránsito) puede desbordar y provocar scroll horizontal en la página. */
+  overflow: hidden;
   /* iOS Safari: el rebote elástico del editor no se encadena al documento. */
+  overscroll-behavior: contain;
+}
+
+/* GESTO EN CURSO (cualquier tirador del editor en la mano): el lienzo tampoco
+   puede iniciar un scroll de página, porque el dedo ya pertenece a la edición.
+   `estok-resize-lock` lo agrega/retira lib/bloqueoScrollGesto.ts. */
+html.estok-resize-lock .planta-unica-lienzo {
+  touch-action: none;
   overscroll-behavior: contain;
 }
 

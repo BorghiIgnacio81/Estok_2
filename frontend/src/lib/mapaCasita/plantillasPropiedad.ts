@@ -11,7 +11,7 @@
 //            geometría ui_* en la planta activa.
 // Al terminar, el evento canónico `estok:espacios-cambiados` repinta el lienzo
 // con los ambientes YA COLOCADOS, listos para retocar bordes o tamaños desde
-// «🛠️ Crear desde cero» (modo edición in-place).
+// «✏️ Editar» (modo edición in-place).
 //
 // Módulo de EFECTOS: sólo resuelve la planta destino y delega el alta real en
 // cargaCasita.ts; el asistente y el repintado viven en sus módulos canónicos.

@@ -8,10 +8,10 @@
 //                           Espacial 2D del Nivel 1 (conteo de ambientes ➔ 4
 //                           maquetas ➔ alta real de las habitaciones en la
 //                           planta y repintado del lienzo).
-//   [data-modo-editar]    → «🛠️ Crear desde cero»: editor manual en blanco
-//                           (modo edición in-place). NO se enlaza acá: lo
-//                           atiende la DELEGACIÓN de lib/modoLienzo.ts, que
-//                           también conmuta «💾 Guardar» a cualquier profundidad.
+//   [data-modo-editar]    → «✏️ Editar»: editor manual en blanco (modo edición
+//                           in-place). NO se enlaza acá: lo atiende la
+//                           DELEGACIÓN de lib/modoLienzo.ts, que también
+//                           conmuta «💾 Guardar» a cualquier profundidad.
 //
 // Si la cascada está dentro de una habitación/mueble/caja, «Usar plantilla»
 // vuelve primero a la raíz (propiedad) para que la inserción y el lienzo que ve
