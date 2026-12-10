@@ -53,6 +53,13 @@ import { crearSeccionFotoPortada, type SeccionFotoPortada } from './fotoPortadaC
 // Y publica la marca cross-tab (localStorage) para que /objetos —buscador
 // incluido— y las demás pestañas refresquen sin F5.
 import { notificarObjetosCambiados } from './latidoInventario';
+// UI OPTIMISTA DEL DROP en la canasta: al soltar una caja dentro de un
+// contenedor/estante se anota su `parent_contenedor` en el overlay y la columna
+// de «Cajas sueltas» la descarta en el acto (rollback si el PUT falla).
+import {
+  olvidarAsignacionLocal,
+  registrarAsignacionLocal,
+} from './bandejaAsignacionLocal';
 
 // =============================================================================
 // ICONOGRAFÍA LOCAL (especificación estricta del Lienzo de Mapeo)
@@ -1033,6 +1040,17 @@ export class AlmacenamientoBoard {
     contenedor.parent_contenedor = payload.parent_contenedor;
     contenedor.parent_grid_row = filaNueva;
     contenedor.parent_grid_col = colNueva;
+    // UI OPTIMISTA DE LA CANASTA: la misma relación se anota en el overlay de
+    // `bandejaAsignacionLocal.ts` para que la columna «📦 Cajas y Muebles» se
+    // re-evalúe YA. Con «Mostrar todas las cajas» desmarcado la caja sale de
+    // «Cajas sueltas» (ya tiene contenedor padre) sin esperar al servidor; con el
+    // checkbox marcado sigue visible como parte del inventario general. Si el
+    // destino es una HABITACIÓN (sin padre) la caja vuelve a ser raíz suelta.
+    if (payload.parent_contenedor) {
+      registrarAsignacionLocal({ id, tipoEntidad: 'caja', destinoId: payload.parent_contenedor });
+    } else {
+      olvidarAsignacionLocal({ id, tipoEntidad: 'caja' });
+    }
     this.render();
 
     try {
@@ -1052,15 +1070,25 @@ export class AlmacenamientoBoard {
       }
       if (res.ok) {
         this.toast(`✅ «${contenedor.nombre}» movido correctamente.`);
+        // LATIDO GLOBAL: la canasta «🧺 Elementos por ubicar», los visores y
+        // /objetos se repintan sin F5. Sin este aviso la caja recién guardada
+        // dentro de un estante seguía listada entre las «Cajas sueltas» hasta
+        // recargar la página (el tablero sólo repintaba su propio modelo).
+        window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
+        notificarObjetosCambiados({ id });
       } else {
         const err = await res.json().catch(() => ({}));
         this.toast('❌ ' + this.extraerError(err));
+        // ROLLBACK de la UI optimista: sin persistencia la caja conserva su
+        // lugar anterior y vuelve a su columna de la canasta.
+        olvidarAsignacionLocal({ id, tipoEntidad: 'caja' });
         // Refresco de FONDO: el error de la API se informa por toast, pero el
         // tablero se re-lectura SIN apagar el mapa con el spinner global.
         await this.cargar({ silencioso: true });
       }
     } catch {
       this.toast('❌ Error de conexión al mover el contenedor.');
+      olvidarAsignacionLocal({ id, tipoEntidad: 'caja' });
       await this.cargar({ silencioso: true });
     }
   }

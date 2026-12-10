@@ -29,6 +29,9 @@ import {
 import { esHabitacionLimbo } from './taxonomiaContenedor';
 // LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
 import { notificarObjetosCambiados } from './latidoInventario';
+// UI OPTIMISTA DE LA CANASTA: al extraer/reubicar una caja se borra su anotación
+// de «guardado dentro» para que el filtro de «cajas sueltas» no la siga ocultando.
+import { olvidarAsignacionLocal } from './bandejaAsignacionLocal';
 // DTOs de Ubicación/Contenedor: contrato ÚNICO en src/types/dominio.ts.
 import type { ContenedorDTO, UbicacionDTO } from '../types/dominio';
 
@@ -64,6 +67,9 @@ const CACHE_MS = 30_000;
 
 /** Latido global: tablero, visores, canasta y /objetos se repintan sin F5. */
 function avisarCambios(id: string): void {
+  // La caja cambió de lugar (limbo o espacio): su anotación optimista de
+  // «guardado dentro» queda obsoleta y se borra antes de repintar.
+  olvidarAsignacionLocal({ id, tipoEntidad: 'caja' });
   window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
   // Única puerta del latido de inventario: evento local + marca cross-tab.
   notificarObjetosCambiados({ id });

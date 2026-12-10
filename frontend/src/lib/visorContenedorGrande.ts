@@ -29,6 +29,13 @@ import { conectarLienzoHabitacionVacia } from './visorContenedorGrandeVacio';
 import type { MuebleVisor, SubContVisor, SubObjVisor } from './visorContenedorGrandeHtml';
 import { visorContenidoGrandeHtml } from './visorContenedorGrandeHtml';
 import { esCajaMovil } from './taxonomiaContenedor';
+// UI OPTIMISTA DEL DROP: al guardar un bulto DENTRO de una división/estante se
+// anota su padre en el overlay de la canasta y ésta repinta al instante (la caja
+// sale de «Cajas sueltas» sin esperar la respuesta del PUT). Rollback si falla.
+import {
+  olvidarAsignacionLocal,
+  registrarAsignacionLocal,
+} from './bandejaAsignacionLocal';
 // Freno ÚNICO de edición de espacio y viewport congelado (scroll + foco + caret):
 // no repintar el interior mientras se edita un nombre, se arrastra/estira una
 // pieza o hay un PUT diferido en vuelo.
@@ -698,6 +705,10 @@ async function asignarSubContenedor(
   // «En Tránsito Interno» sobre el mueble anfitrión con divisiones.
   const filaEntera = esContenido || r == null ? null : Math.floor(Number(r));
   const colEntera = esContenido || c == null ? null : Math.floor(Number(c));
+  // UI OPTIMISTA: la pieza ya tiene contenedor padre, así que la canasta la saca
+  // de «Cajas sueltas» en el acto (con «Mostrar todas las cajas» tildado sigue
+  // visible como parte del inventario). Se revierte si el PUT no confirma.
+  registrarAsignacionLocal({ id, tipoEntidad: 'caja', destinoId: padreId });
   try {
     const res = await fetch(`${API_BASE_URL}/contenedores/${id}/`, {
       method: 'PUT',
@@ -725,9 +736,12 @@ async function asignarSubContenedor(
     } else {
       const err = await res.json().catch(() => ({}));
       toast('❌ ' + (err?.detail || err?.error || 'No se pudo acomodar el contenedor.'));
+      // ROLLBACK: sin persistencia la caja sigue suelta → vuelve a la columna.
+      olvidarAsignacionLocal({ id, tipoEntidad: 'caja' });
     }
   } catch {
     toast('❌ Error de conexión al acomodar el contenedor.');
+    olvidarAsignacionLocal({ id, tipoEntidad: 'caja' });
   }
 }
 
@@ -744,6 +758,9 @@ async function asignarObjetoAMueble(
   const enTransito = r == null || c == null;
   const filaEntera = enTransito ? null : Math.floor(Number(r));
   const colEntera = enTransito ? null : Math.floor(Number(c));
+  // UI OPTIMISTA: el objeto ya vive dentro del mueble/estante, así que la
+  // columna «🧸 Objetos» (alcance sólo sueltos) lo saca en el acto.
+  registrarAsignacionLocal({ id, tipoEntidad: 'objeto', destinoId: muebleId });
   try {
     const res = await fetch(`${API_BASE_URL}/objetos/${id}/`, {
       method: 'PUT',
@@ -767,9 +784,12 @@ async function asignarObjetoAMueble(
     } else {
       const err = await res.json().catch(() => ({}));
       toast('❌ ' + (err?.detail || err?.error || 'No se pudo acomodar el objeto.'));
+      // ROLLBACK: sin persistencia el objeto sigue suelto → vuelve a la columna.
+      olvidarAsignacionLocal({ id, tipoEntidad: 'objeto' });
     }
   } catch {
     toast('❌ Error de conexión al acomodar el objeto.');
+    olvidarAsignacionLocal({ id, tipoEntidad: 'objeto' });
   }
 }
 

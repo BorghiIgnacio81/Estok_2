@@ -22,6 +22,12 @@ import { toast } from '../../mapaJerarquico';
 import { leerEntidadArrastrada } from '../../arrastreEntidad';
 // LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
 import { notificarObjetosCambiados } from '../../latidoInventario';
+// UI OPTIMISTA DE LA CANASTA: al guardar un bulto DENTRO de un contenedor se
+// anota su padre y la canasta repinta en el acto (rollback si el PUT falla).
+import {
+  olvidarAsignacionLocal,
+  registrarAsignacionLocal,
+} from '../../bandejaAsignacionLocal';
 
 /** Naturaleza del elemento arrastrado (recurso de persistencia). */
 export type TipoCarga = 'contenedor' | 'objeto';
@@ -132,8 +138,16 @@ export async function guardarEnContenedor(
         }
       : { contenedor: destino.contenedorId, parent_grid_row: fila, parent_grid_col: col };
   const recurso = carga.tipo === 'contenedor' ? 'contenedores' : 'objetos';
+  // UI OPTIMISTA: el bulto ya está declarado DENTRO del contenedor receptor, así
+  // que la canasta lo saca de las columnas de «sueltos» en el acto. Se revierte
+  // si el PUT no confirma (el padrón del servidor es la autoridad).
+  const tipoEntidad = carga.tipo === 'contenedor' ? 'caja' : 'objeto';
+  registrarAsignacionLocal({ id: carga.id, tipoEntidad, destinoId: destino.contenedorId });
   const ok = await pedirPut(recurso, carga.id, cuerpo);
-  if (!ok) return false;
+  if (!ok) {
+    olvidarAsignacionLocal({ id: carga.id, tipoEntidad });
+    return false;
+  }
   if (asignado) {
     toast(`✅ «${destino.nombre}» quedó asignado: ubicación confirmada en el mapa.`);
   } else if (aCiegas) {

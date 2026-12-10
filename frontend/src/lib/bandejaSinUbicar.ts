@@ -77,6 +77,15 @@ import { enlazarChipsDestino } from './bandejaChipDestino';
 // presenta como RAÍZ SUELTA en el limbo, así entra en la columna con el
 // checkbox de alcance DESMARCADO (`parent_contenedor === null`).
 import { aplicarTransitoLocal } from './bandejaTransitoLocal';
+// OVERLAY «GUARDADO DENTRO» (UI optimista): el Drop de una caja en una división,
+// estante o compartimento declara el padre en el acto, así el filtro de «cajas
+// sueltas» la saca de la columna sin esperar la respuesta del servidor.
+import {
+  aplicarAsignacionLocal,
+  escucharAsignacion,
+  olvidarAsignacionLocal,
+} from './bandejaAsignacionLocal';
+
 // LATIDO DEL CARRITO: repinta la canasta en el mismo instante en que el bulto
 // entra o sale de «📦 En tránsito» (evento local + `storage` cross-tab + bfcache).
 import { escucharTransito } from './transitoMudanza';
@@ -120,7 +129,13 @@ function render(): void {
   // COPIA en cada repintado (`contenedores` / `objetos` conservan el padrón real
   // del servidor), así sacar la pieza del carrito restituye su jerarquía sin
   // volver a consultar la API y el cambio de alcance es inmediato.
-  const datos = aplicarTransitoLocal({ contenedores, objetos });
+  //
+  // OVERLAY «GUARDADO DENTRO»: después del carrito se superpone la asignación
+  // optimista del último Drop (la caja quedó dentro de una división/estante). El
+  // orden es deliberado: un bulto recién soltado YA salió del carrito, así que
+  // si las dos anotaciones convivieran, manda la asignación real.
+  const datos = aplicarAsignacionLocal(aplicarTransitoLocal({ contenedores, objetos }));
+
   const columnas: ColumnaBandeja[] = construirColumnas(
     datos.contenedores,
     datos.objetos,
@@ -274,6 +289,10 @@ async function extraerObjeto(id: string): Promise<void> {
     }
     if (res.ok) {
       toast('🧺 Objeto extraído a la bandeja de «por ubicar».');
+      // ROLLBACK de la UI optimista: el objeto vuelve a estar suelto, así que se
+      // borra cualquier anotación de «guardado dentro» que todavía estuviera
+      // vigente y la columna de objetos lo vuelve a listar.
+      olvidarAsignacionLocal({ id, tipoEntidad: 'objeto' });
       window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
       // Refresco del inventario en las demás pantallas (/objetos, tarjetas).
       // Única puerta del latido: evento local + marca cross-tab.
@@ -366,6 +385,13 @@ export function initBandeja(opts: {
   // extra) con el overlay de `bandejaTransitoLocal.ts`. Así el filtro de «cajas
   // sueltas» ya refleja la caja recién apartada o desvinculada.
   escucharTransito(render);
+  // REACTIVIDAD INMEDIATA DEL DROP: soltar una caja/mueble dentro de una
+  // división, estante o compartimento anota su `parent_contenedor` en el overlay
+  // (`bandejaAsignacionLocal.ts`) y repinta las columnas en el acto. Con el
+  // checkbox «Mostrar todas las cajas» DESMARCADO la caja sale de «Cajas
+  // sueltas» sin esperar al servidor; si se marca, vuelve a listarse como parte
+  // del inventario general (el overlay sólo declara el padre, no oculta nada).
+  escucharAsignacion(render);
   enlazarExtraccion();
   void cargar();
 }
