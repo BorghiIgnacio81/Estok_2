@@ -60,6 +60,17 @@ let subObjetos: SubObjVisor[] = [];
 let rootEl: HTMLElement | null = null;
 /** Mueble cuya ficha/distribución interna se inspecciona (ESCENA 3, en caliente). */
 let muebleActivoId: string | null = null;
+/**
+ * NODO PADRE que dibuja el cuadrante IZQUIERDO cuando este visor oficia de ANCLA
+ * (`#visorContenedorGrande` reubicado en `#contenidoPanelIzquierdo`).
+ *
+ * Es el ÚNICO id que la columna izquierda puede pintar: la navegación
+ * (`estok:mueble-seleccionado`) y el latido de cambios JAMÁS lo reemplazan por
+ * el nodo ACTIVO —ese plano vive únicamente en la columna central—. Sin esta
+ * guarda el cuadrante izquierdo terminaba clonando el plano del contenedor
+ * activo (los dos cuadrantes espejados). `null` = vista general del cuarto.
+ */
+let anclaId: string | null = null;
 /** Throttle del aviso «casillero lleno» (el dragover dispara en ráfaga). */
 let ultimoAvisoCasilleroLleno = 0;
 
@@ -90,6 +101,27 @@ function avisarCasilleroLleno(): void {
   if (ahora - ultimoAvisoCasilleroLleno < 1500) return;
   ultimoAvisoCasilleroLleno = ahora;
   toast('🔒 Este casillero está marcado como LLENO. Desmarcá «Lleno» en su esquina para liberar la capacidad.');
+}
+
+/**
+ * ¿El visor está montado en el CUADRANTE IZQUIERDO (contexto del nivel padre)?
+ *
+ * La física de pantalla (`lib/mapa/portales/fisicaPantallaPortales.ts`) MUEVE
+ * este mismo host entre columnas sin re-inicializarlo, así que el rol se
+ * resuelve por su posición REAL en el DOM. En la izquierda el visor es el
+ * ANCLA: dibuja el plano del nivel superior y NUNCA el del nodo activo.
+ */
+function enModoAncla(): boolean {
+  return Boolean(rootEl?.closest('#contenidoPanelIzquierdo'));
+}
+
+/**
+ * Id que corresponde pintar en este render:
+ *   · cuadrante IZQUIERDO (ancla) → el PADRE recibido por `pintarAncla`;
+ *   · resto (visor histórico)     → el mueble inspeccionado en caliente.
+ */
+function idARenderizar(): string | null {
+  return enModoAncla() ? anclaId : muebleActivoId;
 }
 
 // =============================================================================
@@ -199,6 +231,12 @@ async function cargar(): Promise<void> {
   if (muebleActivoId && !piezas.some((m) => m.id === muebleActivoId)) {
     muebleActivoId = null;
   }
+  // Misma validación para el ANCLA del cuadrante izquierdo: si el padre dejó de
+  // existir en el padrón del cuarto, la izquierda cae a la vista general antes
+  // que pintar un nodo fantasma.
+  if (anclaId && !piezas.some((m) => m.id === anclaId)) {
+    anclaId = null;
+  }
   // VIEWPORT CONGELADO: el refresco asíncrono repinta por `innerHTML`; se
   // conservan scroll, foco y caret para que el editor no "salte" al terminar.
   conservarViewport(render);
@@ -213,13 +251,17 @@ function render(): void {
   // Purga en caliente del panel derecho: cada render (conmutación de mueble,
   // alta/baja de división, refresh externo) redibuja la ficha del mueble activo
   // o el listado general sin recargar la página.
+  //
+  // COLUMNA IZQUIERDA (ancla): se pinta SIEMPRE el nodo padre (`anclaId`) y
+  // nunca el activo, para que el cuadrante izquierdo no espeje la columna
+  // central. Sin padre asignado se dibuja la vista general del cuarto.
   rootEl.innerHTML = visorContenidoGrandeHtml({
     room: roomActual,
     muebles,
     piezas,
     subContenedores,
     subObjetos,
-    muebleActivoId,
+    muebleActivoId: idARenderizar(),
     raices,
   });
   enlazar();
@@ -1026,6 +1068,10 @@ export function initVisorContenedorGrande(opts: { contenedor?: HTMLElement | nul
     const room = (e as CustomEvent<{ room: UbicacionPlano | null }>).detail?.room ?? null;
     roomActual = room;
     muebleActivoId = null;
+    // Cambió el cuarto de referencia: el ancla se re-asigna en el acto por
+    // `pintarAncla` (evento `estok:mueble-destacado`). Se limpia para no
+    // arrastrar el padre del cuarto anterior.
+    anclaId = null;
     void cargar();
   });
   // Clic sobre un mueble del "Visor de Habitación" (panel izquierdo de la
@@ -1034,6 +1080,12 @@ export function initVisorContenedorGrande(opts: { contenedor?: HTMLElement | nul
   // conserva aunque la lista local todavía esté cargando (race de arranque):
   // cuando cargar() reciba los muebles, render() abrirá el detalle solicitado.
   window.addEventListener('estok:mueble-seleccionado', (e) => {
+    // CUADRANTE IZQUIERDO (ancla): la navegación NO re-renderiza este host. Si
+    // lo hiciera, el plano del nodo ACTIVO (recién seleccionado) aparecería en
+    // las DOS columnas: el cuadrante espejado/redundante que la Ley 1 prohíbe.
+    // La izquierda sólo cambia cuando la cascada publica un nuevo PADRE por
+    // `estok:mueble-destacado`.
+    if (enModoAncla()) return;
     if (!roomActual) return;
     const detalle = (e as CustomEvent<{ id?: string | null; esContextoAncla?: boolean }>).detail ?? {};
     // Un PINTADO DEL ANCLA no re-renderiza por acá (lo hace el evento de
@@ -1047,9 +1099,23 @@ export function initVisorContenedorGrande(opts: { contenedor?: HTMLElement | nul
   // con el hijo activo en naranja. Es SÓLO un pintado: no navega ni desapila.
   window.addEventListener('estok:mueble-destacado', (e) => {
     const detalle = (e as CustomEvent<{ id?: string | null; esContextoAncla?: boolean }>).detail ?? {};
-    if (!detalle.esContextoAncla || !roomActual) return;
-    if (String(detalle.id ?? '') === String(muebleActivoId ?? '')) return;
-    muebleActivoId = detalle.id ?? null;
+    if (!detalle.esContextoAncla) return;
+    const idAncla = detalle.id ?? null;
+    // El ancla es la ÚNICA fuente del plano del cuadrante izquierdo: se guarda
+    // aunque el host esté oculto. En la columna izquierda sólo se REPINTA si
+    // cambió el padre (o si el host todavía está vacío): así el latido de
+    // cambios no destruye el DOM del plano del padre en cada refresco.
+    if (enModoAncla()) {
+      if (!roomActual) return;
+      if (idAncla === anclaId && rootEl?.hasChildNodes()) return;
+      anclaId = idAncla;
+      render();
+      return;
+    }
+    anclaId = idAncla;
+    if (!roomActual) return;
+    if (String(idAncla ?? '') === String(muebleActivoId ?? '')) return;
+    muebleActivoId = idAncla;
     render();
   });
   window.addEventListener('estok:espacios-cambiados', () => {

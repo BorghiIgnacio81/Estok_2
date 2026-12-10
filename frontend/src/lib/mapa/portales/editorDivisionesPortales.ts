@@ -351,6 +351,12 @@ export function pintarEditorDivisiones(
       // ⛓️‍💥 «Desvincular» en cada tarjeta: saca la pieza del espacio activo
       // (sólo tiene sentido cuando el nivel activo ES un contenedor padre).
       permiteDesvincular: nodo.tipo === 'contenedor',
+      // 📐 LIENZO RÍGIDO (anti-salto · anti-deformación): el mapa de divisiones
+      // del nivel activo (habitación, mueble o estante) se monta en una caja de
+      // proporción FIJA (styles/portales-recursivos.css §6-bis). Así, agregar,
+      // seleccionar o mover líneas divisorias —y el repintado del nivel— no
+      // vuelven a calcular su alto/ancho: el plano nunca salta ni se deforma.
+      rigido: true,
     }),
     nodo,
   );

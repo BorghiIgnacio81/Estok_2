@@ -354,6 +354,65 @@
 }
 
 /* -----------------------------------------------------------------------------
+   6-bis. LIENZO RÍGIDO DEL EDITOR DE DIVISIONES (anti-salto · anti-deformación)
+   -----------------------------------------------------------------------------
+   El mapa 2D del nivel activo (habitación, mueble o estante) es una CAJA DE
+   PROPORCIÓN FIJA. Antes, su alto lo decidía el CSS base del lienzo
+   (`min-height: 480px` y, en móvil, `60dvh`): cada repintado del nivel —al
+   agregar, seleccionar o mover una línea divisoria— y la aparición de la barra
+   del navegador en iOS recalculaban esa altura, y como las tarjetas se ubican
+   en % de la caja el plano «saltaba» y se deformaba.
+   Acá el alto se DERIVA UNA sola vez del ancho real de la columna mediante
+   `aspect-ratio`; el contenido (tarjetas absolutas) ya no interviene.
+   La medida propia persistida del perímetro ámbar (`ui_width`/`ui_height` en
+   px) sigue mandando cuando existe: es un gesto deliberado del operador, nunca
+   un recálculo automático.
+   Lo enciende `renderLienzoElastico({ rigido: true })`, usado por
+   lib/mapa/portales/editorDivisionesPortales.ts.
+   --------------------------------------------------------------------------- */
+.lienzo-divisiones-rigido .planta-unica-lienzo {
+  aspect-ratio: var(--lienzo-divisiones-aspecto, 4 / 3);
+  height: auto;
+  /* Anula los altos dinámicos del CSS base (480px y 60dvh en móvil). */
+  min-height: 0;
+  max-height: none;
+  /* Caja de composición aislada: el repintado de las tarjetas no vuelve a
+     medir el marco ni propaga reflow al resto de la pantalla. */
+  contain: layout paint;
+}
+/* Navegador sin `aspect-ratio` (WebView antiguo del target móvil): se fija una
+   altura ESTÁTICA en lugar de un mínimo dinámico, para que tampoco haya saltos. */
+@supports not (aspect-ratio: 4 / 3) {
+  .lienzo-divisiones-rigido .planta-unica-lienzo {
+    height: 420px;
+  }
+}
+
+/* Miniatura FIJA del contexto superior cuando no hay un nivel padre resoluble
+   (raíz de la ubicación o planta sin fijar). Ocupa el cuadrante izquierdo para
+   que NUNCA quede con el plano del nodo ACTIVO —el espejo entre columnas— ni
+   con el contenido de un nivel anterior. Ver pintarAncla() en
+   lib/mapa/portales/nivelRaizPortales.ts. */
+.ancla-contexto-vacio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  padding: 18px 16px;
+  border: 2px dashed #d1d5db;
+  border-radius: 16px;
+  background: repeating-linear-gradient(
+    135deg,
+    #f9fafb 0 12px,
+    #f3f4f6 12px 24px
+  );
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #6b7280;
+}
+
+/* -----------------------------------------------------------------------------
    7. MINI-MAPA AMPLIADO DEL NIVEL INICIAL (Planta ➔ Habitaciones)
    El lienzo del nivel raíz usa el MISMO motor gráfico del interior recursivo,
    pero a la escala máxima y a todo el ancho del panel derecho: el operador

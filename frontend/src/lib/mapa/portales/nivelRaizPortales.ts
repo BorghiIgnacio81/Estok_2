@@ -110,6 +110,22 @@ export async function renderNivelRaiz(): Promise<void> {
 }
 
 /**
+ * MINIATURA FIJA del contexto superior cuando NO hay un nivel padre resoluble
+ * (planta sin fijar en un Estok de varias plantas, habitación fuera de la caché
+ * de ubicaciones, contenedor sin padre en la pila).
+ *
+ * Existe para que el cuadrante izquierdo NUNCA conserve el contenido del nivel
+ * anterior —y por lo tanto tampoco pueda mostrar el plano del nodo ACTIVO, que
+ * espejaría la columna central—. Reemplaza el silencio (host con datos viejos)
+ * por un recordatorio neutro de que la izquierda es el CONTEXTO, no el nivel.
+ */
+function pintarContextoVacio(hostId: string, mensaje: string): void {
+  const host = el(hostId);
+  if (!host) return;
+  host.innerHTML = `<div class="ancla-contexto-vacio" data-ancla-vacia>${mensaje}</div>`;
+}
+
+/**
  * LEY 1 · ANCLA IZQUIERDA: dibuja el mapa del NIVEL SUPERIOR. El nodo activo se
  * resalta aparte por identidad (`resaltarSeleccionIzquierda`). NUNCA dibuja el
  * interior del activo → se mata el espejo entre ambos cuadrantes.
@@ -117,6 +133,9 @@ export async function renderNivelRaiz(): Promise<void> {
  * Esta ancla NO se apaga jamás, tampoco en un ESPACIO FINAL: cuando el activo es
  * un Estante/Cajón/Caja, el cuadrante izquierdo sigue mostrando el plano del
  * padre (habitación o contenedor) con la pieza terminal en NARANJA.
+ *
+ * Cuando el padre NO se puede resolver se pinta una MINIATURA FIJA
+ * (`pintarContextoVacio`) en lugar de dejar el host con el render anterior.
  */
 export async function pintarAncla(
   izquierdo: PanelIzquierdo,
@@ -132,6 +151,13 @@ export async function pintarAncla(
     // del arrastre inter-cuadrantes (derecha → izquierda).
     if (plantaId) {
       await pintarHabitacionesEn(HOSTS.plantaConHabitaciones, plantaId, activo.id, true);
+    } else {
+      // RAÍZ SIN PLANTA FIJADA: no hay «plano del padre» que dibujar. Se muestra
+      // la miniatura fija de la propiedad en vez de reciclar un plano anterior.
+      pintarContextoVacio(
+        HOSTS.plantaConHabitaciones,
+        '🏠 <strong>Vista general de la propiedad</strong><br />Elegí una planta para ver acá el plano del nivel superior.',
+      );
     }
     return;
   }
@@ -146,10 +172,26 @@ export async function pintarAncla(
           detail: { room, esContextoAncla: true },
         }),
       );
+      return;
     }
+    // PADRE IRRESOLUBLE: se apaga el montaje del Visor para que la izquierda no
+    // quede mostrando el cuarto de un nivel anterior (nunca el del nodo activo).
+    window.dispatchEvent(
+      new CustomEvent('estok:habitacion-seleccionada', {
+        detail: { room: null, esContextoAncla: true },
+      }),
+    );
     return;
   }
-  if (izquierdo === 'grillaNodo' && superior) {
+  if (izquierdo === 'grillaNodo') {
+    if (!superior) {
+      // Sin padre contenedor no hay sub-grilla que dibujar: miniatura fija.
+      pintarContextoVacio(
+        HOSTS.grillaNodo,
+        '📦 <strong>Vista general del cuarto</strong><br />El espacio activo está en la raíz: no tiene un nivel superior que dibujar.',
+      );
+      return;
+    }
     // El Visor Contenedor Grande dibuja la sub-grilla del SUPERIOR con el hijo
     // activo en naranja. Se publica como DESTAQUE (`estok:mueble-destacado`), NO
     // como una NAVEGACIÓN: reutilizar `estok:mueble-seleccionado` acá convertía el

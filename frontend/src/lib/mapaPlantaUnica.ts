@@ -391,6 +391,15 @@ export function renderLienzoElastico(opts: {
    * Los espacios VIRTUALES (limbo «En Tránsito») se excluyen SIEMPRE.
    */
   excluirSinGeometria?: boolean;
+  /**
+   * LIENZO RÍGIDO (anti-salto · anti-deformación): agrega la clase modificadora
+   * `lienzo-divisiones-rigido` a la raíz del lienzo. La usa el editor de
+   * divisiones de Almacenamiento (lib/mapa/portales/editorDivisionesPortales.ts)
+   * para que el mapa 2D del nivel activo conserve SIEMPRE la misma proporción
+   * (`aspect-ratio` fijo, styles/portales-recursivos.css §6-bis): agregar,
+   * seleccionar o mover divisiones no puede volver a medir su alto/ancho.
+   */
+  rigido?: boolean;
 }): string {
   const {
     items: itemsRecibidos,
@@ -401,6 +410,7 @@ export function renderLienzoElastico(opts: {
     permiteDuplicar,
     permiteDesvincular,
     excluirSinGeometria,
+    rigido,
   } = opts;
   const items = (itemsRecibidos ?? []).filter(
     (item) =>
@@ -416,7 +426,7 @@ export function renderLienzoElastico(opts: {
       ? `<div class="pu-vacio">${escapeHtml(textoVacio || 'Sin espacios todavía. Usá el botón de creación para inyectar el primero.')}</div>`
       : '';
   return `
-  <div class="lienzo-elastico-raiz" data-lienzo-elastico>
+  <div class="lienzo-elastico-raiz${rigido === true ? ' lienzo-divisiones-rigido' : ''}" data-lienzo-elastico>
     <div class="planta-unica-cab">
       ${botonCrear}
       <button type="button" class="planta-unica-fusionar" data-fusionar disabled title="Seleccioná 2 o más espacios para fusionarlos en un único espacio en «L»">🔗 Fusionar Espacios</button>
