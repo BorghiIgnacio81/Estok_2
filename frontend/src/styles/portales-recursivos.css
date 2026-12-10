@@ -258,10 +258,10 @@
   border-radius: 14px;
 }
 
-/* El botón flotante «+ Nuevo Objeto» de celulares YA NO depende de la canasta:
-   el pie dejó de ser una barra fija con `max-height: 42vh` y ahora vive en el
-   flujo del documento (§1), así que no hay nada que esquivar. Su altura queda
-   fija en styles/inventario.css (§1.5 `--flotante-alta`). */
+/* NOTA: el botón flotante «+ Nuevo Objeto» de celulares ya NO existe (se retiró
+   por completo junto con su variante y sus estilos en styles/inventario.css) y
+   la canasta del pie vive en el flujo del documento (§1): no hay FAB que
+   esquivar ni que reposicionar. */
 
 
 /* -----------------------------------------------------------------------------

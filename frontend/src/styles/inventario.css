@@ -25,7 +25,6 @@
   --estok-naranja-borde: #fdba74;     /* borde naranja suave */
   --estok-azul: #1d4ed8;              /* blue-700 (acción primaria) */
   --estok-azul-hover: #1e40af;        /* blue-800 (hover) */
-  --accion-flotante-medida: 3.5rem;   /* 56px del botón flotante */
 }
 
 /* -----------------------------------------------------------------------------
@@ -112,59 +111,16 @@
   }
 }
 
-/* --- 1.3 FLOTANTE: círculo naranja estricto #f97316 fijo (móvil) ------------ */
-.boton-accion-rapida--flotante {
-  position: fixed;
-  right: 1.5rem;
-  bottom: 1.5rem;
-  z-index: 40;
-  width: var(--accion-flotante-medida);
-  height: var(--accion-flotante-medida);
-  border-radius: 9999px;
-  background: var(--estok-naranja);
-  color: #ffffff;
-  box-shadow: 0 10px 15px -3px rgba(249, 115, 22, 0.4),
-    0 4px 6px -4px rgba(0, 0, 0, 0.1);
-}
-
-.boton-accion-rapida--flotante:hover {
-  background: var(--estok-naranja-fuerte);
-}
-
-.boton-accion-rapida--flotante:active {
-  transform: scale(0.94);
-}
-
-.boton-accion-rapida--flotante:focus-visible {
-  outline: 2px solid var(--estok-naranja);
-  outline-offset: 2px;
-}
-
-.boton-accion-rapida--flotante .boton-accion-rapida__svg {
-  width: 1.75rem;
-  height: 1.75rem;
-}
-
-/* --- 1.4 VISIBILIDAD MÓVIL: el flotante reemplaza a la cabecera en desktop ---
-   Se define acá (CSS SIN `@layer`) y NO con `lg:hidden` de Tailwind: en v4 las
-   utilidades viven en `@layer utilities` y el CSS sin capa siempre les gana,
-   así que `lg:hidden` NO ocultaría este botón. */
-@media (min-width: 1024px) {
-  .boton-accion-rapida--solo-movil {
-    display: none;
-  }
-}
-
-/* --- 1.5 FLOTANTE ALTA: círculo «+» de Almacenamiento en celulares.
-   La canasta del pie dejó de ser una barra FIJA (`bottom: 0; z-index: 40`) y
-   ahora vive en el flujo normal de la página (styles/portales-recursivos.css §1),
-   así que el botón ya no tiene que esquivarla con `calc(42vh + …)`: se eleva lo
-   justo para no quedar tapado por el botón de chat del layout base
-   (`#chatContainer`, `fixed bottom-4 right-4 z-50`, 48 px). */
-.boton-accion-rapida--flotante-alta {
-  bottom: 5.5rem;
-  z-index: 41;
-}
+/* -----------------------------------------------------------------------------
+   1.3 VARIANTE FLOTANTE (FAB) · ELIMINADA
+   -----------------------------------------------------------------------------
+   El círculo naranja «+» que flotaba en Almacenamiento/Objetos se retiró por
+   completo (era un huérfano de UI: duplicaba CTAs de la cabecera y quedaba
+   tapado por el botón de chat del layout). Con él se fueron `.boton-accion-
+   rapida--flotante`, `--flotante-alta`, `--solo-movil`, el token
+   `--accion-flotante-medida` y la variante `flotante` del componente
+   components/ui/BotonAccionRapida.astro. Quedan sólo `inline` y `cabecera`.
+   -------------------------------------------------------------------------- */
 
 /* -----------------------------------------------------------------------------
    2. CONTENEDORES DE SCROLL TÁCTIL (paneles/columnas con gesto propio)

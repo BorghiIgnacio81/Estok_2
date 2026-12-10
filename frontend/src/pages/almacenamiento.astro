@@ -15,8 +15,6 @@ import AuthGuard from '../components/AuthGuard.astro';
 import OnboardingBienvenida from '../components/OnboardingBienvenida.astro';
 import LoadingState from '../components/LoadingState.astro';
 import ErrorState from '../components/ErrorState.astro';
-// Botón "+" unificado: variante flotante móvil (sobre la bandeja inferior fija).
-import BotonAccionRapida from '../components/ui/BotonAccionRapida.astro';
 // Canasta del cuadrante derecho del visor («Espacio Final») — Lote 31 · punto 2:
 // host + hoja de estilos dedicada de la canasta del fin de cadena.
 import CanastaCuadranteDerecho from '../components/CanastaCuadranteDerecho.astro';
@@ -446,13 +444,12 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
   <!-- Modal «🖨️ Imprimir QRs»: etiquetas QR en PDF (hoja A4) para las cajas. -->
   <ModalImprimirQR />
 
-  <!-- Acción rápida móvil: "+ Nuevo Objeto", por ENCIMA de la bandeja inferior fija. -->
-  <BotonAccionRapida
-    variante="flotante"
-    href="/objetos/nuevo"
-    etiqueta="Nuevo Objeto"
-    class="boton-accion-rapida--solo-movil boton-accion-rapida--flotante-alta"
-  />
+  <!-- ⛔ FAB «+ Nuevo Objeto» ELIMINADO (fix UI/UX): el botón flotante circular
+       naranja era huérfano en esta vista — flotaba sobre el lienzo sin relación
+       con el flujo y su única acción ya vive en la cabecera («Nueva caja /
+       contenedor») y en la navegación móvil. No volver a montarlo acá: la
+       variante `flotante` de components/ui/BotonAccionRapida.astro también fue
+       removida junto con sus estilos (styles/inventario.css). -->
 </BaseLayout>
 
 <script>
