@@ -421,13 +421,12 @@ import CarruselObjetosXL from '../components/objetos/CarruselObjetosXL.astro';
     }
   </style>
 
-  <!-- Acción rápida móvil: "+ Nuevo Objeto". En desktop ya está la botonera superior. -->
-  <BotonAccionRapida
-    variante="flotante"
-    href="/objetos/nuevo"
-    etiqueta="Nuevo Objeto"
-    class="boton-accion-rapida--solo-movil"
-  />
+  <!-- BOTÓN FLOTANTE «+ Nuevo Objeto» ELIMINADO (móvil): era un duplicado
+       huérfano de la CTA ilustrada de la botonera superior (`variante="cabecera"`,
+       visible también en celular) y quedaba TAPADO por el botón de chat del
+       layout base (`#chatContainer`, fixed bottom-4 right-4 z-50), así que el
+       toque sobre el «+» no llegaba a abrir el alta. La acción sigue disponible
+       en la cabecera y en la barra de navegación móvil. -->
 
   <!-- ESCÁNER QR - modal de cámara (contenido + ruta de ubicación completa). -->
   <EscanerQrModal />

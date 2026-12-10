@@ -14,7 +14,8 @@
 //   Muebles contenedores movibles: 🧳 baúl · 🗃️ cajonera común.
 //   Muebles inmuebles fijos (no contenedores): 🚽 inodoro.
 //   Muebles contenedores inmuebles: 🗄️ ropero empotrado.
-//   Cajas: 📦 (siempre movibles, contenedoras y contenidas).
+//   Cajas: 📦 (siempre movibles, contenedoras y contenidas). Las CAJAS LLENAS
+//          declaradas como Objeto (`esta_llena`) también: son bultos contenedor.
 //   Objetos sueltos: 🧸 (contenidos directamente en una habitación sin mueble).
 //
 // 100% puro: sin estado, sin DOM y sin dependencias (evita ciclos de importación).
@@ -25,6 +26,27 @@ import type { PiezaTaxonomica } from './taxonomiaContenedor';
 
 /** Icono base de un ambiente/espacio desconocido (habitación común). */
 export const ICONO_ESPACIO = '🏠';
+
+/**
+ * ICONO ESTÁNDAR DE CAJA DE CARTÓN. Es el rótulo de TODO bulto contenedor:
+ * cajas físicas (`tipo='CAJA'`) y Objetos declarados caja —incluidas las CAJAS
+ * LLENAS / lote en foto (`esta_llena=true`)— con o sin fotos. Fuente única del
+ * ícono: la consumen la canasta «Elementos por ubicar» (bandejaPestanas.ts), el
+ * Visor, los minimapas y la Mudanza.
+ */
+export const ICONO_CAJA = '📦';
+
+/**
+ * Pieza + MARCAS EXPLÍCITAS DE CONTENEDOR. Un `Objeto` puede ser una caja sin
+ * dejar de ser un Objeto (`es_contenedor = true`) o por haber fotografiado su
+ * contenido como lote (`esta_llena = true`): en los dos casos el ícono correcto
+ * es la caja de cartón, nunca el osito de los objetos sueltos.
+ */
+export type PiezaIcono = PiezaTaxonomica & {
+  es_contenedor?: boolean | null;
+  esta_llena?: boolean | null;
+};
+
 
 /** Normaliza un nombre: minúsculas, sin acentos, sin bordes. */
 function normalizar(valor: unknown): string {
@@ -87,11 +109,17 @@ const REGLAS_MUEBLE: readonly ReglaIcono[] = [
  */
 export function iconoDeMuebleReconocido(
   nombre?: string | null,
-  pieza?: PiezaTaxonomica | null,
+  pieza?: PiezaIcono | null,
 ): string {
   const t = tipoFisico(pieza);
-  if (t === TIPO_CAJA) return '📦';
-  if (t === TIPO_OBJETO) return '🧸';
+  if (t === TIPO_CAJA) return ICONO_CAJA;
+  if (t === TIPO_OBJETO) {
+    // CAJA LLENA / OBJETO DECLARADO CAJA: el registro ES el bulto contenedor
+    // (`es_contenedor` o `esta_llena`), así que se rotula con la caja de cartón
+    // estándar 📦 y NUNCA con el osito 🧸 reservado a los objetos sueltos.
+    const esContenedor = pieza?.es_contenedor === true || pieza?.esta_llena === true;
+    return esContenedor ? ICONO_CAJA : '🧸';
+  }
   if (t === TIPO_CONJUNTO) return '🗃️';
   const base = normalizar(nombre);
   for (const regla of REGLAS_MUEBLE) {

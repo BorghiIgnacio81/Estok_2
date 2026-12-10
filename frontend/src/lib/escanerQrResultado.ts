@@ -21,6 +21,11 @@ import {
   type ContenedorResuelto,
   type ObjetoApi,
 } from './escanerQrContenido';
+// ICONO ESTÁNDAR DE CAJA DE CARTÓN (fuente única) + regla ÚNICA de «Objeto
+// declarado caja / caja llena»: la miniatura de respaldo de un contenedor NUNCA
+// es el osito 🧸 de los objetos sueltos.
+import { ICONO_CAJA } from './iconosFisicos';
+import { esObjetoContenedor } from './taxonomiaContenedor';
 import { textoQrEliminado, type QrEliminadoInfo } from './escanerQrEliminados';
 
 /** Crea un nodo con clases y texto (SIEMPRE textContent: nunca HTML crudo). */
@@ -100,7 +105,10 @@ function bloqueSeccion(titulo: string, filas: HTMLElement[], vacio: string): HTM
 function miniaturaObjeto(objeto: ObjetoApi): HTMLElement {
   const foto = fotoDeObjeto(objeto);
   if (!foto) {
-    return crear('span', 'shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 text-base', '🧸');
+    // CAJA LLENA / OBJETO DECLARADO CAJA: el respaldo es la caja de cartón 📦,
+    // nunca el osito 🧸 reservado a los objetos sueltos.
+    const icono = esObjetoContenedor(objeto) ? ICONO_CAJA : '🧸';
+    return crear('span', 'shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 text-base', icono);
   }
   const img = crear('img', 'h-10 w-10 shrink-0 rounded-lg bg-gray-100 object-cover');
   img.src = foto;

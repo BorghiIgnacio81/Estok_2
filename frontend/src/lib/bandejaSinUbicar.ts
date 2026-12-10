@@ -9,9 +9,11 @@
 //     reserva su espacio con `md:pr-80` y arranca con PADDING IZQUIERDO CERO, de
 //     modo que el mapa interactivo se apoya contra el borde izquierdo y el panel
 //     derecho nunca pisa el canvas.
-//   · CELULARES (block md:hidden) → barra HORIZONTAL fija en el MARGEN INFERIOR
-//     (`#bandejaSinUbicarMovil`): el panel derecho flotante se APAGA por completo
-//     y la canasta viaja al pie de la página.
+//   · CELULARES (block md:hidden) → ACORDEÓN VERTICAL al PIE DEL DOCUMENTO, en
+//     FLUJO RELATIVO (`#bandejaSinUbicarMovil`, `.bandeja-movil`): el panel
+//     derecho flotante se APAGA por completo y la canasta ocupa su lugar en la
+//     página, así que al desplegar una categoría EMPUJA el contenido en vez de
+//     taparlo (ver styles/portales-recursivos.css §1).
 //   · CUADRANTE DERECHO DEL VISOR (Lote 31 · punto 2) → en el fin de cadena
 //     «Espacio Único» (ambiente sin muebles internos) la canasta se INTEGRA al
 //     cuadrante derecho del visor (`#canastaCuadranteContenido`, dentro de

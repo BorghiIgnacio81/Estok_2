@@ -39,6 +39,10 @@ import { ASSET_CAJA } from './assetsUi';
 // ICONO CANÓNICO DEL OBJETO + FOTO REAL: la minifoto de cada chip se resuelve con
 // la fuente ÚNICA de las listas (lib/objetos/minifotoObjeto.ts).
 import { tieneFotoObjeto, urlImagenObjeto } from './objetos/minifotoObjeto';
+// ICONO ESTÁNDAR DE CAJA DE CARTÓN (📦): fuente única compartida con el Visor,
+// los minimapas y la Mudanza (lib/iconosFisicos.ts). Una CAJA LLENA declarada
+// como Objeto se rotula con la caja, nunca con el osito de los objetos sueltos.
+import { ICONO_CAJA } from './iconosFisicos';
 
 const IMG_CONTENEDOR_PEQUENO = ASSET_CAJA;
 
@@ -97,17 +101,20 @@ function chipObjeto(o: ObjetoBandeja): ChipBandeja {
 }
 
 /**
- * Chip de un OBJETO CONTENEDOR (caja declarada por `es_contenedor=true`, por la
- * categoría «Cajas y Contenedores» o por su rótulo numerado). Conserva
- * `tipo='objeto'` a propósito: el registro físico es un Objeto y el arrastre
- * debe seguir persistiendo por PUT /objetos/{id}. Sólo cambia la iconografía y
- * la pestaña donde se lista.
+ * Chip de un OBJETO CONTENEDOR (caja declarada por `es_contenedor=true`, por
+ * CAJA LLENA / lote en foto `esta_llena=true`, por la categoría «Cajas y
+ * Contenedores» o por su rótulo numerado). Conserva `tipo='objeto'` a propósito:
+ * el registro físico es un Objeto y el arrastre debe seguir persistiendo por
+ * PUT /objetos/{id}. Sólo cambia la iconografía y la pestaña donde se lista.
  */
 function chipObjetoContenedor(o: ObjetoBandeja): ChipBandeja {
   return {
     id: o.id,
     nombre: o.nombre,
     tipo: 'objeto',
+    // ÍCONO ESTÁNDAR DE CAJA DE CARTÓN: una caja (llena o no, con o sin fotos)
+    // NUNCA se rotula con el osito 🧸 de los objetos sueltos.
+    icono: ICONO_CAJA,
     // MINIFOTO de la caja declarada como Objeto (foto real) o el ícono de caja.
     img: tieneFotoObjeto(o) ? urlImagenObjeto(o) : IMG_CONTENEDOR_PEQUENO,
     enTransito: objetoSinEspacio(o),

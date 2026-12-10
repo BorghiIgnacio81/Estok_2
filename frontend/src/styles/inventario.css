@@ -155,11 +155,14 @@
   }
 }
 
-/* --- 1.5 FLOTANTE ALTA: por encima de la bandeja inferior fija de Almacenamiento.
-   `.bandeja-fixed` es position:fixed; bottom:0; z-index:40, y la página reserva
-   pb-36 (144px); se eleva el botón a 9.5rem (152px) y z-index 41. */
+/* --- 1.5 FLOTANTE ALTA: círculo «+» de Almacenamiento en celulares.
+   La canasta del pie dejó de ser una barra FIJA (`bottom: 0; z-index: 40`) y
+   ahora vive en el flujo normal de la página (styles/portales-recursivos.css §1),
+   así que el botón ya no tiene que esquivarla con `calc(42vh + …)`: se eleva lo
+   justo para no quedar tapado por el botón de chat del layout base
+   (`#chatContainer`, `fixed bottom-4 right-4 z-50`, 48 px). */
 .boton-accion-rapida--flotante-alta {
-  bottom: 9.5rem;
+  bottom: 5.5rem;
   z-index: 41;
 }
 

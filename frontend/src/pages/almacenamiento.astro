@@ -310,14 +310,16 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
 
     <!-- =========================================================================
          CANASTA DE CELULARES (block md:hidden): el panel derecho flotante se apaga
-         por completo y la canasta vuelve al MARGEN INFERIOR como ACORDEÓN VERTICAL
-         fijo: cada categoría es una fila plegable y su lista de objetos se despliega
-         hacia abajo, sin scroll horizontal (flecha ▸/▾ + foco suave). Misma lógica y
-         mismos chips (src/lib/bandejaSinUbicar.ts + bandejaChipHtml.ts).
+         por completo y la canasta viaja al PIE DEL DOCUMENTO EN FLUJO NORMAL
+         (`flex flex-col relative`, sin `fixed` ni z-index): ocupa su lugar en la
+         página y, al desplegar una categoría, la lista EMPUJA el contenido de
+         arriba en vez de taparlo o solaparlo. Cada categoría es una fila plegable
+         del acordeón vertical (flecha ▸/▾ + foco suave). Misma lógica y mismos
+         chips (src/lib/bandejaSinUbicar.ts + bandejaChipHtml.ts).
          ========================================================================= -->
     <aside id="bandejaSinUbicarMovil"
-      class="bandeja-movil flex md:hidden fixed bottom-0 left-0 right-0 z-40"
-      aria-label="Canasta inferior de elementos por ubicar">
+      class="bandeja-movil flex flex-col md:hidden relative w-full"
+      aria-label="Canasta de elementos por ubicar al pie de la página">
       <div class="bandeja-movil-cab">
         <span class="bandeja-titulo">🧺 Elementos por ubicar</span>
         <span data-contador-bandeja class="bandeja-contador">0</span>

@@ -3,9 +3,10 @@
    -----------------------------------------------------------------------------
    1. Responsive híbrido dual de la canasta «🧺 Elementos por ubicar»:
         · Escritorio (≥768px) → panel VERTICAL flotante anclado a la derecha.
-        · Celulares  (<768px) → barra ACORDEÓN fija en el margen inferior: cada
-          categoría es una fila plegable y su lista se despliega hacia abajo, sin
-          scroll horizontal (§1.c).
+        · Celulares  (<768px) → ACORDEÓN VERTICAL al pie del documento, en FLUJO
+          RELATIVO: cada categoría es una fila plegable y su lista se despliega
+          hacia abajo EMPUJANDO la página (nunca solapa los mapas), sin scroll
+          horizontal (§1.c).
       Las reglas van SIN @layer a propósito: en Tailwind v4 las utilidades viven
       en @layer utilities y el CSS sin capa siempre les gana, así que `hidden`
       NO alcanzaría para apagar el panel derecho en celulares.
@@ -31,20 +32,26 @@
   }
 }
 
-/* Barra del margen inferior (celulares): ACORDEÓN VERTICAL de la canasta. */
+/* Barra del PIE (celulares): ACORDEÓN VERTICAL de la canasta EN FLUJO RELATIVO.
+   Antes era una CAPA FIJA (`position: fixed; bottom: 0; z-index: 40`) con
+   `max-height: 42vh`: el acordeón se desplegaba SOBRE el lienzo y tapaba los
+   mapas. Ahora ocupa su lugar al final del documento y CRECE con su contenido,
+   así que al abrir una categoría EMPUJA la página hacia arriba (scroll natural)
+   sin solapar nunca el contenido superior. */
 .bandeja-movil {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  /* Alto acotado: el acordeón se despliega hacia abajo y, si hay muchos bultos,
-     la lista scrollea DENTRO de la barra (nunca empuja la página). El botón
-     flotante «+ Nuevo Objeto» se eleva con este mismo valor (ver §3). */
-  max-height: 42vh;
+  position: relative;
+  z-index: auto;
+  width: 100%;
+  margin-top: 1rem;
   padding: 10px 12px 12px;
   background: rgba(255, 255, 255, 0.98);
-  border-top: 1px solid #e5e7eb;
-  box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  overflow: visible;
 }
 
 /* -----------------------------------------------------------------------------
@@ -251,14 +258,10 @@
   border-radius: 14px;
 }
 
-/* El botón flotante «+ Nuevo Objeto» de celulares se eleva sobre la barra nueva.
-   El valor espeja el `max-height` de `.bandeja-movil` (§1): si cambia uno, cambia
-   el otro, o el botón queda tapado por el acordeón desplegado. */
-@media (max-width: 1023px) {
-  .boton-accion-rapida--flotante-alta {
-    bottom: calc(42vh + 0.75rem);
-  }
-}
+/* El botón flotante «+ Nuevo Objeto» de celulares YA NO depende de la canasta:
+   el pie dejó de ser una barra fija con `max-height: 42vh` y ahora vive en el
+   flujo del documento (§1), así que no hay nada que esquivar. Su altura queda
+   fija en styles/inventario.css (§1.5 `--flotante-alta`). */
 
 
 /* -----------------------------------------------------------------------------

@@ -27,6 +27,7 @@ import type { CajaEstadoFuente } from '../../cajaEstadoBadge';
 import { ICONO_CONTENEDOR } from '../../listadoObjetosEnContenedor';
 // Ícono canónico del objeto según su categoría (/mueble.webp · /fluffy-objeto.webp).
 import { iconoDeObjeto } from '../../iconoObjeto';
+import { esObjetoContenedor } from '../../taxonomiaContenedor'; // Objeto-caja / caja llena → 📦 (regla única)
 // Iconografía de interfaz (rutas WebP optimizadas) en UN solo módulo.
 import { ASSET_CAJA, ASSET_MUEBLE } from '../../assetsUi';
 
@@ -177,7 +178,7 @@ function itemObjeto(obj: ObjetoArbol, origen: OrigenItemMovil): ItemListaMovil {
     contenedor,
     categoria,
     categoriaClave: categoriaId || (categoria ? 'n:' + normalizarTexto(categoria) : ''),
-    tipoEtiqueta: '🧸 Objeto',
+    tipoEtiqueta: esObjetoContenedor(obj) ? '📦 Caja / Contenedor' : '🧸 Objeto',
     estado: texto(obj.estado_conservacion),
     decision: texto(obj.owner_action),
     esLlena: obj.esta_llena === true,

@@ -13,10 +13,11 @@
 //   · Tocar la categoría YA abierta la PLIEGA (flecha ▸); tocar otra la despliega
 //     (flecha ▾) — es lo que comunica el indicador de estado.
 //   · El panel de ESCRITORIO nunca se pliega: este módulo sólo se consulta para
-//     el host de la barra inferior.
-//   · Al desplegar, el contenido recién abierto recibe un FOCO SUAVE (destello
-//     ámbar de una pasada + desplazamiento suave dentro de la barra) para que el
-//     operador vea de inmediato qué pasó.
+//     el host de la canasta del pie.
+//   · La canasta del pie vive en FLUJO RELATIVO (no es una capa fija): al
+//     desplegar, el cuerpo EMPUJA la página y el contenido de arriba nunca queda
+//     tapado. Además recibe un FOCO SUAVE (destello ámbar de una pasada +
+//     desplazamiento suave) para que el operador vea de inmediato qué pasó.
 // =============================================================================
 
 /** Clave del host de la barra inferior (contenedor del acordeón). */

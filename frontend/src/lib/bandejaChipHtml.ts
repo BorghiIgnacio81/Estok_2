@@ -27,6 +27,14 @@ export interface ChipBandeja {
   tipo: 'contenedor' | 'objeto';
   img: string;
   /**
+   * ÍCONO DEL RÓTULO (📦 caja de cartón · 🧸 objeto). Se deriva de `tipo` cuando
+   * no viaja explícito, pero un OBJETO declarado CAJA/CONTENEDOR —incluidas las
+   * cajas LLENAS (`esta_llena`, con o sin fotos)— conserva `tipo='objeto'` por el
+   * contrato de arrastre y AUN ASÍ debe rotularse con el ícono de caja: lo fija
+   * `bandejaPestanas.ts` (`chipObjetoContenedor`).
+   */
+  icono?: string;
+  /**
    * 🧳 EN TRÁNSITO: el bulto está registrado en la zona VIRTUAL «En Tránsito»
    * (limbo de mudanza) o sin espacio físico asignado. El chip lo rotula para
    * que el operador sepa POR QUÉ aparece en la pestaña y pueda arrastrarlo.
@@ -54,7 +62,9 @@ function fichaDe(chip: ChipBandeja): string {
 export function chipHtml(chip: ChipBandeja): string {
   const claseImg =
     chip.tipo === 'objeto' ? 'bandeja-chip-img bandeja-chip-img-objeto' : 'bandeja-chip-img';
-  const eco = chip.tipo === 'contenedor' ? '📦' : '🧸';
+  // ÍCONO DEL RÓTULO: manda el explícito del chip (una caja llena declarada como
+  // Objeto se rotula 📦, no 🧸) y, si no viene, el de su naturaleza física.
+  const eco = chip.icono || (chip.tipo === 'contenedor' ? '📦' : '🧸');
   // 🧳 RÓTULO «EN TRÁNSITO»: el bulto registrado en la zona virtual «En Tránsito»
   // no tiene espacio físico; el chip lo dice para que se entienda que está acá
   // para ser asignado a un espacio o a una caja.
