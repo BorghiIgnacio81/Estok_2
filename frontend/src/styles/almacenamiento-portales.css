@@ -600,60 +600,13 @@ body [data-grupo-resize] {
 }
 
 /* -----------------------------------------------------------------------------
-   PLANO DEL ESPACIO ACTIVO · SUBDIVISIONES EN EL CUADRANTE IZQUIERDO
+   LEY 1 · EL CUADRANTE IZQUIERDO SÓLO DIBUJA EL CONTEXTO PADRE
    -----------------------------------------------------------------------------
-   Al ingresar a un mueble/espacio con subdivisiones internas (ej. las 4 de
-   «Armario Espejo») el cuadrante izquierdo dibuja la silueta vectorial de CADA
-   subdivisión (lib/mapa/portales/planoSubdivisionesActivo.ts):
-     · clic / Enter / Espacio → PORTAL: se ingresa a su interior,
-     · arrastre del panel derecho → DROP: se guarda DENTRO de esa subdivisión
-       (lib/mapa/portales/dropZonasAncla.ts).
-   El motor de dibujo es el ÚNICO de la app (lib/minimapa.ts vía
-   lib/mapa/portales/lienzoHijos.ts): acá sólo se enmarca y se rotula.
+   El plano 2D del mueble/espacio ACTIVO (sus divisiones internas) vive
+   ÚNICAMENTE en la columna central (lib/mapa/portales/editorDivisionesPortales
+   .ts). La izquierda dibuja el plano del NIVEL SUPERIOR con la pieza activa en
+   NARANJA. El bloque `.portal-plano-subdivisiones*` se eliminó junto con su
+   host (planoSubdivisionesActivo.ts) porque replicaba ese plano en las dos
+   columnas al mismo tiempo.
    ----------------------------------------------------------------------------- */
-.portal-plano-subdivisiones {
-  margin-top: 6px;
-  padding: 10px 12px 12px;
-  border: 1px solid #fdba74;
-  border-radius: 16px;
-  background: #fffbf5;
-}
 
-.portal-plano-subdivisiones-cab {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-}
-
-.portal-plano-subdivisiones-titulo {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #9a3412;
-}
-
-.portal-plano-subdivisiones-meta {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #ffedd5;
-  color: #c2410c;
-  white-space: nowrap;
-}
-
-/* El plano ocupa TODO el ancho útil del cuadrante izquierdo. */
-.portal-plano-subdivisiones .portal-lienzo-marco {
-  max-width: 100%;
-}
-
-/* La micro-ayuda del plano se conserva también en el contexto «minimapa padre»
-   (donde las leyendas largas del nivel superior se retiran): es la instrucción de
-   uso del Drop y del clic-para-entrar de estas siluetas. */
-#contenidoPanelIzquierdo.minimapa-padre .portal-plano-subdivisiones .portal-lienzo-tip {
-  display: block !important;
-  font-size: 11px;
-  color: #9a3412;
-}

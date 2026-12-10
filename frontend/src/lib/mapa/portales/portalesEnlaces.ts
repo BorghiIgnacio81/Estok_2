@@ -31,7 +31,6 @@ import {
   profundidad,
 } from './estadoPortales';
 import type { NodoPortal } from './estadoPortales';
-import { HOSTS } from './panelesPortales';
 // COLA ÚNICA DE NAVEGACIÓN: serializa los descensos y espera a que la pantalla
 // deje de refrescarse (ver lib/mapa/portales/navegacionCola.ts).
 import { enColaNavegacion, esperarSinRefresco } from './navegacionCola';
@@ -168,19 +167,14 @@ function conectarPortalesPorDelegacion(): void {
   // la izquierda y la derecha muta al instante a su interior fino, SIN obligar al
   // operador a retroceder de nivel con «⬅ Volver».
   //
-  // EXCEPCIÓN · PLANO DEL ESPACIO ACTIVO: las siluetas del bloque
-  // `#planoSubdivisionesPanel` son HIJAS del espacio abierto (no vecinas del
-  // padre). Tocarlas DESCIENDE a su interior (`data-portal-abrir` + id real).
+  // LEY 1 · CONTEXTO PADRE: la izquierda NUNCA dibuja el plano del espacio activo
+  // (vive en la columna central). Toda silueta tocada acá es, por definición, un
+  // vecino del nivel superior → selección in-place.
   const accionEnIzquierda = (objetivo: HTMLElement | null): void => {
     if (modoLienzoActual() !== 'navegacion') return;
     const destino = vecinoDelAncla(objetivo);
     if (!destino) return;
-    const esHijaDelActivo = Boolean(objetivo?.closest(`#${HOSTS.planoSubdivisiones}`));
-    enColaNavegacion(() =>
-      esHijaDelActivo
-        ? descenderDesdeDerecha(destino.id, destino.tipo)
-        : seleccionarEnIzquierda(destino.id, destino.tipo),
-    );
+    enColaNavegacion(() => seleccionarEnIzquierda(destino.id, destino.tipo));
   };
   slotIzq()?.addEventListener('click', (ev) => {
     accionEnIzquierda(ev.target as HTMLElement | null);

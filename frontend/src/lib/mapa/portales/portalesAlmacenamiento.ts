@@ -49,10 +49,6 @@ import type { ContextoNivel } from './panelesPortales';
 import { pintarAncla, renderNivelRaiz, roomDeCache } from './nivelRaizPortales';
 import { sincronizarBarraComandos } from './barraComandosPortales';
 import { pintarEditorDivisiones } from './editorDivisionesPortales';
-// PLANO VECTORIAL DEL ESPACIO ACTIVO (cuadrante izquierdo): al ingresar a un
-// mueble/espacio con subdivisiones internas dibuja la silueta de CADA una
-// (dropzones receptoras del arrastre del panel derecho + portales de descenso).
-import { pintarPlanoSubdivisiones } from './planoSubdivisionesActivo';
 // PANEL DE CONTENIDO DEL ESPACIO FINAL: reemplaza al lienzo/mapa 2D en los
 // niveles terminales (Estantes, Cajones, Cajas) con tarjetas + zona de suelta.
 import { conectarPanelEspacioFinal, panelEspacioFinalHtml } from './panelEspacioFinal';
@@ -266,8 +262,6 @@ export async function volverARaiz(): Promise<void> {
   interiorActual = null;
   await renderNivelRaiz();
   transicionar();
-  // Sin espacio activo no hay subdivisiones que dibujar en la izquierda.
-  pintarPlanoSubdivisiones(null, null);
 }
 
 // -----------------------------------------------------------------------------
@@ -366,7 +360,6 @@ async function refrescarNivelInterno(): Promise<void> {
     if (!nodo) {
       await renderNivelRaiz();
       transicionar();
-      pintarPlanoSubdivisiones(null, null);
       return;
     }
     // 1) El nodo se re-resuelve contra el padrón por su ID REAL (pudo cambiar su
@@ -384,7 +377,6 @@ async function refrescarNivelInterno(): Promise<void> {
         limpiarRuta();
         await renderNivelRaiz();
         transicionar();
-        pintarPlanoSubdivisiones(null, null);
         return;
       }
     }
@@ -428,12 +420,11 @@ async function refrescarNivelInterno(): Promise<void> {
     const actual = nodoActual() ?? activo;
     await pintarNivel(actual, interiorActual);
     transicionar();
-    // 4-bis) PLANO DEL ESPACIO ACTIVO en el CUADRANTE IZQUIERDO: si el espacio que
-    //      acaba de abrirse tiene subdivisiones internas (ej. las 4 de «Armario
-    //      Espejo») se dibujan sus siluetas vectoriales, cada una receptora del
-    //      arrastre del panel derecho y portal de descenso a su interior. En el
-    //      modo inventario el host queda limpio y oculto (no hay subdivisiones).
-    pintarPlanoSubdivisiones(actual, interiorActual);
+    // 4-bis) LEY 1 · SIN PLANO DEL ACTIVO EN EL CUADRANTE IZQUIERDO: la izquierda
+    //      es el CONTEXTO PADRE (habitación o contenedor superior) y el plano 2D
+    //      del mueble activo vive ÚNICAMENTE en la columna central
+    //      (`pintarNivel` → editorDivisionesPortales.ts). Dibujarlo también acá
+    //      duplicaba el mismo plano en las dos columnas: prohibido reintroducirlo.
     if (!enModoInventario) resaltarSeleccionIzquierda(actual.id);
     // 4-ter) El Visor de Habitación (cuando oficia de ancla) destaca la silueta
     //     elegida en NARANJA. El cuadrante izquierdo NO pinta fichas de texto:
