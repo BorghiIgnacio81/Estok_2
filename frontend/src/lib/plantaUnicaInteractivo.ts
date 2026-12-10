@@ -129,7 +129,9 @@ function conectarRenombrado(opts: OpcionesPlantaUnica): void {
         .forEach((r) => {
           r.nombre = nombre;
         });
-      toast(`🔗 Espacio fusionado renombrado a «${nombre}» en todas sus partes.`);
+      // Sin toast de éxito: la confirmación viaja por la capa FLOTANTE de
+      // lib/guardadoFlotante.ts (la abre lib/lienzoInteractivo.ts al guardar el
+      // nombre). Un segundo mensaje dentro del panel desplazaría el lienzo.
       opts.notificarCambios();
       return true;
     }
@@ -144,7 +146,7 @@ function conectarRenombrado(opts: OpcionesPlantaUnica): void {
       return false;
     }
     room.nombre = nombre;
-    toast(`✅ Espacio renombrado a «${nombre}».`);
+    // Confirmación SILENCIOSA: la pinta la capa flotante del guardado.
     opts.notificarCambios();
     return true;
   });

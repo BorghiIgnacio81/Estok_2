@@ -76,6 +76,10 @@ import '../styles/almacenamiento-espera.css';
 import '../styles/almacenamiento-fuelle.css';
 // Iconografía de interfaz: rutas canónicas (WebP optimizados) en UN solo módulo.
 import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
+// CONTENEDOR RÍGIDO DEL PLANO 2D (anti layout-shift): reserva el canal del
+// scroll y desactiva el anclaje automático en los hosts que se repintan en
+// caliente, para que guardar o presionar «Enter» no mueva la pantalla.
+import '../styles/almacenamiento-contenedor-rigido.css';
 ---
 
 <AuthGuard />

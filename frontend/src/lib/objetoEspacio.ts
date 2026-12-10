@@ -24,6 +24,9 @@
 import { API_BASE_URL, enviarFormData } from '../services/auth';
 import { camposObjetoEspacioHtml, conectarCamposObjeto } from './objetoEspacioCampos';
 import { showToast } from './toast';
+// Estado del guardado en la capa FLOTANTE (fixed bottom-right): antes vivía en
+// un `<span>` dentro del pie del acordeón y su texto reflowaba el panel.
+import { mostrarEstadoGuardado } from './guardadoFlotante';
 
 /** Nodo mínimo del motor de portales que necesita este bloque. */
 export interface NodoEspacioObjeto {
@@ -52,7 +55,6 @@ export function propiedadesObjetoEspacioHtml(visible: boolean): string {
     ${camposObjetoEspacioHtml()}
     <div class="portal-objeto-propiedades-pie">
       <button type="button" class="portal-objeto-guardar" data-objeto-guardar>💾 Guardar datos del objeto</button>
-      <span class="portal-objeto-guardado" data-objeto-guardado role="status"></span>
     </div>
   </details>`;
 }
@@ -74,7 +76,6 @@ export function conectarPropiedadesObjetoEspacio(
 
   const controlador = conectarCamposObjeto(bloque);
   const btnGuardar = bloque.querySelector<HTMLButtonElement>('[data-objeto-guardar]');
-  const estadoGuardado = bloque.querySelector<HTMLElement>('[data-objeto-guardado]');
   if (!btnGuardar) return;
 
   let datosCargados = false;
@@ -149,7 +150,8 @@ export function conectarPropiedadesObjetoEspacio(
       fotos.forEach((foto) => formData.append('fotos', foto));
 
       btnGuardar.disabled = true;
-      if (estadoGuardado) estadoGuardado.textContent = 'Guardando...';
+      // Progreso FUERA DEL FLUJO: la capa flotante no altera el alto del panel.
+      mostrarEstadoGuardado('guardando', '⏳ Guardando datos…', 0);
       try {
         const res = await enviarFormData(
           `/contenedores/${nodo.id}/guardar_propiedades_objeto/`,
@@ -168,24 +170,21 @@ export function conectarPropiedadesObjetoEspacio(
             Object.values(crudo).flat().join(', ') ||
             'No se pudieron guardar las propiedades.';
           showToast(`❌ ${detalle}`, 'error');
-          if (estadoGuardado) estadoGuardado.textContent = '';
+          mostrarEstadoGuardado('error');
           return;
         }
         // La respuesta trae el estado completo (incluidas las fotos ya
         // persistidas): se repinta el formulario con ella.
         controlador.precargar(data);
         datosCargados = true;
-        if (estadoGuardado) estadoGuardado.textContent = 'Guardado ✓';
+        mostrarEstadoGuardado('guardado', '✔ Datos del objeto guardados');
         showToast('✅ Propiedades del objeto guardadas.', 'success');
         window.dispatchEvent(new CustomEvent('estok:espacios-cambiados'));
       } catch {
         showToast('❌ Error de conexión al guardar las propiedades.', 'error');
-        if (estadoGuardado) estadoGuardado.textContent = '';
+        mostrarEstadoGuardado('error');
       } finally {
         btnGuardar.disabled = false;
-        window.setTimeout(() => {
-          if (estadoGuardado) estadoGuardado.textContent = '';
-        }, 2500);
       }
     })();
   });

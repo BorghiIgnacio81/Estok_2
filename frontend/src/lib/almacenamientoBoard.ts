@@ -283,7 +283,7 @@ export class AlmacenamientoBoard {
         this.programarRecarga();
         return;
       }
-      void conservarViewportAsync(() => this.cargar());
+      void conservarViewportAsync(() => this.cargar({ silencioso: true }));
     }, espera);
   }
 
@@ -322,10 +322,19 @@ export class AlmacenamientoBoard {
     }
   }
 
-  async cargar(): Promise<void> {
+  /**
+   * Re-lectura del padrón + re-render del tablero.
+   *
+   * `silencioso` = refresco de FONDO (post-guardado, latido `estok:espacios-cambiados`):
+   * NO toca `#loadingState` ni desmonta el mapa 2D —el panel sigue visible y con
+   * el scroll intacto mientras llega la respuesta—. El estado de carga global
+   * queda reservado al arranque y al botón «Reintentar».
+   */
+  async cargar(opciones: { silencioso?: boolean } = {}): Promise<void> {
     if (this.cargarPromise) return this.cargarPromise;
+    const silencioso = opciones.silencioso === true;
     this.cargarPromise = (async () => {
-      this.mostrarCargando();
+      if (!silencioso) this.mostrarCargando();
       this.objetosPorContenedor.clear();
       try {
         const estokId = getEstokActivoId();
@@ -361,11 +370,11 @@ export class AlmacenamientoBoard {
         await this.cargarObjetos();
         this.construirArbol();
 
-        this.ocultarCargando();
+        if (!silencioso) this.ocultarCargando();
         this.ocultarError();
         this.render();
       } catch (e: any) {
-        this.ocultarCargando();
+        if (!silencioso) this.ocultarCargando();
         this.mostrarError(e?.message || 'Error de conexión. Verificá que el servidor esté corriendo.');
       } finally {
         this.cargarPromise = null;
@@ -1046,11 +1055,13 @@ export class AlmacenamientoBoard {
       } else {
         const err = await res.json().catch(() => ({}));
         this.toast('❌ ' + this.extraerError(err));
-        await this.cargar();
+        // Refresco de FONDO: el error de la API se informa por toast, pero el
+        // tablero se re-lectura SIN apagar el mapa con el spinner global.
+        await this.cargar({ silencioso: true });
       }
     } catch {
       this.toast('❌ Error de conexión al mover el contenedor.');
-      await this.cargar();
+      await this.cargar({ silencioso: true });
     }
   }
 
@@ -1074,7 +1085,7 @@ export class AlmacenamientoBoard {
       }
       if (res.ok) {
         this.toast('✅ Objeto reubicado en el casillero.');
-        await this.cargar();
+        await this.cargar({ silencioso: true });
         // LATIDO ÚNICO: evento local + marca cross-tab para que /objetos (con su
         // buscador) y las demás pantallas reconsulten el inventario al instante.
         notificarObjetosCambiados({ id });
@@ -1106,7 +1117,7 @@ export class AlmacenamientoBoard {
       }
       if (res.ok) {
         this.toast('✅ Objeto anclado a la ubicación.');
-        await this.cargar();
+        await this.cargar({ silencioso: true });
         notificarObjetosCambiados({ id });
       } else {
         const err = await res.json().catch(() => ({}));
@@ -1150,11 +1161,11 @@ export class AlmacenamientoBoard {
       } else {
         const err = await res.json().catch(() => ({}));
         this.toast('❌ ' + this.extraerError(err));
-        await this.cargar();
+        await this.cargar({ silencioso: true });
       }
     } catch {
       this.toast('❌ Error de conexión al reescalar la habitación.');
-      await this.cargar();
+      await this.cargar({ silencioso: true });
     }
   }
 
@@ -1276,11 +1287,11 @@ export class AlmacenamientoBoard {
       } else {
         const err = await res.json().catch(() => ({}));
         this.toast('❌ ' + this.extraerError(err));
-        await this.cargar();
+        await this.cargar({ silencioso: true });
       }
     } catch {
       this.toast('❌ Error de conexión al guardar la grilla.');
-      await this.cargar();
+      await this.cargar({ silencioso: true });
     }
   }
 
@@ -1299,7 +1310,7 @@ export class AlmacenamientoBoard {
           const res = await fetch(`${API_BASE_URL}/contenedores/${id}/`, { method: 'DELETE', headers: getAuthHeaders() });
           if (res.ok || res.status === 204) {
             this.toast('🗑 Contenedor eliminado.');
-            await this.cargar();
+            await this.cargar({ silencioso: true });
           } else {
             const err = await res.json().catch(() => ({}));
             this.toast('❌ ' + this.extraerError(err));
@@ -1320,7 +1331,7 @@ export class AlmacenamientoBoard {
           const res = await fetch(`${API_BASE_URL}/ubicaciones/${id}/`, { method: 'DELETE', headers: getAuthHeaders() });
           if (res.ok || res.status === 204) {
             this.toast('🗑 Ubicación eliminada.');
-            await this.cargar();
+            await this.cargar({ silencioso: true });
           } else {
             const err = await res.json().catch(() => ({}));
             this.toast('❌ ' + this.extraerError(err));
@@ -1915,7 +1926,7 @@ export class AlmacenamientoBoard {
         this.cerrarModal('ubicacion');
         form.reset();
         this.toast('✅ Ubicación creada.');
-        await this.cargar();
+        await this.cargar({ silencioso: true });
       } else {
         const err = await res.json().catch(() => ({}));
         this.formError('ubiFormError', this.extraerError(err));
@@ -1957,7 +1968,7 @@ export class AlmacenamientoBoard {
         this.cerrarModal('contenedor');
         form.reset();
         this.toast('✅ Contenedor creado.');
-        await this.cargar();
+        await this.cargar({ silencioso: true });
       } else {
         const err = await res.json().catch(() => ({}));
         this.formError('conFormError', this.extraerError(err));

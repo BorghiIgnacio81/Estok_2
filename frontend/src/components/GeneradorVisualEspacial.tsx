@@ -40,6 +40,12 @@ import {
 } from '../lib/generadorVisualEspacial/htmlGenerador';
 import { escapeHtml } from '../lib/escapeHtml';
 import { showToast } from '../lib/toast';
+// «Enter» en los nombres de subdivisión: anula el submit nativo y desenfoca el
+// campo sin cerrar el modal ni desplazar el lienzo de ajuste.
+import { conectarEnterSilencioso } from '../lib/entradaSilenciosa';
+// Progreso del alta en la capa FLOTANTE (fixed bottom-right): el pie del modal
+// no cambia de texto —ni de ancho— mientras las peticiones viajan.
+import { mostrarEstadoGuardado } from '../lib/guardadoFlotante';
 
 /** Contrato que implementa cada nivel para persistir la plantilla. */
 export interface OpcionesGeneradorVisualEspacial extends ParametrosGeneradorEspacial {
@@ -157,9 +163,10 @@ export function abrirGeneradorVisualEspacial(opciones: OpcionesGeneradorVisualEs
   async function insertar(boton: HTMLButtonElement): Promise<void> {
     if (insertando || elementos.length === 0) return;
     insertando = true;
-    const textoOriginal = boton.textContent ?? 'Insertar en el mapa';
     boton.disabled = true;
-    boton.textContent = 'Insertando…';
+    // ZERO LAYOUT SHIFT: el botón conserva su texto y su ancho (el pie del modal
+    // es flex); el progreso se anuncia en la capa FLOTANTE, fuera del flujo.
+    mostrarEstadoGuardado('guardando', '⏳ Insertando espacios…', 0);
     let insertados = 0;
     for (const el of elementos) {
       try {
@@ -171,6 +178,7 @@ export function abrirGeneradorVisualEspacial(opciones: OpcionesGeneradorVisualEs
     insertando = false;
     if (insertados > 0) {
       const sufijo = insertados === 1 ? '' : 's';
+      mostrarEstadoGuardado('guardado', `✔ ${insertados} espacio${sufijo} creado${sufijo}`);
       showToast(
         `✅ ${insertados} espacio${sufijo} insertado${sufijo} desde la plantilla. Arrastralo${sufijo} para retocar.`,
         'success',
@@ -179,9 +187,9 @@ export function abrirGeneradorVisualEspacial(opciones: OpcionesGeneradorVisualEs
       cerrar();
       return;
     }
+    mostrarEstadoGuardado('error', '⚠ No se pudo insertar la plantilla');
     showToast('❌ No se pudo insertar la plantilla. Revisá la conexión e intentá de nuevo.', 'error');
     boton.disabled = false;
-    boton.textContent = textoOriginal;
   }
 
   function cuerpoPaso(): string {
@@ -293,6 +301,9 @@ export function abrirGeneradorVisualEspacial(opciones: OpcionesGeneradorVisualEs
         if (rotulo) rotulo.textContent = input.value;
       });
     });
+    // «Enter» = cerrar la edición del nombre (preventDefault + blur suave), no
+    // un submit nativo del modal ni un repintado que borre el texto escrito.
+    conectarEnterSilencioso(raiz, '[data-gve-nombre]');
 
     raiz.querySelectorAll<HTMLElement>('[data-gve-quitar]').forEach((btn) => {
       btn.addEventListener('click', () => {

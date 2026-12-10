@@ -20,6 +20,17 @@ import { iniciarBloqueoResize } from './bloqueoScrollGesto';
 // la red, ningún panel puede repintarse y destruir el campo enfocado.
 import { iniciarEdicionEspacio } from './edicionEspacioActiva';
 import { reafirmarScroll } from './scrollPreservado';
+// «Enter» silencioso: anula el submit nativo y desenfoca el campo (el `blur`
+// confirma). Fuente ÚNICA de la tecla para todos los campos de nombre.
+import { conectarEnterSilencioso } from './entradaSilenciosa';
+// Señal de guardado FLOTANTE (fixed bottom-right): nunca entra en el flujo del
+// panel, así confirmar un nombre o un tamaño no mueve el lienzo ni un píxel.
+import { guardarSilencioso } from './guardadoFlotante';
+
+/** Clase canónica del `<input>` in-place (la lee lib/edicionTextoActiva.ts). */
+const CLASE_INPUT_NOMBRE = 'inplace-input-nombre';
+/** Selector del mismo campo, para el contrato de teclado compartido. */
+const SELECTOR_INPUT_NOMBRE = `.${CLASE_INPUT_NOMBRE}`;
 
 export interface DimensionVisual {
   ui_width: string;
@@ -57,7 +68,7 @@ export function conectarRenombradoEnVivo(
       input.value = original;
       input.maxLength = 200;
       input.setAttribute('aria-label', 'Nuevo nombre del espacio');
-      input.className = 'inplace-input-nombre';
+      input.className = CLASE_INPUT_NOMBRE;
       etiqueta.textContent = '';
       etiqueta.appendChild(input);
       // preventScroll: iOS Safari no debe desplazar la página al abrir el
@@ -94,7 +105,16 @@ export function conectarRenombradoEnVivo(
         const scrollY = window.scrollY;
         let ok = false;
         try {
-          ok = await onRenombrar(id, nuevo, etiqueta);
+          // GUARDADO SILENCIOSO: el estado «Guardando… → Guardado ✓» vive en la
+          // capa flotante (lib/guardadoFlotante.ts). No hay spinner global ni
+          // re-render del lienzo: el mapa 2D queda montado mientras el PUT vuela.
+          ok = await guardarSilencioso(
+            () => onRenombrar(id, nuevo, etiqueta),
+            'Nombre guardado',
+            // `false` = el adaptador reportó el fallo devolviendo el valor (no
+            // lanza): la capa flotante muestra «No se pudo guardar».
+            (guardado) => guardado === true,
+          );
         } catch {
           // Un fallo de red NUNCA puede dejar la etiqueta en «editando»: el freno
           // de lib/edicionTextoActiva.ts detendría todos los refrescos para
@@ -116,13 +136,13 @@ export function conectarRenombradoEnVivo(
 
       input.addEventListener('keydown', (e) => {
         e.stopPropagation();
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          void confirmar();
-        } else if (e.key === 'Escape') {
-          restaurar();
-        }
+        // «Enter» NO se resuelve acá: lo toma lib/entradaSilenciosa.ts, que
+        // anula el submit nativo del `<form>` (si lo hubiera) y desenfoca de
+        // forma suave. El `blur` de abajo confirma UNA sola vez (guardia
+        // `confirmando`), sin recargar ni desplazar el scroll de la página.
+        if (e.key === 'Escape') restaurar();
       });
+      conectarEnterSilencioso(etiqueta, SELECTOR_INPUT_NOMBRE);
       input.addEventListener('blur', () => void confirmar());
       input.addEventListener('click', (e) => e.stopPropagation());
     });
@@ -228,10 +248,17 @@ export function conectarResizeElastico(
         const scrollY = window.scrollY;
         void (async () => {
           try {
-            await opts.onConfirmar(id, {
-              ui_width: carta.style.width || dimFinal.ui_width,
-              ui_height: carta.style.height || dimFinal.ui_height,
-            });
+            // GUARDADO SILENCIOSO del tamaño: la señal vive en la capa flotante
+            // (nunca dentro del panel) y el lienzo no se desmonta ni re-renderiza.
+            await guardarSilencioso(
+              () =>
+                opts.onConfirmar(id, {
+                  ui_width: carta.style.width || dimFinal.ui_width,
+                  ui_height: carta.style.height || dimFinal.ui_height,
+                }),
+              'Tamaño guardado',
+              (guardado) => guardado === true,
+            );
           } finally {
             reafirmarScroll(scrollX, scrollY);
             // PUT resuelto (éxito o fallo): se reabre la puerta de los refrescos.

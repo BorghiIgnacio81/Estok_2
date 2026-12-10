@@ -634,11 +634,6 @@ html.plano-izquierda-informativo #mapaEstokPanel {
   opacity: 0.55;
   cursor: progress;
 }
-.portal-objeto-guardado {
-  font-size: 11px;
-  font-weight: 600;
-  color: #047857;
-}
 
 /* -----------------------------------------------------------------------------
    DATOS PATRIMONIALES + FOTOS DEL OBJETO

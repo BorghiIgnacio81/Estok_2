@@ -1,0 +1,52 @@
+/* =============================================================================
+   CONTENEDOR RÍGIDO DEL PLANO 2D · CERO LAYOUT SHIFT (/almacenamiento)
+   -----------------------------------------------------------------------------
+   Cierra las DOS fuentes de salto que quedaban al guardar o presionar «Enter»
+   sobre un nombre del mapa:
+
+   1. BARRA DE SCROLL QUE APARECE Y DESAPARECE
+      Cuando un panel gana o pierde altura (acordeones, listados, avisos) la
+      barra vertical del documento aparece o se va, el ancho útil cambia y toda
+      la pantalla se desplaza unos píxeles. `scrollbar-gutter: stable` reserva
+      ese canal de una vez: el contenido NO se ensancha ni se encoge.
+
+   2. REPINTADO POR `innerHTML`
+      Los hosts del tablero, del visor y de la canasta se reconstruyen en cada
+      `estok:espacios-cambiados`. El anclaje de scroll del navegador
+      (`overflow-anchor`) intenta compensar ese cambio moviendo la página por su
+      cuenta; se desactiva en esos hosts porque la posición ya se preserva de
+      forma explícita con `reafirmarScroll()` (lib/scrollPreservado.ts).
+
+   El mapa 2D en sí conserva su caja: `.planta-unica-lienzo` ya es
+   `overflow: hidden` y sus tarjetas son absolutas (`.lienzo-divisiones-rigido`
+   fija incluso la proporción). Acá sólo se aísla el reflow de sus hijos.
+   ============================================================================= */
+
+/* 1. Canal del scroll reservado en la página de Almacenamiento. `:has()` no
+      toca ninguna otra pantalla del producto. */
+html:has(#seccionCascada) {
+  scrollbar-gutter: stable;
+}
+
+/* 2. Paneles de la cascada: reserva del canal + sin anclaje automático. */
+#panelIzquierdoCol,
+#panelDerechoCol {
+  scrollbar-gutter: stable;
+  overflow-anchor: none;
+}
+
+/* 3. Hosts repintados en caliente: el navegador NO compensa el scroll por su
+      cuenta (la conservación la hace el motor con `conservarViewport`). */
+#contenidoPanelIzquierdo,
+#contenidoPanelDerecho,
+#visorContenedorGrande,
+#visorRoom {
+  overflow-anchor: none;
+}
+
+/* 4. Lienzo elástico: caja de composición aislada. El repintado de las tarjetas
+      no vuelve a medir el marco ni propaga reflow al resto de la pantalla. */
+.planta-unica-lienzo {
+  contain: layout style;
+  overflow-anchor: none;
+}

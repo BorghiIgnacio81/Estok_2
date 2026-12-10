@@ -654,7 +654,9 @@ async function renombrarMuebleEnVivo(id: string, nombre: string): Promise<boolea
   const ok = await persistirContenedorVisor(id, { nombre });
   if (!ok) return false;
   item.nombre = nombre;
-  toast(`✅ Mueble renombrado a «${nombre}».`);
+  // Confirmación SILENCIOSA: la pinta la capa flotante de lib/guardadoFlotante.ts
+  // (la abre el motor compartido al cerrar el campo). Un toast adicional dentro
+  // del flujo del panel movería el lienzo.
   notificarEspacios();
   return true;
 }
@@ -666,7 +668,7 @@ async function redimensionarMuebleEnVivo(id: string, dim: { ui_width: string; ui
   if (!ok) return false;
   item.ui_width = dim.ui_width;
   item.ui_height = dim.ui_height;
-  toast('✅ Tamaño del mueble actualizado.');
+  // Confirmación SILENCIOSA del tamaño (misma capa flotante del guardado).
   notificarEspacios();
   return true;
 }
