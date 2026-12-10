@@ -30,6 +30,13 @@
 //
 // 100% puro (sin estado, sin fetch, sin DOM): la pila de navegación vive en
 // mudanzaMapaDestino.ts y el volcado en caliente en mudanzaBoard.ts.
+//
+// DETECCIÓN DINÁMICA DE PLANTAS: la cantidad de niveles sale SIEMPRE de
+// `plantasDe(ubicaciones)` (pisos REALES que declaran las habitaciones), la
+// misma fuente que el selector de piso. Si el Estok destino tiene UNA sola
+// planta, el Nivel 0 y su filtro de nivel no se renderizan en ningún lado: el
+// recorrido arranca en las habitaciones y espacios de la propiedad
+// (`htmlNivelPlantas` sin chips de planta). Con 2+ plantas todo sigue igual.
 // =============================================================================
 
 import { minimapaCasitaSvg } from './minimapa';
@@ -38,6 +45,7 @@ import type { NodoRuta } from './minimapasAnidados';
 import { escapeHtml } from './mapaJerarquico';
 import {
   PISO_DEFECTO,
+  esMonoplanta,
   etiquetaPlanta,
   htmlNivelHabitaciones,
   htmlPlantaSelector,
@@ -81,16 +89,18 @@ function avisoSinZonas(): string {
 
 // =============================================================================
 // NIVEL 0 · ESTOK ENTERO (la casa completa se abre al tocarla)
+// -----------------------------------------------------------------------------
+// SÓLO existe en Estoks MULTIPLANTA. Con una sola planta el paso intermedio se
+// saltea en la pila de navegación (mudanzaMapaDestino.ts →
+// `saltarNivelEstokSiMonoplanta`), así que este nivel nunca se dibuja para un
+// Estok monoplanta: es la garantía de que «Nivel 0» no aparece en «El Bungalow».
 // =============================================================================
 
 export function htmlNivelEstok(nombreEstok: string, ubicaciones: UbicacionDto[]): NivelMapaDestino {
   const plantas = plantasDe(ubicaciones);
   const total = Math.max(1, plantas.length);
-  // Estok de una sola planta: no hay nada que elegir, el mismo toque entra al
-  // plano real de sus habitaciones (Nivel 1) y evita un paso intermedio vacío.
-  const unica = total === 1 ? plantas[0] : null;
-  const accion = unica ? `data-navegar-planta="${escapeHtml(unica)}"` : 'data-navegar-estok="1"';
-  const destino = unica ? 'Ver las habitaciones' : 'Elegir la planta';
+  const accion = 'data-navegar-estok="1"';
+  const destino = 'Elegir la planta';
   const casa = minimapaCasitaSvg({ filas: total, filaActiva: 0 });
   return {
     casita: true,
@@ -101,7 +111,7 @@ export function htmlNivelEstok(nombreEstok: string, ubicaciones: UbicacionDto[])
     )} de «${escapeHtml(nombreEstok)}»">${casa}</button>`,
     detalle: `<p class="mudanza-mapa-titulo">🏠 Estok entero · <b>Nivel 0</b> — «${escapeHtml(
       nombreEstok,
-    )}» (${total} ${total === 1 ? 'planta' : 'plantas'}) · <b>tocá la casa</b> para abrir su plano</p>
+    )}» (${total} plantas) · <b>tocá la casa</b> para abrir su plano</p>
       <div class="mudanza-mapa-chips">
         <span class="mudanza-mapa-chips-titulo">Destino</span>
         <button type="button" class="mudanza-mapa-chip" ${accion} title="${escapeHtml(
@@ -125,16 +135,31 @@ export function htmlNivelEstok(nombreEstok: string, ubicaciones: UbicacionDto[])
  * cabezal de contexto (nodosCascadaDestino → migaja con el piso en naranja) y
  * acá queda SÓLO el plano real asimétrico proporcional de las habitaciones de ese
  * piso, con sus trazos negros y sus sectores como zonas de suelta legítimas.
+ *
+ * CONDICIONAL MONOPLANTA / MULTIPLANTA (detección dinámica por `plantasDe`):
+ *   · 1 planta  → NO hay chips de nivel ni mención de «Nivel 1»/«1er piso»: se
+ *                 listan DIRECTO las habitaciones y espacios de la propiedad
+ *                 («El Bungalow») como zonas de suelta.
+ *   · 2+ plantas → se conserva el selector de nivel + el rótulo «Nivel 1»
+ *                 («Casa Federación»).
  */
 export function htmlNivelPlantas(
   ubicaciones: UbicacionDto[],
   contenedores: ContenedorDto[],
   plantaActiva: string,
   filtros: Set<FiltroDestino>,
+  nombreEstok = '',
 ): NivelMapaDestino {
   const plantas = plantasDe(ubicaciones);
   const indice = Math.max(0, plantas.indexOf(plantaActiva));
   const etiqueta = etiquetaPlanta(plantaActiva, indice);
+  if (esMonoplanta(plantas)) {
+    return htmlNivelHabitaciones(ubicaciones, contenedores, plantaActiva, filtros, {
+      titulo: `🏠 Habitaciones de «${escapeHtml(
+        nombreEstok || 'el Estok destino',
+      )}» · <b>soltá sobre la silueta</b> del ambiente que va a recibir el elemento`,
+    });
+  }
   return htmlNivelHabitaciones(ubicaciones, contenedores, plantaActiva, filtros, {
     titulo: `🏠 «${escapeHtml(
       etiqueta,
@@ -156,6 +181,10 @@ export function htmlNivelPlantas(
  * central. Por eso, cuando el piso ya está elegido (paso vigente = PLANTAS), el
  * paso VIGENTE también se emite: es la casa del Nivel 0 reducida al tamaño de la
  * miniatura, con el piso activo en naranja, como miga de pan contextual.
+ *
+ * ESTOK MONOPLANTA: no hay jerarquía que contextualizar (ni casa raíz ni miga de
+ * piso que se achique), así que el cabezal queda VACÍO y el usuario ve las
+ * habitaciones de la propiedad sin capas intermedias.
  */
 export function nodosCascadaDestino(
   pila: PasoDestino[],
@@ -164,6 +193,7 @@ export function nodosCascadaDestino(
 ): NodoRuta[] {
   const plantas = plantasDe(ubicaciones);
   const total = Math.max(1, plantas.length);
+  if (esMonoplanta(plantas)) return [];
   const vigente = pila[pila.length - 1];
   const pasos = vigente?.nivel === 'PLANTAS' ? pila : pila.slice(0, -1);
   return pasos.map((paso): NodoRuta => {

@@ -84,6 +84,20 @@ export function plantasDe(ubicaciones: UbicacionDto[]): string[] {
   });
 }
 
+/**
+ * ¿El Estok destino es MONOPLANTA? (una sola planta / nivel configurado).
+ *
+ * `plantas` debe venir de `plantasDe()` —la MISMA fuente de verdad que usa el
+ * selector de piso—: los pisos REALES que declaran sus habitaciones (`u.piso`).
+ * Con 0 o 1 planta no hay nada que elegir, así que el recorrido del Destino
+ * omite por completo el paso «Nivel 0 · Estok entero» y su filtro de nivel: al
+ * elegir el Estok (ej. «El Bungalow») se ven DIRECTO sus habitaciones y
+ * espacios. Con 2+ plantas la jerarquía se conserva (ej. «Casa Federación»).
+ */
+export function esMonoplanta(plantas: string[]): boolean {
+  return plantas.length <= 1;
+}
+
 export function etiquetaPlanta(piso: string, indice: number): string {
   if (piso === PISO_DEFECTO) return '1er piso';
   if (piso === PISO_BAJA) return 'Planta baja';
@@ -238,7 +252,7 @@ function chipContenedor(c: ContenedorDto): string {
  */
 export function htmlPlantaSelector(ubicaciones: UbicacionDto[], plantaActiva: string): string {
   const plantas = plantasDe(ubicaciones);
-  if (plantas.length < 2) return '';
+  if (esMonoplanta(plantas)) return ''; // un solo nivel: no hay piso que elegir
   const chips = plantas.map((piso, i) => {
     const activa = piso === plantaActiva;
     return chipNavegacion(

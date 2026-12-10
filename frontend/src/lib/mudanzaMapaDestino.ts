@@ -13,6 +13,13 @@
 //                            cabezal de contexto como miniatura (miga de pan).
 //   Nivel 2 · MUEBLES      → plano REAL de la habitación (suelta FINA).
 //
+// EXCEPCIÓN MONOPLANTA: si el Estok destino declara UNA sola planta (o ninguna:
+// `plantasDe().length <= 1`, ej. «El Bungalow»), no hay nada que elegir en el
+// nivel de piso, así que el Nivel 0 se SALTEA y el recorrido arranca en las
+// habitaciones y espacios de la propiedad (Nivel 1), sin selector de nivel ni
+// mención de «Nivel 0». Con 2+ plantas la jerarquía completa se mantiene (ej.
+// «Casa Federación»). La regla vive en `saltarNivelEstokSiMonoplanta`.
+//
 // Al avanzar, cada plano abandonado SE ENCOGE (escala canónica 4× menor del
 // motor) y se apila en el cabezal de contexto: la red de minimapas compactados de
 // `nodosCascadaDestino` (mudanzaDestinoNiveles.ts). El botón «⬅ Volver» retrocede
@@ -31,7 +38,7 @@
 // components/MinimapaRuta.astro (hosts que inyecta mudanza.astro).
 // =============================================================================
 
-import { htmlNivelMuebles, plantasDe } from './mudanzaMapaDestinoRender';
+import { esMonoplanta, htmlNivelMuebles, plantasDe } from './mudanzaMapaDestinoRender';
 import type { NivelMapaDestino } from './mudanzaMapaDestinoRender';
 import {
   htmlCascadaDestino,
@@ -88,6 +95,25 @@ export function volverANivelDestino(indice: number): boolean {
 }
 
 /**
+ * Estok destino MONOPLANTA (una sola planta configurada, ej. «El Bungalow»):
+ * el paso «Nivel 0 · Estok entero» y su selector de nivel no aportan nada (con
+ * un único piso no hay nada que elegir y la pantalla mostraba un «Nivel 0»
+ * sobrante antes de llegar a las habitaciones).
+ *
+ * El paso raíz de la pila se CONVIERTE en el plano de habitaciones de esa
+ * planta (Nivel 1) EN SITIO: así las habitaciones y espacios se ven DIRECTO al
+ * elegir el Estok, «⬅ Volver» no puede regresar al nivel eliminado (desde un
+ * ambiente vuelve al listado de habitaciones y ahí se detiene) y el cabezal en
+ * cascada queda vacío. Con 2+ plantas la jerarquía se mantiene intacta.
+ */
+function saltarNivelEstokSiMonoplanta(plantas: string[]): void {
+  if (!esMonoplanta(plantas)) return; // multiplanta: Nivel 0 → 1 → 2 completo
+  if (pasoActual().nivel !== 'ESTOK') return; // ya se saltó el paso intermedio
+  pilaDestino.length = 0;
+  pilaDestino.push({ nivel: 'PLANTAS', planta: plantas[0], habitacionId: null });
+}
+
+/**
  * Sincroniza la pila con los datos recién cargados: si la planta o la
  * habitación del nivel vigente ya no existen (cambio de Estok destino), la
  * jerarquía se desarma sola hasta el último nivel válido. Corre en cada render,
@@ -105,8 +131,10 @@ function ajustarVistaDestino(ubicaciones: UbicacionDto[]): void {
   if (!plantas.includes(pasoActual().planta)) {
     reiniciarVistaDestino();
     pilaDestino[0].planta = plantas[0];
-    return;
   }
+  // Estok de UNA sola planta: el recorrido arranca en sus habitaciones, sin el
+  // paso intermedio «Nivel 0 · Estok entero» ni filtro de nivel.
+  saltarNivelEstokSiMonoplanta(plantas);
   const abierta = pasoActual().habitacionId;
   if (abierta && !habitacionesDe(ubicaciones).some((u) => String(u.id) === String(abierta))) {
     volverNivelDestino(); // la habitación abierta desapareció: vuelve a su planta
@@ -189,8 +217,9 @@ function renderNivelVigente(
   }
   // Nivel 1 «piso elegido» (y defensa si el ambiente abierto ya no existe): el
   // cuerpo central queda para el plano REAL de la planta; la casa macro vive
-  // únicamente en el cabezal de contexto como miniatura.
-  return htmlNivelPlantas(ubicaciones, contenedores, paso.planta, filtros);
+  // únicamente en el cabezal de contexto como miniatura. En un Estok MONOPLANTA
+  // este es también el nivel de ARRANQUE (el Nivel 0 se saltea).
+  return htmlNivelPlantas(ubicaciones, contenedores, paso.planta, filtros, nombreEstok);
 }
 
 /** Nivel vigente (plano grande) + cabezal de contexto + botón «⬅ Volver». */

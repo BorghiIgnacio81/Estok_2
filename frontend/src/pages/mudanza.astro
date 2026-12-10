@@ -17,6 +17,9 @@
 //     apilan compactados en el cabezal y el botón «⬅ Volver» retrocede UN nivel.
 //     Cada silueta es una zona de suelta: el ítem se arrastra desde el Origen y se
 //     suelta ENCIMA del ambiente o del mueble.
+//     EXCEPCIÓN MONOPLANTA: si el Estok destino tiene UNA sola planta («El
+//     Bungalow») se omiten el «Nivel 0» y su selector; se listan sus habitaciones
+//     directo. Con 2+ plantas se mantiene el selector («Casa Federación»).
 // Cada columna tiene ALTURA FIJA (h-[calc(100vh-190px)]) y su propio scroll
 // independiente (overflow-y-auto en el panel), tanto en móvil como en desktop.
 // La lógica vive en src/lib/mudanzaBoard.ts (orquestación de DnD + toque),
