@@ -52,6 +52,12 @@ import '../styles/generador-visual-espacial.css';
 // de Drag & Drop de área completa. Se monta en el CUADRANTE IZQUIERDO y la canasta
 // «🧺 Elementos por ubicar» ocupa el DERECHO (dos cuadrantes en toda la jerarquía).
 import '../styles/almacenamiento-espacio-final.css';
+// «📦 EN TRÁNSITO» · CARRITO DE MUDANZA TEMPORAL: tarjeta destacada en la parte
+// superior del panel derecho (dropzone punteada + chips arrastrables + badge de
+// contador). La gobiernan lib/transitoMudanzaZona.ts (DOM/DnD),
+// lib/transitoMudanzaHtml.ts (markup puro) y lib/transitoMudanza.ts (estado
+// persistente por Estok en localStorage: sobrevive a la navegación y al F5).
+import '../styles/almacenamiento-transito.css';
 // TIRA DE MINIMAPAS DE LOS NIVELES SUPERIORES: hoja DEDICADA del cuadrante
 // izquierdo (fila compacta de mini-thumbnails de 64×64 + reglas del contexto
 // gráfico puro: sin leyendas largas, nodo activo con relleno NARANJA).
@@ -300,6 +306,16 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
     <aside id="bandejaSinUbicar"
       class="bandeja-lateral hidden md:flex fixed right-0 w-64 sm:w-72 md:w-96 z-40"
       aria-label="Bandeja lateral de elementos por ubicar">
+      <!-- =======================================================================
+           «📦 EN TRÁNSITO» · CARRITO DE MUDANZA TEMPORAL (PARTE SUPERIOR del panel
+           derecho). Dropzone punteada que recibe CUALQUIER objeto o caja del
+           lienzo o de las listas y lo retiene mientras el operador navega entre
+           habitaciones, muebles y estantes. Los chips se arrastran al destino
+           final (lienzo central o división) y salen solos de la lista.
+           Estado PERSISTENTE por Estok en localStorage (lib/transitoMudanza.ts):
+           sobrevive a la navegación por portales y a un F5.
+           ==================================================================== -->
+      <div id="transitoMudanzaHost" class="carrito-transito-host"></div>
       <div class="bandeja-lateral-cab">
         <span class="bandeja-titulo">🧺 Elementos por ubicar</span>
         <span id="contadorBandeja" data-contador-bandeja class="bandeja-contador">0</span>
@@ -320,6 +336,9 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
     <aside id="bandejaSinUbicarMovil"
       class="bandeja-movil flex flex-col md:hidden relative w-full"
       aria-label="Canasta de elementos por ubicar al pie de la página">
+      <!-- «📦 EN TRÁNSITO» en celulares: la MISMA tarjeta y el MISMO estado; el
+           panel lateral flotante está apagado en pantallas chicas. -->
+      <div id="transitoMudanzaHostMovil" class="carrito-transito-host"></div>
       <div class="bandeja-movil-cab">
         <span class="bandeja-titulo">🧺 Elementos por ubicar</span>
         <span data-contador-bandeja class="bandeja-contador">0</span>

@@ -44,8 +44,13 @@ export const MIME_ORIGEN = 'application/x-estok-origen';
  */
 export type TipoEntidadArrastrada = 'objeto' | 'caja' | 'espacio';
 
-/** Punto de partida del gesto (la canasta se protege de sí misma). */
-export type OrigenArrastre = 'bandeja' | 'lienzo' | 'panel' | 'visor';
+/**
+ * Punto de partida del gesto (la canasta se protege de sí misma).
+ *   · `transito` → chip del carrito «📦 En tránsito» (lib/transitoMudanzaZona.ts):
+ *     el bulto espera destino y, al soltarse en un receptor real, sale solo de
+ *     la lista del carrito.
+ */
+export type OrigenArrastre = 'bandeja' | 'lienzo' | 'panel' | 'visor' | 'transito';
 
 /** Payload ya resuelto del arrastre. */
 export interface EntidadArrastrada {

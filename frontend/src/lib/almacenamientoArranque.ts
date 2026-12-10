@@ -30,6 +30,11 @@ import { iniciarModoLienzo } from './modoLienzo';
 import { initCajaDetalle } from './cajaDetalle';
 import { initOffsetHeaderBandeja } from './layout/offsetHeaderBandeja';
 import { initNuevaCajaModal } from './nuevaCajaModal';
+// «📦 EN TRÁNSITO» · CARRITO DE MUDANZA TEMPORAL: zona Drag & Drop en la parte
+// superior del panel derecho. Estado GLOBAL persistente (localStorage por Estok)
+// para que el bulto apartado sobreviva a la navegación entre habitaciones,
+// muebles y estantes, y salga solo de la lista al soltarse en el destino final.
+import { initTransitoMudanza } from './transitoMudanzaZona';
 // ACCIÓN «⚡ USAR PLANTILLA» de la cabecera de la propiedad: abre el Generador
 // Visual Espacial del Nivel 1 (conteo de ambientes ➔ 4 maquetas ➔ habitaciones
 // creadas y dibujadas en el lienzo). «🛠️ Crear desde cero» sigue siendo el
@@ -95,6 +100,19 @@ export function iniciarAlmacenamiento(): void {
     initNuevaCajaModal();
     // Toggle rápido «Caja llena» desde el badge de cada tarjeta del tablero.
     initCajaLlenaToggle();
+    // «📦 En tránsito» · carrito de mudanza temporal (parte superior del panel
+    // derecho + canasta del pie + cuadrante del Espacio Final). Dropzone
+    // receptora de cualquier objeto/caja y chips arrastrables hacia el lienzo o
+    // la división de destino.
+    initTransitoMudanza({
+      hosts: [
+        document.getElementById('transitoMudanzaHost'),
+        document.getElementById('transitoMudanzaHostMovil'),
+        // Nivel TERMINAL: el panel flotante se apaga y la cara derecha es el
+        // cuadrante del Espacio Final. Mismo estado, un host más.
+        document.getElementById('transitoMudanzaHostCuadrante'),
+      ],
+    });
     // MINIFOTOS DE OBJETO → MODAL DE EDICIÓN: una sola delegación global que
     // sobrevive a los re-render de los paneles (se reescriben por innerHTML).
     initModalEditarObjeto();

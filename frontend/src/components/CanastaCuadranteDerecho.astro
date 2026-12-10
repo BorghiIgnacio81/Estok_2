@@ -21,6 +21,13 @@
 
 <aside id="canastaCuadranteDerecho"
   aria-label="Canasta de bultos del compartimento final (cuadrante derecho)">
+  <!-- «📦 EN TRÁNSITO» · CARRITO DE MUDANZA TEMPORAL: en los niveles TERMINALES
+       (Estante, Cajón, Caja o «Espacio Único») el panel lateral flotante se apaga
+       y esta es la cara derecha de la pantalla. Si el carrito sólo viviera ahí, el
+       operador perdería los bultos justo al llegar al destino final. El MISMO
+       módulo (lib/transitoMudanzaZona.ts) alimenta este host con el MISMO estado
+       persistente por Estok, así que jamás hay dos carritos distintos. -->
+  <div id="transitoMudanzaHostCuadrante" class="carrito-transito-host"></div>
   <!-- SIN TÍTULO INTERNO: el encabezado del cuadrante derecho ya dice
        «🧺 Elementos por ubicar» (panelesPortales.cabecerasDelNivel), así que
        repetirlo acá sería duplicar el mismo rótulo en la misma columna. -->
