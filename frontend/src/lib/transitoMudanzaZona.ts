@@ -8,8 +8,10 @@
 // TRES FLUJOS
 //   1. ENTRADA (dropzone): cualquier objeto o caja arrastrado desde el lienzo,
 //      la canasta de «Elementos por ubicar» o un visor se suelta en la zona y
-//      queda retenido en el carrito. NO se toca la base: el bulto conserva su
-//      ubicación hasta que se lo suelta en el destino.
+//      queda retenido en el carrito. La desvinculación SÍ se persiste en ese
+//      mismo gesto (lib/transitoPersistencia.ts): `parent_contenedor = null` y
+//      el bulto alojado en la habitación VIRTUAL «En Tránsito», así la vista del
+//      estante de origen deja de dibujarlo en el acto.
 //   2. SALIDA (chips arrastrables): cada chip publica el CONTRATO ÚNICO de
 //      arrastre (lib/arrastreEntidad.ts) con `origen: 'transito'`, así que lo
 //      aceptan TODOS los receptores que ya existen (casilleros del Visor, grilla
@@ -40,6 +42,10 @@ import {
 } from './transitoMudanza';
 // Render PURO de la tarjeta y de sus chips.
 import { zonaTransitoHtml } from './transitoMudanzaHtml';
+// PERSISTENCIA DEL ESTADO «EN TRÁNSITO»: al soltar un bulto en la zona se
+// desvincula en PostgreSQL (parent_contenedor = null + habitación virtual
+// «En Tránsito»), no sólo en el carrito local.
+import { enviarBultoATransito } from './transitoPersistencia';
 // Minifoto del objeto: foto real o ícono canónico de su categoría.
 import { urlImagenObjeto, type ObjetoConImagen } from './objetos/minifotoObjeto';
 // Iconografía de interfaz: rutas canónicas (WebP optimizados) en UN solo módulo.
@@ -222,23 +228,47 @@ async function resolverBulto(
   }
 }
 
-/** Suelta sobre la dropzone: el bulto pasa a «En tránsito» (sin mutar la base). */
+/**
+ * Suelta sobre la dropzone: el bulto pasa a «En tránsito» (ESTADO ABSOLUTO).
+ *
+ * REGLA: el carrito NUNCA dibuja un bulto que la base sigue ubicando en su
+ * estante de origen. Por eso primero se PERSISTE la desvinculación
+ * (`parent_contenedor = null` + habitación VIRTUAL «En Tránsito») y recién
+ * después se lo lista:
+ *   · la vista del contenedor de origen deja de dibujarlo (filtro estricto
+ *     `perteneceAlContenedor`),
+ *   · la canasta lo muestra en «Cajas y Muebles» (padre nulo),
+ *   · el chip queda en este panel hasta el Drop en el destino final.
+ * Si la mutación falla el bulto NO entra al carrito: sigue donde estaba.
+ */
 async function apartarEnTransito(id: string, tipoEntidad: string): Promise<void> {
   if (tipoEntidad === 'espacio') {
     toast('📌 Un estante o una división es arquitectura fija: al carrito sólo viajan objetos y cajas.');
     return;
   }
   const tipo: TipoBultoTransito = tipoEntidad === 'caja' ? 'caja' : 'objeto';
+  // Nombre, minifoto y procedencia ANTES de moverlo («de «Estante 1»»).
   const item = await resolverBulto(id, tipo);
   if (!item) {
     toast('❌ No se pudo leer el elemento para ponerlo «En tránsito».');
     return;
   }
-  if (agregarATransito(item) === 'duplicado') {
-    toast(`📦 «${item.nombre}» ya está en «En tránsito».`);
+  const destino = await enviarBultoATransito(id, tipo);
+  if (!destino.ok) {
+    toast(`❌ ${destino.mensaje}`);
     return;
   }
-  toast(`📦 «${item.nombre}» apartado en tránsito. Navegá al destino y arrastralo desde la tarjeta.`);
+  // SNAPSHOT POST-TRÁNSITO: la relación que el padrón devolverá desde ahora
+  // (padre nulo + habitación limbo). Sin esto la reconciliación de
+  // `bandejaTransitoLocal` confundiría este tránsito con una reubicación hecha
+  // por un Drop y purgaría el chip en el acto.
+  const snapshot = destino.limboId
+    ? { ubicacion: destino.limboId, padre: null }
+    : ((await resolverBulto(id, tipo))?.snapshot ?? item.snapshot ?? null);
+  // Idempotente: una entrada vieja se reemplaza para alinear su snapshot.
+  if (listarTransito().some((existente) => existente.id === id)) quitarDeTransito(id);
+  agregarATransito({ ...item, snapshot });
+  toast(`📦 «${item.nombre}» quedó en «En tránsito». Navegá al destino y arrastralo desde la tarjeta.`);
 }
 
 // -----------------------------------------------------------------------------

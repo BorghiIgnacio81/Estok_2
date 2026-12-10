@@ -269,6 +269,34 @@ export function esCajaSueltaDeBandeja(pieza: PiezaEnBandeja | null | undefined):
 }
 
 /**
+ * FILTRO ESTRICTO DE LA VISTA DEL CONTENEDOR (habitación / mueble / estante).
+ *
+ * Una pieza se dibuja DENTRO de `contenedorId` SÓLO si su relación REAL es ese
+ * padre Y NO está en tránsito:
+ *
+ *     parent_contenedor === contenedorId   &&   en_tránsito === false
+ *
+ * El «en tránsito» de este proyecto es la FÍSICA de los datos: el bulto quedó
+ * SIN contenedor padre y alojado en la habitación VIRTUAL «En Tránsito» (limbo
+ * de mudanza), que es lo que detecta `esHabitacionLimbo`.
+ *
+ * POR QUÉ ES NECESARIO: sin esta guarda una caja apartada en el carrito «📦 En
+ * tránsito» que conservara un `parent_contenedor` residual seguía dibujándose
+ * dentro del estante del que se la acababa de sacar (estado en dos lugares).
+ *
+ * Se mira el NOMBRE de la habitación y no `ubicacion == null` a propósito: un
+ * payload parcial sin el campo no debe expulsar la pieza de su contenedor.
+ */
+export function perteneceAlContenedor(
+  pieza: PiezaEnBandeja | null | undefined,
+  contenedorId: string | null | undefined,
+): boolean {
+  if (!pieza || !contenedorId) return false;
+  if (String(pieza.parent_contenedor ?? '') !== String(contenedorId)) return false;
+  return !esHabitacionLimbo(pieza.ubicacion_nombre);
+}
+
+/**
  * CONTENEDOR DE INVENTARIO de la columna «📦 Cajas y Muebles» (alcance
  * COMPLETO, checkbox «Mostrar todas las cajas» tildado).
  *

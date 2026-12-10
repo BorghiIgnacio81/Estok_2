@@ -6,19 +6,24 @@
 // NO muta la base: la reubicación se persiste recién cuando el chip se suelta en
 // un receptor real.
 //
-// CONSECUENCIA QUE ESTE MÓDULO CORRIGE: un bulto retenido conserva en PostgreSQL
-// su `parent_contenedor` / `contenedor` anterior, así que el filtro de «cajas
-// sueltas» (checkbox «Mostrar todas las cajas» DESMARCADO) lo ocultaba y el
-// operador no lo encontraba hasta recargar la página.
+// CONSECUENCIA QUE ESTE MÓDULO CUBRE: la entrada al carrito SÍ persiste la
+// desvinculación (lib/transitoPersistencia.ts deja `parent_contenedor = NULL` y
+// el bulto en el limbo), pero quedan dos huecos que el overlay resuelve:
+//   · ítems apartados ANTES de esa regla (localStorage viejo), que conservan en
+//     PostgreSQL su relación anterior, y
+//   · cualquier desfase entre el carrito y el padrón en otra pestaña.
+// Sin el overlay, el filtro de «cajas sueltas» (checkbox «Mostrar todas las
+// cajas» DESMARCADO) ocultaba esos bultos y el operador no los encontraba hasta
+// recargar la página.
 //
 // OVERLAY: todo bulto retenido en el carrito se presenta como RAÍZ SUELTA
 // (`parent_contenedor = null`) en la habitación VIRTUAL «En Tránsito». Con eso:
 //
 //   1. RÓTULO · el chip muestra «· En tránsito» (mismo predicado
 //      `esCajaEnLimbo` / `esObjetoEnLimbo` que usa el resto de la app).
-//   2. Jerarquía coherente mientras el bulto está apartado: el padrón todavía
-//      dice que vive en su estante/caja anterior (apartar NO muta la base), así
-//      que el overlay declara la relación de tránsito sólo para la presentación.
+//   2. Jerarquía coherente mientras el bulto está apartado: la relación que ve
+//      el padrón es la del limbo (padre nulo), así que el overlay declara esa
+//      misma relación para la presentación y el chip queda listado UNA sola vez.
 //   3. REACTIVIDAD INMEDIATA · el overlay se recalcula en CADA `render()` y el
 //      repintado lo dispara el latido del carrito (`escucharTransito`).
 //

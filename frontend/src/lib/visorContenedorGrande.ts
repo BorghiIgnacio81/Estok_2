@@ -28,7 +28,7 @@ import { itemNuevoDesdeElemento } from './generadorVisualEspacial/presetsEspacia
 import { conectarLienzoHabitacionVacia } from './visorContenedorGrandeVacio';
 import type { MuebleVisor, SubContVisor, SubObjVisor } from './visorContenedorGrandeHtml';
 import { visorContenidoGrandeHtml } from './visorContenedorGrandeHtml';
-import { esCajaMovil } from './taxonomiaContenedor';
+import { esCajaMovil, esHabitacionLimbo } from './taxonomiaContenedor';
 // UI OPTIMISTA DEL DROP: al guardar un bulto DENTRO de una división/estante se
 // anota su padre en el overlay de la canasta y ésta repinta al instante (la caja
 // sale de «Cajas sueltas» sin esperar la respuesta del PUT). Rollback si falla.
@@ -155,7 +155,14 @@ async function cargar(): Promise<void> {
     fetchTodos(`${API_BASE_URL}/objetos/?ubicacion=${roomActual.id}&page_size=1000`),
   ]);
 
-  const conts = contData as Record<string, unknown>[];
+  const conts = (contData as Record<string, unknown>[]).filter(
+    // FILTRO ESTRICTO DE LA VISTA DEL CONTENEDOR (equivale a
+    // `perteneceAlContenedor` sobre el payload crudo): una pieza alojada en la
+    // habitación VIRTUAL «En Tránsito» NO se dibuja dentro de ningún contenedor
+    // ni como raíz del cuarto. Es la guarda que impide que una caja sacada a
+    // «📦 En tránsito» siga apareciendo adentro de su estante de origen.
+    (c) => !esHabitacionLimbo(c.ubicacion_nombre != null ? String(c.ubicacion_nombre) : null),
+  );
   /** Raíz navegable: mueble/estructura de la habitación con divisiones o inmueble fijo. */
   const esNavegable = (c: Record<string, unknown>): boolean =>
     (Number(c.subcontenedores_count) || 0) > 0 || Boolean(c.es_inmueble);
@@ -200,7 +207,14 @@ async function cargar(): Promise<void> {
     }));
 
   subObjetos = (objData as Record<string, unknown>[])
-    .filter((o) => !o.deleted_at && o.contenedor)
+    .filter(
+      (o) =>
+        !o.deleted_at &&
+        o.contenedor &&
+        // Mismo filtro estricto: un objeto en tránsito (limbo de mudanza) no se
+        // dibuja dentro del mueble aunque conserve un `contenedor` residual.
+        !esHabitacionLimbo(o.ubicacion_nombre != null ? String(o.ubicacion_nombre) : null),
+    )
     .map((o) => ({
       id: String(o.id),
       nombre: String(o.nombre || 'Objeto'),

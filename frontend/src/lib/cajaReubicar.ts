@@ -42,6 +42,12 @@ export const DESTINO_TRANSITO = '__transito__';
 export interface ResultadoReubicacion {
   ok: boolean;
   mensaje: string;
+  /**
+   * Habitación VIRTUAL «En Tránsito» en la que quedó la caja. Sólo la acción
+   * `en_transito` la informa; la usa `transitoPersistencia.ts` para dejar el
+   * snapshot de reconciliación del carrito sobre la relación REAL persistida.
+   */
+  ubicacionLimboId?: string | null;
 }
 
 /** Grupo de un destino: pinta las <optgroup> del selector. */
@@ -122,6 +128,9 @@ export async function enviarCajaATransito(id: string): Promise<ResultadoReubicac
         datos?.mensaje ||
           '🚚 Caja enviada a «Cajas en Tránsito»: reubicala cuando quieras.',
       ),
+      // Habitación VIRTUAL «En Tránsito»: el carrito la usa como snapshot.
+      ubicacionLimboId:
+        datos?.ubicacion_limbo_id != null ? String(datos.ubicacion_limbo_id) : null,
     };
   } catch {
     return { ok: false, mensaje: 'Error de conexión al enviar la caja a «En Tránsito».' };

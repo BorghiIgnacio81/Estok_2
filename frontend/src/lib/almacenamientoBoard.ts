@@ -30,6 +30,9 @@ import { publicarArrastre, tipoEntidadDeContenedor } from './arrastreEntidad';
 // FILTRO CENTRAL DEL PLANO: el limbo «En Tránsito» es un espacio VIRTUAL de
 // sistema: nunca se lista como habitación ni se dibuja en los minimapas.
 import { esEspacioVirtual } from './ubicacionesVirtuales';
+// FILTRO ESTRICTO DE LA VISTA DEL CONTENEDOR: una pieza se anida SÓLO si su
+// padre REAL es ese contenedor y NO está en tránsito (limbo de mudanza).
+import { perteneceAlContenedor } from './taxonomiaContenedor';
 // FRENO ÚNICO DE EDICIÓN DE ESPACIO (gesto + texto + redimensión + PUT diferido)
 // y viewport congelado (scroll + foco + caret) para el re-render del tablero.
 import { conservarViewportAsync, hayEdicionEspacioActiva } from './edicionEspacioActiva';
@@ -423,9 +426,14 @@ export class AlmacenamientoBoard {
     this.contenedoresPorId = new Map(this.contenedores.map((c) => [c.id, c]));
     for (const c of this.contenedores) c.hijos = [];
     for (const c of this.contenedores) {
-      if (c.parent_contenedor && this.contenedoresPorId.has(c.parent_contenedor)) {
-        this.contenedoresPorId.get(c.parent_contenedor)!.hijos.push(c);
-      }
+      if (!c.parent_contenedor) continue;
+      // FILTRO ESTRICTO DE LA VISTA DEL CONTENEDOR: sólo se anida la pieza cuyo
+      // padre REAL es ese contenedor Y que no está en tránsito. Una caja sacada
+      // a «📦 En tránsito» (sin padre + limbo de mudanza) jamás sigue dibujada
+      // dentro del estante del que se la acaba de sacar.
+      if (!perteneceAlContenedor(c, c.parent_contenedor)) continue;
+      const padre = this.contenedoresPorId.get(c.parent_contenedor);
+      if (padre) padre.hijos.push(c);
     }
     const raices = this.contenedores.filter(
       (c) => !c.parent_contenedor || !this.contenedoresPorId.has(c.parent_contenedor),

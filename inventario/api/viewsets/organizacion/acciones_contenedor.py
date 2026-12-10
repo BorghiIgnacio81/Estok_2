@@ -244,9 +244,15 @@ class AccionesContenedorMixin:
                 contenedor.parent_contenedor = None
                 contenedor.parent_grid_row = None
                 contenedor.parent_grid_col = None
+                # «EN TRÁNSITO INTERNO» se APAGA: ese flag describe una pieza
+                # pendiente de estante fino DENTRO de un mueble. Al irse al limbo
+                # de mudanza esa figura ya no aplica y el estado de tránsito lo
+                # declara la habitación virtual, no el flag (regla de estado
+                # única: parent_contenedor = NULL + ubicación = limbo).
+                contenedor.en_transito_interno = False
                 contenedor.save(update_fields=[
                     'ubicacion', 'parent_contenedor', 'parent_grid_row',
-                    'parent_grid_col', 'updated_at',
+                    'parent_grid_col', 'en_transito_interno', 'updated_at',
                 ])
                 _propagar_ubicacion_limbo(contenedor, limbo)
 

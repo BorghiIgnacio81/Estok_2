@@ -16,12 +16,14 @@
 //     compartan carrito en el mismo navegador (aislamiento multi-tenant).
 //
 // QUÉ NO HACE
-//   Este módulo NO muta la base: entrar al carrito no cambia `contenedor` ni
-//   `ubicacion` del recurso. La escritura ocurre UNA sola vez, al soltarlo en el
-//   destino, y la hacen los receptores que ya existen
-//   (lib/mapa/portales/transitoInterno.ts, lib/visorHabitacion.ts,
-//   lib/visorContenedorGrande.ts, lib/bandejaSinUbicar.ts) hablando el contrato
-//   único de lib/arrastreEntidad.ts.
+//   Este módulo NO muta la base: sólo guarda la lista del carrito. Las escrituras
+//   las hacen otros dos módulos:
+//     · la ENTRADA al carrito → lib/transitoPersistencia.ts desvincula el bulto
+//       (`parent_contenedor = NULL` + habitación virtual «En Tránsito»), y
+//     · la SALIDA hacia el destino → los receptores que ya existen
+//       (lib/mapa/portales/transitoInterno.ts, lib/visorHabitacion.ts,
+//       lib/visorContenedorGrande.ts, lib/almacenamientoBoard.ts) hablando el
+//       contrato único de lib/arrastreEntidad.ts.
 //
 // Módulo sin DOM ni fetch: sólo estado + persistencia + el latido del carrito.
 // =============================================================================
@@ -52,7 +54,8 @@ export interface ItemTransito {
   detalle?: string | null;
   /**
    * SNAPSHOT DE RECONCILIACIÓN: relación espacial REAL del bulto en PostgreSQL
-   * (habitación + contenedor padre) en el instante en que se lo apartó.
+   * (habitación + contenedor padre) inmediatamente DESPUÉS de persistir su
+   * entrada en «En tránsito»: padre nulo + habitación VIRTUAL del limbo.
    *
    * No se muestra: es el dato con el que `bandejaTransitoLocal` detecta que el
    * bulto YA fue reubicado por un Drop aunque el carrito no se haya enterado.
