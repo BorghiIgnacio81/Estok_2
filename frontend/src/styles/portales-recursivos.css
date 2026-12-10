@@ -442,6 +442,73 @@
 }
 
 /* -----------------------------------------------------------------------------
+   6-quater. TARJETA INFORMATIVA DEL CUADRANTE IZQUIERDO (anti-espejo de RAÍZ)
+   -----------------------------------------------------------------------------
+   En el nivel RAÍZ de un Estok de PLANTA ÚNICA no existe jerarquía superior: la
+   «silueta general» de la izquierda resolvía el MISMO mapa 2D del departamento
+   que los «mini-mapas independientes» de la columna central y el plano aparecía
+   dibujado DOS veces (dos cuadrículas idénticas lado a lado).
+   El guard `mostrarMapaIzquierda` (lib/mapa/portales/guardaMapaIzquierda.ts)
+   prohíbe dibujar ese canvas en la izquierda: acá sólo se monta esta TARJETA
+   COMPACTA con el resumen de la propiedad, y la columna central se queda con el
+   ancho principal de la pantalla.
+   La clase vive en <html> y la sincroniza la física de paneles en cada nivel.
+   --------------------------------------------------------------------------- */
+.ancla-propiedad {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid #fed7aa;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%);
+}
+.ancla-propiedad-tit {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #9a3412;
+}
+.ancla-propiedad-tit strong {
+  font-weight: 800;
+  color: #7c2d12;
+}
+.ancla-propiedad-punto {
+  color: #f97316;
+  font-weight: 800;
+}
+.ancla-propiedad-meta {
+  font-weight: 700;
+  color: #c2410c;
+  white-space: nowrap;
+}
+.ancla-propiedad-sub {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #6b7280;
+}
+
+/* La columna central toma el ancho principal (la izquierda queda como barra de
+   contexto). Mismo corte de 1024px que `lg:grid-cols-2`; la especificidad
+   `html.clase #id` supera a las utilidades de Tailwind (que viven en @layer). */
+html.plano-izquierda-informativo #gridCascada {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+  html.plano-izquierda-informativo #gridCascada {
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  }
+}
+
+/* La tarjeta no necesita el alto de un lienzo: se apoya arriba de la columna. */
+html.plano-izquierda-informativo #mapaEstokPanel {
+  margin-bottom: 0;
+}
+
+/* -----------------------------------------------------------------------------
    7. MINI-MAPA AMPLIADO DEL NIVEL INICIAL (Planta ➔ Habitaciones)
    El lienzo del nivel raíz usa el MISMO motor gráfico del interior recursivo,
    pero a la escala máxima y a todo el ancho del panel derecho: el operador

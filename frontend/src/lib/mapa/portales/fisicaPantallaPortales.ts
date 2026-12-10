@@ -21,8 +21,12 @@
 import { refrescarBandeja } from '../../bandejaSinUbicar';
 import { nodoActual } from './estadoPortales';
 import { el, moverPanel, slotDer, slotIzq } from './domPortales';
-import { hostsDe, TODOS_LOS_HOSTS } from './panelesPortales';
+import { hostsDe, HOSTS, TODOS_LOS_HOSTS } from './panelesPortales';
 import type { Paneles } from './panelesPortales';
+// GUARD ANTI-ESPEJO DEL PLANO IZQUIERDO: la clase de layout que le da el ancho
+// principal a la columna central cuando la izquierda muestra la TARJETA de la
+// propiedad en lugar del plano 2D (nivel raíz de Planta Única).
+import { planoEsInformativo, sincronizarLayoutPlano } from './guardaMapaIzquierda';
 
 /** Aplica la física de pantalla completa del nivel recién resuelto. */
 export function aplicarFisicaDePaneles(paneles: Paneles): void {
@@ -57,6 +61,14 @@ export function aplicarFisicaDePaneles(paneles: Paneles): void {
   if (tira && destinoTira && tira.parentElement !== destinoTira) {
     destinoTira.insertBefore(tira, destinoTira.firstChild);
   }
+  // GUARD ANTI-ESPEJO DEL PLANO IZQUIERDO (nivel raíz): si el plano de la
+  // propiedad está mostrando la TARJETA informativa —porque dibujaría el MISMO
+  // mapa 2D que la columna central— la grilla le cede el ancho principal a la
+  // central. En cualquier nivel interno (`izquierdo !== 'planoPlanta'`) la
+  // izquierda vuelve a dibujar el minimapa del padre en dos columnas simétricas.
+  sincronizarLayoutPlano(
+    paneles.izquierdo === 'planoPlanta' && planoEsInformativo(el(HOSTS.planoPlanta)),
+  );
   aplicarCanastas(paneles);
 }
 

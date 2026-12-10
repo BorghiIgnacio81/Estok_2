@@ -63,6 +63,27 @@ export function apartamentoDePlantaUnica(divisiones: UbicacionPlano[]): Ubicacio
   return divisiones.find((d) => d.parent_grid_row === 1) ?? divisiones[0] ?? null;
 }
 
+/**
+ * Id de la ÚNICA planta registrada del Estok (`null` con 2+ plantas o sin
+ * estructura). Es la identidad del mini-mapa que dibuja la columna CENTRAL en el
+ * estado de espera, y la que compara el guard anti-espejo del plano izquierdo
+ * (lib/mapa/portales/guardaMapaIzquierda.ts).
+ */
+export function idPlantaUnica(divisiones: UbicacionPlano[]): string | null {
+  const plantas = divisiones.filter((d) => !esEspacioVirtual(d));
+  return plantas.length === 1 ? String(plantas[0].id) : null;
+}
+
+/** Id real de la división (planta) que ocupa una fila del macro-plano. */
+export function idPlantaDeFila(
+  divisiones: UbicacionPlano[],
+  fila: number | null,
+): string | null {
+  if (!fila) return null;
+  const div = divisiones.find((d) => (d.parent_grid_row || 1) === fila);
+  return div ? String(div.id) : null;
+}
+
 /** Espacios libres inyectados dentro del contenedor del departamento. */
 export function roomsDePlantaUnica(
   divisiones: UbicacionPlano[],

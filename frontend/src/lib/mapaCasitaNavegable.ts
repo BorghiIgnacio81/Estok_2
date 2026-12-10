@@ -43,10 +43,21 @@ import {
   apartamentoDePlantaUnica,
   esPlantaUnica,
   habitacionesDePlanta,
+  idPlantaDeFila,
+  idPlantaUnica,
   nombreDePlanta,
   roomsDePlantaUnica,
   totalPlantas,
 } from './mapaCasita/dominioCasita';
+// GUARD ANTI-ESPEJO DEL PLANO IZQUIERDO (nivel raíz de Planta Única): la
+// izquierda NUNCA repite el mapa 2D que ya ocupa la columna central. Módulo de
+// decisión pura + la tarjeta compacta de la propiedad.
+import {
+  mapasEnfrentadosDe,
+  marcarPlanoInformativo,
+  mostrarMapaIzquierda,
+  pintarTarjetaPropiedad,
+} from './mapa/portales/guardaMapaIzquierda';
 import { renderCasaHtml, renderHabitacionesHtml } from './mapaCasita/renderCasita';
 import {
   cargarDatos,
@@ -69,10 +80,48 @@ function render(): void {
   // individual del Estok): 2+ plantas reales → Modo Casa (silueta con techo
   // puntiagudo + selector/minimapa de plantas SIEMPRE visible arriba); 0 o 1
   // planta → Planta Única (rectángulo perimetral continuo SIN techo).
-  if (esPlantaUnica(estok, divisiones)) {
+  const plantaUnica = esPlantaUnica(estok, divisiones);
+  const apartamento = apartamentoDePlantaUnica(divisiones);
+  const idDepartamento = apartamento ? String(apartamento.id) : null;
+  const idPlantaUnicaRegistrada = idPlantaUnica(divisiones);
+  const roomsPropiedad = plantaUnica ? roomsDePlantaUnica(divisiones, habitaciones) : [];
+  const nombrePropiedad = apartamento?.nombre || estok?.nombre || 'Departamento';
+
+  // GUARD ANTI-ESPEJO DEL NIVEL RAÍZ (lib/mapa/portales/guardaMapaIzquierda.ts):
+  //   mostrarMapaIzquierda = mapaIzquierdaId && mapaIzquierdaId !== mapaCentroId
+  // En Planta ÚNICA la izquierda dibujaría EXACTAMENTE el mismo mapa 2D del
+  // departamento que ya ocupa la columna central (no hay jerarquía superior que
+  // anclar) → prohibido repetirlo: la izquierda monta sólo la TARJETA COMPACTA
+  // de la propiedad y la central se queda con el ancho principal.
+  if (
+    !mostrarMapaIzquierda(
+      mapasEnfrentadosDe({
+        plantaUnica,
+        idDepartamento,
+        idPlantaFijada: idPlantaDeFila(divisiones, filaActiva),
+        // En Planta Única la central dibuja UN solo mini-mapa: el del departamento.
+        idPlantaUnica: plantaUnica ? idDepartamento : idPlantaUnicaRegistrada,
+      }),
+    )
+  ) {
+    pintarTarjetaPropiedad(refs.mapa, {
+      nombre: nombrePropiedad,
+      habitaciones: roomsPropiedad.length,
+    });
+    marcarPlanoInformativo(refs.mapa, true);
+    if (refs.badge) refs.badge.textContent = `Planta Única · ${nombrePropiedad}`;
+    // LA ÚNICA CUADRÍCULA 2D VIVE EN LA COLUMNA CENTRAL: con la planta fijada se
+    // monta ahí el MISMO editor elástico (➕ alta, arrastre, estirado, fusión),
+    // así el operador no pierde ninguna capacidad de modelado.
+    if (filaActiva) montarEditorHabitacionesDerecha();
+    return;
+  }
+  marcarPlanoInformativo(refs.mapa, false);
+
+  if (plantaUnica) {
     refs.mapa.innerHTML = `<div class="casita-raiz">${renderPlantaUnica({
-      apartamento: apartamentoDePlantaUnica(divisiones),
-      rooms: roomsDePlantaUnica(divisiones, habitaciones),
+      apartamento,
+      rooms: roomsPropiedad,
       etiquetaCrear: 'Habitación',
     })}</div>`;
     if (refs.badge) refs.badge.textContent = `Planta Única · ${estok?.nombre || 'Departamento'}`;

@@ -50,6 +50,10 @@ import { pintarAncla, renderNivelRaiz, roomDeCache } from './nivelRaizPortales';
 // REGLA ESTRICTA ANTI-DUPLICACIÓN DE MAPAS 2D: decisión + control final de DOM
 // + fallback de listado de objetos y cajas (./antiDuplicadoMapas.ts).
 import { eliminarMapasDuplicados, pintarPanelSecundario } from './antiDuplicadoMapas';
+// GUARD ANTI-ESPEJO DEL PLANO IZQUIERDO (nivel raíz de Planta Única): la
+// izquierda monta la TARJETA de la propiedad cuando el plano 2D ya ocupa la
+// columna central (./guardaMapaIzquierda.ts).
+import { cabeceraIzquierdaInformativa, planoEsInformativo } from './guardaMapaIzquierda';
 import { sincronizarBarraComandos } from './barraComandosPortales';
 import { pintarEditorDivisiones } from './editorDivisionesPortales';
 // PANEL DE CONTENIDO DEL ESPACIO FINAL: reemplaza al lienzo/mapa 2D en los
@@ -138,8 +142,14 @@ export function transicionar(): void {
   aplicarFisicaDePaneles(paneles);
 
   const cab = cabecerasDe(ctx, paneles);
-  setTexto('tituloPanelIzquierdo', cab.tituloIzq);
-  setTexto('descPanelIzquierdo', cab.descIzq);
+  // GUARD ANTI-ESPEJO DEL PLANO IZQUIERDO: cuando la izquierda NO dibuja el plano
+  // de la propiedad (monta la TARJETA compacta porque el mapa ya ocupa la columna
+  // central), sus textos de «silueta general» describirían un mapa inexistente.
+  const enPlanoInformativo =
+    paneles.izquierdo === 'planoPlanta' && planoEsInformativo(el(HOSTS.planoPlanta));
+  const cabIzq = cabeceraIzquierdaInformativa(cab.tituloIzq, cab.descIzq, enPlanoInformativo);
+  setTexto('tituloPanelIzquierdo', cabIzq.tituloIzq);
+  setTexto('descPanelIzquierdo', cabIzq.descIzq);
   setTexto('tituloPanelDerecho', cab.tituloDer);
   setTexto('descPanelDerecho', cab.descDer);
   // Leyendas vacías: no se deja un párrafo vacío con margen.
@@ -158,8 +168,8 @@ export function transicionar(): void {
   const enMinimapaPadre =
     esMinimapaPadre(ctx) && !enModoInventario && paneles.izquierdo !== 'contenidoAncla';
   slotIzq()?.classList.toggle('minimapa-padre', enMinimapaPadre);
-  el('tituloPanelIzquierdo')?.classList.toggle('hidden', cab.tituloIzq.trim().length === 0);
-  el('descPanelIzquierdo')?.classList.toggle('hidden', cab.descIzq.trim().length === 0);
+  el('tituloPanelIzquierdo')?.classList.toggle('hidden', cabIzq.tituloIzq.trim().length === 0);
+  el('descPanelIzquierdo')?.classList.toggle('hidden', cabIzq.descIzq.trim().length === 0);
   // El badge de nivel («Nivel 2 · Planta Alta») es un TÍTULO de contexto: se
   // conserva visible a cualquier profundidad (antes se apagaba en el minimapa).
   // En el nivel terminal describe un plano de diseño que ya no se muestra.
