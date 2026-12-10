@@ -43,6 +43,8 @@ import {
 import type { ItemADesplazar } from './visorContenedorGrandeAcciones';
 // FILTRO POR DIVISIÓN del listado de objetos del mueble (columna + selector).
 import { conectarFiltroDivision } from './visorMuebleDivisionFiltro';
+// REGLA ANTI-DUPLICACIÓN DE MAPAS 2D: rol de ancla del cuadrante secundario.
+import { enRolAncla } from './mapa/portales/antiDuplicadoMapas';
 
 let roomActual: UbicacionPlano | null = null;
 let muebles: MuebleVisor[] = [];
@@ -106,13 +108,14 @@ function avisarCasilleroLleno(): void {
 /**
  * ¿El visor está montado en el CUADRANTE IZQUIERDO (contexto del nivel padre)?
  *
- * La física de pantalla (`lib/mapa/portales/fisicaPantallaPortales.ts`) MUEVE
- * este mismo host entre columnas sin re-inicializarlo, así que el rol se
- * resuelve por su posición REAL en el DOM. En la izquierda el visor es el
- * ANCLA: dibuja el plano del nivel superior y NUNCA el del nodo activo.
+ * Se resuelve por el ROL que declara la cascada (`data-rol-ancla`, escrito por
+ * `pintarAncla`) y, como refuerzo, por la posición REAL del host: la física de
+ * pantalla (`lib/mapa/portales/fisicaPantallaPortales.ts`) MUEVE este mismo host
+ * entre columnas sin re-inicializarlo. En la izquierda el visor es el ANCLA y
+ * dibuja el plano del nivel superior, NUNCA el del nodo activo.
  */
 function enModoAncla(): boolean {
-  return Boolean(rootEl?.closest('#contenidoPanelIzquierdo'));
+  return enRolAncla(rootEl);
 }
 
 /**

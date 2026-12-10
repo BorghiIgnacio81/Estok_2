@@ -40,7 +40,14 @@ export type PanelIzquierdo =
   /** Superior = CUARTO: lienzo interior del cuarto con el hijo elegido en naranja. */
   | 'visorHabitacion'
   /** Superior = CONTENEDOR: sub-grilla interna con el hijo elegido en naranja. */
-  | 'grillaNodo';
+  | 'grillaNodo'
+  /**
+   * ANTI-DUPLICACIÓN: el plano del superior coincidiría con el del cuadrante
+   * activo (mismo nodo), así que NO se dibuja ninguna cuadrícula 2D acá. El
+   * cuadrante monta el LISTADO de objetos y cajas del espacio (o queda limpio
+   * si todavía no hay nada). Ver ./antiDuplicadoMapas.ts.
+   */
+  | 'contenidoAncla';
 
 /** Paneles posibles del lado DERECHO (EXPLORADOR: el interior del nodo ACTIVO). */
 export type PanelDerecho =
@@ -142,6 +149,11 @@ function exploradorDe({ activo, plantaFijada }: ContextoNivel): PanelDerecho {
 function anclaDe({ activo, superior }: ContextoNivel): PanelIzquierdo {
   if (!activo) return 'planoPlanta';
   if (!superior) return 'plantaConHabitaciones';
+  // REGLA ESTRICTA ANTI-DUPLICACIÓN: si el mapa del nivel superior es el MISMO
+  // nodo que el cuadrante activo (mapa_id === mapa_activo_id), se PROHÍBE volver
+  // a dibujar la cuadrícula 2D en la columna secundaria. El cuadrante pasa a
+  // mostrar el listado de objetos y cajas del espacio (./antiDuplicadoMapas.ts).
+  if (String(superior.id) === String(activo.id)) return 'contenidoAncla';
   return superior.tipo === 'habitacion' ? 'visorHabitacion' : 'grillaNodo';
 }
 
@@ -180,6 +192,9 @@ export function cabecerasDe(ctx: ContextoNivel, paneles: Paneles): CabeceraPanel
   // final (no un minimapa gráfico), así que conserva TODOS sus textos y la
   // derecha es la canasta «🧺 Elementos por ubicar».
   if (paneles.derecho === 'contenidoFinal') return cab;
+  // ANTI-DUPLICACIÓN: la izquierda NO es un minimapa gráfico sino el LISTADO de
+  // objetos y cajas del espacio, así que conserva su título y su micro-ayuda.
+  if (paneles.izquierdo === 'contenidoAncla') return cab;
   if (!esMinimapaPadre(ctx)) return cab;
   // MINIMAPA PADRE: se CONSERVA el título del nivel (nombre del espacio donde
   // está parado el operador) y sólo se retira la leyenda explicativa larga.
@@ -218,6 +233,19 @@ function cabecerasDelNivel(ctx: ContextoNivel, paneles: Paneles): CabeceraPanele
       descDer: `Bultos recuperables del Estok. Arrastrá uno al cuadrante izquierdo para guardarlo en «${nodo.nombre}»; soltá uno acá para extraerlo de su casillero.`,
     };
   }
+  if (paneles.izquierdo === 'contenidoAncla') {
+    // ANTI-DUPLICACIÓN: el plano 2D del espacio activo ya está en la columna
+    // central, así que la izquierda NO lo repite: lista sus objetos y cajas (y
+    // queda limpia si el espacio todavía no tiene nada).
+    return {
+      tituloIzq: `📦 Objetos y cajas de «${nodo.nombre}»`,
+      tituloDer: `🧱 Interior de «${nodo.nombre}»`,
+      descIzq:
+        'El plano 2D de este espacio se dibuja una sola vez, en la columna central. Acá ves su contenido sin repetir el mapa.',
+      descDer:
+        'Interior jerárquico de la pieza activa. Tocá un elemento para abrir su interior de forma recursiva.',
+    };
+  }
   if (paneles.izquierdo === 'plantaConHabitaciones') {
     return {
       tituloIzq: '🧭 Plano de la planta',
@@ -254,6 +282,12 @@ export const HOSTS = {
   visorHabitacion: 'visorHabitacion',
   /** Superior = CONTENEDOR: Visor Contenedor Grande histórico (sub-grilla interna). */
   grillaNodo: 'visorContenedorGrande',
+  /**
+   * ANTI-DUPLICACIÓN: el superior es el MISMO nodo del cuadrante activo, así que
+   * la izquierda NO dibuja cuadrícula 2D y muestra el listado de objetos y cajas
+   * del espacio (host DEDICADO de la izquierda).
+   */
+  contenidoAncla: 'anclaContenidoPanel',
   // ── DERECHA (EXPLORADOR: interior del nodo ACTIVO) ──
   /** Espera raíz (sin planta): un mini-mapa por planta (host DEDICADO). */
   plantasEnEspera: 'listaPlantasPanel',

@@ -184,6 +184,10 @@ function muebleLienzoHtml(m: MuebleVisor, conts: SubContVisor[]): string {
   return renderLienzoElastico({
     items,
     etiquetaCrear: 'Estante',
+    // ANTI-DUPLICACIÓN: este lienzo dibuja el mueble `m.id` (`data-mapa-id`). Si
+    // ese id coincide con el del cuadrante activo, la regla de no repetición
+    // retira la cuadrícula de la columna secundaria (./mapa/portales/antiDuplicadoMapas.ts).
+    mapaId: m.id,
     textoVacio: 'Este mueble todavía no tiene estantes/cajones. Usá «➕ Estante» para fundar el primero.',
     tip: '🧩 <strong>Interior elástico</strong> · arrastrá cada estante para reacomodarlo, estirá de la esquina, renombrá con clic y <strong>seleccioná 2+ para fusionarlos</strong> en un único espacio con geometría en «L».',
   });

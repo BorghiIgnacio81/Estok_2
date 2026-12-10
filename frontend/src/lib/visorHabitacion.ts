@@ -39,6 +39,9 @@ import type { ItemNuevoEspacial } from './lienzoElastico';
 import { abrirGeneradorVisualEspacial } from '../components/GeneradorVisualEspacial';
 import { itemNuevoDesdeElemento } from './generadorVisualEspacial/presetsEspaciales';
 import { renderLienzoElastico } from './mapaPlantaUnica';
+// REGLA ESTRICTA ANTI-DUPLICACIÓN DE MAPAS 2D: nunca dibujar el mismo plano en
+// dos cuadrantes (rol de ancla + identidad del mapa activo).
+import { enRolAncla, esMapaDelActivo } from './mapa/portales/antiDuplicadoMapas';
 // Viewport CONGELADO: cada refresco del visor conserva scroll, foco y caret.
 import { conservarViewport } from './edicionEspacioActiva';
 // Freno ÚNICO de edición de espacio: no repintar el lienzo mientras se escribe
@@ -211,6 +214,17 @@ function renderVisor(): void {
     return;
   }
 
+  // REGLA ESTRICTA ANTI-DUPLICACIÓN DE MAPAS 2D: si este visor oficia de ANCLA
+  // (cuadrante secundario) y el cuarto que iba a dibujar es el MISMO del
+  // cuadrante activo (`mapa_id === mapa_activo_id`), se PROHÍBE repetir la
+  // cuadrícula: no se monta ningún lienzo. El cuadrante muestra el listado de
+  // objetos y cajas (lib/mapa/portales/antiDuplicadoMapas.ts).
+  if (enRolAncla(document.getElementById('visorHabitacion')) && esMapaDelActivo(roomActual.id)) {
+    montajeRoom.classList.add('hidden');
+    montajeRoom.innerHTML = '';
+    return;
+  }
+
   montajeRoom.classList.remove('hidden');
   // Purga absoluta del montaje en caliente: el navegador destruye los
   // minimapas residuales viejos ANTES de iterar y re-dibujar los actualizados.
@@ -266,6 +280,10 @@ function renderVisor(): void {
   const lienzo = renderLienzoElastico({
     items,
     etiquetaCrear: 'Espacio',
+    // ANTI-DUPLICACIÓN: id real del nodo que dibuja este plano (`data-mapa-id`).
+    // Cuando el visor oficia de ANCLA izquierda, el control final compara este id
+    // con el del cuadrante activo y prohíbe repetir la misma cuadrícula 2D.
+    mapaId: room.id,
     textoVacio:
       'Esta habitación no tiene espacios todavía. Usá «➕ Espacio» para crear el primero, o soltá una caja desde la bandeja inferior.',
     tip: '🧩 <strong>Lienzo elástico de la habitación</strong> · arrastrá cada espacio para acomodarlo, estirá de la esquina, renombrá con clic y <strong>seleccioná 2+ para fusionarlos</strong> en un único bloque con geometría en «L».',

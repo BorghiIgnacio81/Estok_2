@@ -413,6 +413,35 @@
 }
 
 /* -----------------------------------------------------------------------------
+   6-ter. LISTADO DEL CUADRANTE SECUNDARIO (fallback anti-duplicación de mapas)
+   Cuando el plano 2D del nivel superior coincidiría con el del cuadrante activo,
+   la izquierda NO repite la cuadrícula: monta este listado con las cajas y los
+   objetos del espacio. Si no hay nada, el host queda oculto (columna limpia).
+   --------------------------------------------------------------------------- */
+.ancla-listado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #ffffff;
+}
+.ancla-listado-tit {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #92400e;
+}
+.ancla-listado-sub {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #6b7280;
+}
+
+/* -----------------------------------------------------------------------------
    7. MINI-MAPA AMPLIADO DEL NIVEL INICIAL (Planta ➔ Habitaciones)
    El lienzo del nivel raíz usa el MISMO motor gráfico del interior recursivo,
    pero a la escala máxima y a todo el ancho del panel derecho: el operador

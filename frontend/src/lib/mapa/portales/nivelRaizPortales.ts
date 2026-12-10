@@ -15,6 +15,9 @@ import { cargarPlantas, cargarUbicaciones, datosDeNivelPlanta } from './datosNod
 import { datosDePlantasIndependientes } from './datosPlantasEspera';
 import { HOSTS } from './panelesPortales';
 import type { PanelIzquierdo } from './panelesPortales';
+// REGLA ESTRICTA ANTI-DUPLICACIÓN DE MAPAS 2D: el cuadrante secundario nunca
+// dibuja el mismo plano que el cuadrante activo (mismo `mapa_id`).
+import { puedeDibujarSecundario, ROL_ANCLA_ATTR } from './antiDuplicadoMapas';
 import { listaHabitacionesHtml, listaPlantasHtml } from './tarjetasHabitaciones';
 import type { UbicacionPlano } from '../../mapaJerarquico';
 
@@ -136,14 +139,34 @@ function pintarContextoVacio(hostId: string, mensaje: string): void {
  *
  * Cuando el padre NO se puede resolver se pinta una MINIATURA FIJA
  * (`pintarContextoVacio`) en lugar de dejar el host con el render anterior.
+ *
+ * REGLA ESTRICTA ANTI-DUPLICACIÓN: si el padre coincide con el nodo ACTIVO
+ * (`mapa_id === mapa_activo_id`) no se publica ningún pintado de cuadrícula; el
+ * cuadrante monta el listado de objetos y cajas (./antiDuplicadoMapas.ts).
  */
 export async function pintarAncla(
   izquierdo: PanelIzquierdo,
   superior: NodoPortal | null,
   activo: NodoPortal,
 ): Promise<void> {
+  // ROL DE ANCLA (anti-duplicación): se declara en el HOST de cada visor antes de
+  // cualquier retorno. El visor histórico lo lee para saber que está oficiando de
+  // contexto superior y que JAMÁS debe pintar el mapa del nodo activo, incluso
+  // antes de que la física de paneles lo reubique en la columna izquierda.
+  el(HOSTS.visorHabitacion)?.removeAttribute(ROL_ANCLA_ATTR);
+  el(HOSTS.grillaNodo)?.removeAttribute(ROL_ANCLA_ATTR);
+  if (izquierdo === 'visorHabitacion') el(HOSTS.visorHabitacion)?.setAttribute(ROL_ANCLA_ATTR, '1');
+  if (izquierdo === 'grillaNodo') el(HOSTS.grillaNodo)?.setAttribute(ROL_ANCLA_ATTR, '1');
   if (izquierdo === 'planoPlanta') return; // el plano del Estok ya está montado
+  // REGLA ESTRICTA ANTI-DUPLICACIÓN: el cuadrante secundario JAMÁS dibuja el
+  // mapa del nodo ACTIVO. El listado de objetos y cajas lo monta el orquestador
+  // después de la física de paneles (`portalesAlmacenamiento.refrescarNivel`).
+  if (izquierdo === 'contenidoAncla') return;
   cacheUbicacionesLocal = await cargarUbicaciones();
+
+  // Defensa adicional para los paneles de mapa: si el padre coincide con el
+  // activo (mismo mapa_id), no se publica NINGÚN pintado de cuadrícula.
+  if (superior && !puedeDibujarSecundario(superior.id)) return;
 
   if (izquierdo === 'plantaConHabitaciones') {
     const plantaId = await plantaIdAncla();

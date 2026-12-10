@@ -357,6 +357,10 @@ export function pintarEditorDivisiones(
       // seleccionar o mover líneas divisorias —y el repintado del nivel— no
       // vuelven a calcular su alto/ancho: el plano nunca salta ni se deforma.
       rigido: true,
+      // ANTI-DUPLICACIÓN: el id real del nodo que dibuja este plano. El control
+      // final compara este `data-mapa-id` con el de la columna secundaria y, si
+      // coinciden, retira el de la izquierda (./antiDuplicadoMapas.ts).
+      mapaId: nodo.id,
     }),
     nodo,
   );

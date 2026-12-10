@@ -45,8 +45,11 @@ import {
 } from './estadoPortales';
 import type { NodoPortal } from './estadoPortales';
 import { cabecerasDe, esMinimapaPadre, HOSTS, panelesDe } from './panelesPortales';
-import type { ContextoNivel } from './panelesPortales';
+import type { ContextoNivel, PanelIzquierdo } from './panelesPortales';
 import { pintarAncla, renderNivelRaiz, roomDeCache } from './nivelRaizPortales';
+// REGLA ESTRICTA ANTI-DUPLICACIÓN DE MAPAS 2D: decisión + control final de DOM
+// + fallback de listado de objetos y cajas (./antiDuplicadoMapas.ts).
+import { eliminarMapasDuplicados, pintarPanelSecundario } from './antiDuplicadoMapas';
 import { sincronizarBarraComandos } from './barraComandosPortales';
 import { pintarEditorDivisiones } from './editorDivisionesPortales';
 // PANEL DE CONTENIDO DEL ESPACIO FINAL: reemplaza al lienzo/mapa 2D en los
@@ -55,7 +58,7 @@ import { conectarPanelEspacioFinal, panelEspacioFinalHtml } from './panelEspacio
 // FÍSICA DE PANTALLA: hosts, columnas (ocultación del lienzo 2D), tira de
 // minimapas y canastas del nivel.
 import { aplicarFisicaDePaneles } from './fisicaPantallaPortales';
-import { el, resaltarSeleccionIzquierda, setTexto, slotIzq } from './domPortales';
+import { el, moverPanel, resaltarSeleccionIzquierda, setTexto, slotDer, slotIzq } from './domPortales';
 // TIRA DE MINIMAPAS DE LOS NIVELES SUPERIORES: host `#minimapasAnidados` (el
 // COMPONENTE GLOBAL en formato cadena). El módulo es dueño de su host y dibuja
 // con el ÚNICO motor de minimapas (lib/minimapasAnidados.ts → lib/minimapa.ts).
@@ -150,7 +153,10 @@ export function transicionar(): void {
   // MINIMAPA DEL NIVEL PADRE: el cuadrante izquierdo conserva su TÍTULO (nombre
   // del nivel donde está parado el operador) y sólo se retira la leyenda larga.
   // La TIRA de minimapas de los niveles superiores se monta en `#minimapasAnidados`.
-  const enMinimapaPadre = esMinimapaPadre(ctx) && !enModoInventario;
+  // ANTI-DUPLICACIÓN: cuando la izquierda es el LISTADO de objetos y cajas
+  // (`contenidoAncla`) NO es un minimapa gráfico: no recibe la limpieza visual.
+  const enMinimapaPadre =
+    esMinimapaPadre(ctx) && !enModoInventario && paneles.izquierdo !== 'contenidoAncla';
   slotIzq()?.classList.toggle('minimapa-padre', enMinimapaPadre);
   el('tituloPanelIzquierdo')?.classList.toggle('hidden', cab.tituloIzq.trim().length === 0);
   el('descPanelIzquierdo')?.classList.toggle('hidden', cab.descIzq.trim().length === 0);
@@ -432,8 +438,50 @@ async function refrescarNivelInterno(): Promise<void> {
     if (!enModoInventario && paneles.izquierdo === 'visorHabitacion') {
       window.dispatchEvent(new CustomEvent('estok:mueble-destacado', { detail: { id: actual.id } }));
     }
+    // 4-quater) REGLA ESTRICTA ANTI-DUPLICACIÓN DE MAPAS 2D (obligatoria):
+    //   · `contenidoAncla` → el plano del superior era el MISMO del activo, así
+    //     que la izquierda monta el LISTADO de objetos y cajas (o queda limpia).
+    //   · CONTROL FINAL → aunque ningún camino debería duplicar, se comparan los
+    //     lienzos REALMENTE pintados en las dos columnas (`data-mapa-id`) y se
+    //     retira de la izquierda cualquiera que repita el mapa del activo.
+    if (!enModoInventario) aplicarAntiDuplicadoMapas(paneles.izquierdo, actual, interiorActual);
   } finally {
     refrescando = false;
   }
 }
+
+/**
+ * REGLA ESTRICTA ANTI-DUPLICACIÓN: deja UNA sola copia del plano 2D en pantalla
+ * (la del cuadrante activo) y, en su lugar, el listado de objetos y cajas del
+ * espacio. Corre SIEMPRE después de la física de paneles, así que ve el DOM ya
+ * montado de las dos columnas.
+ */
+function aplicarAntiDuplicadoMapas(
+  izquierdo: PanelIzquierdo,
+  actual: NodoPortal,
+  interior: InteriorNodo | null,
+): void {
+  const hostListado = el(HOSTS.contenidoAncla);
+  // Decisión de `panelesDe`: el padre coincide con el activo → sin cuadrícula.
+  if (izquierdo === 'contenidoAncla') {
+    const hayContenido = pintarPanelSecundario(hostListado, actual, interior);
+    // Opción secundaria del pedido: sin objetos ni cajas, la columna queda
+    // limpia y despejada (nada de planos repetidos ni cajas vacías).
+    hostListado?.classList.toggle('hidden', !hayContenido);
+    if (hayContenido) moverPanel(hostListado, slotIzq());
+    return;
+  }
+  // CONTROL FINAL: retira de la izquierda cualquier lienzo que repita el activo.
+  const duplicados = eliminarMapasDuplicados(slotIzq(), slotDer());
+  if (!duplicados.length) return;
+  const hayContenido = pintarPanelSecundario(hostListado, actual, interior);
+  if (hayContenido && hostListado) {
+    hostListado.classList.remove('hidden');
+    moverPanel(hostListado, slotIzq());
+    return;
+  }
+  // Sin objetos/cajas: se retira el host repetido para no dejar botones mudos.
+  hostListado?.classList.add('hidden');
+}
+
 

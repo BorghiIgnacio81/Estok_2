@@ -207,6 +207,12 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
                  con el cuarto seleccionado resaltado en NARANJA (#f97316). Host
                  DEDICADO de la izquierda, JAMÁS compartido con el panel derecho. -->
             <div id="anclaHabitacionesPanel" class="hidden mt-1 min-w-0"></div>
+            <!-- ANTI-DUPLICACIÓN DE MAPAS 2D: cuando el plano del nivel superior
+                 coincidiría con el del cuadrante activo (mismo nodo), la izquierda
+                 NO repite la cuadrícula y monta acá el LISTADO de objetos y cajas
+                 del espacio. Si no hay nada, la columna queda limpia.
+                 Lógica: lib/mapa/portales/antiDuplicadoMapas.ts -->
+            <div id="anclaContenidoPanel" class="hidden mt-1 min-w-0"></div>
             <!-- En Nivel 2 el #visorHabitacion se reubica aquí desde el panel derecho -->
             <!-- En niveles de contenedor, el #visorContenedorGrande se reubica aquí
                  para dibujar la sub-grilla elástica interna del nodo (recursivo ∞) -->

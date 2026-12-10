@@ -400,6 +400,13 @@ export function renderLienzoElastico(opts: {
    * seleccionar o mover divisiones no puede volver a medir su alto/ancho.
    */
   rigido?: boolean;
+  /**
+   * ID DEL NODO que dibuja este lienzo (`data-mapa-id`). Lo consume la REGLA
+   * ANTI-DUPLICACIÓN de mapas (lib/mapa/portales/antiDuplicadoMapas.ts): con él
+   * se detecta que el MISMO plano 2D quedó dibujado en dos cuadrantes a la vez
+   * y se retira el de la columna secundaria.
+   */
+  mapaId?: string | null;
 }): string {
   const {
     items: itemsRecibidos,
@@ -411,6 +418,7 @@ export function renderLienzoElastico(opts: {
     permiteDesvincular,
     excluirSinGeometria,
     rigido,
+    mapaId,
   } = opts;
   const items = (itemsRecibidos ?? []).filter(
     (item) =>
@@ -433,7 +441,7 @@ export function renderLienzoElastico(opts: {
       <span class="planta-unica-contador" data-fusion-contador>0 seleccionados</span>
     </div>
     ${tip ? `<p class="planta-unica-tip${tipSoloEnEdicion === true ? ' planta-unica-tip--edicion' : ''}">${tip}</p>` : ''}
-    <div class="planta-unica-lienzo" data-lienzo-pu>
+    <div class="planta-unica-lienzo"${mapaId ? ` data-mapa-id="${escapeHtml(mapaId)}"` : ''} data-lienzo-pu>
       ${vacio}
       ${gruposHtml(grupos)}
       ${sueltasHtml(sueltas, permiteDuplicar === true, permiteDesvincular === true)}
