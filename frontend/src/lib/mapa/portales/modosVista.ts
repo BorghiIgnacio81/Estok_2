@@ -14,11 +14,14 @@
 //   · 'inventario'  → MODO INVENTARIO / ORGANIZACIÓN.
 //                     El nodo es HOJA: no tiene NINGUNA sub-división interna
 //                     (estante final, cajón, caja, «Espacio Único»). No hay nada
-//                     que modelar, así que el cuadrante de DISEÑO 2D se retira por
-//                     completo y el Panel de Contenido ocupa TODO el ancho: los
-//                     objetos guardados en el estante + las cajas que aloja, con
-//                     Drag & Drop para soltar un objeto sobre una caja y
-//                     reasignarle así su contenedor padre.
+//                     que modelar, así que el lienzo elástico de DISEÑO se retira
+//                     PERO SE CONSERVAN LOS DOS CUADRANTES: la IZQUIERDA aloja el
+//                     LIENZO DE CONTENIDO —los objetos guardados en el
+//                     compartimento + las cajas que aloja, con Drag & Drop para
+//                     soltar un objeto sobre una caja y reasignarle así su
+//                     contenedor padre— y la DERECHA la canasta «🧺 Elementos por
+//                     ubicar», desde donde se arrastran los bultos al lienzo
+//                     (ver fisicaPantallaPortales.ts).
 //
 // AUTORIDAD ÚNICA: `esEspacioFinal` (estadoPortales.ts). Es REVERSIBLE: el botón
 // «🧩 Modelar divisiones» del Panel de Contenido devuelve el modo diseño en el

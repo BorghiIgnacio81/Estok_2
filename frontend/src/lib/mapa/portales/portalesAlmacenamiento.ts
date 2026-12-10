@@ -9,11 +9,12 @@
 // el mapa del NIVEL SUPERIOR (el padre) con el hijo seleccionado resaltado en
 // naranja; el derecho avanza al interior del seleccionado. LEY 4: «Espacio Final»
 // (nivel terminal sin sub-espacios arquitectónicos) → MODO INVENTARIO /
-// ORGANIZACIÓN (lib/mapa/portales/modosVista.ts): el cuadrante de DISEÑO 2D se
-// retira por completo y el Panel de Contenido (tarjetas + zona de suelta) ocupa
-// todo el ancho. Los visores históricos (mapa Estok, Visor de Habitación y Visor
-// Contenedor Grande) siguen siendo el PLANO del Panel Izquierdo por sus eventos
-// públicos, pero viven en un host EXCLUSIVO de la izquierda.
+// ORGANIZACIÓN (lib/mapa/portales/modosVista.ts): el lienzo de DISEÑO 2D se
+// retira, el LIENZO DE CONTENIDO (tarjetas + zona de suelta) ocupa el CUADRANTE
+// IZQUIERDO y la canasta «🧺 Elementos por ubicar» el DERECHO (dos cuadrantes en
+// toda la jerarquía). Los visores históricos (mapa Estok, Visor de Habitación y
+// Visor Contenedor Grande) siguen siendo el PLANO del Panel Izquierdo por sus
+// eventos públicos, pero viven en un host EXCLUSIVO de la izquierda.
 // =============================================================================
 
 import { aplicarModo } from '../../modoLienzo';
@@ -133,8 +134,8 @@ export function transicionar(): void {
   const ctx = contextoDeNivel();
   const paneles = panelesDe(ctx);
   // HOSTS + COLUMNAS + CANASTAS. El modo del nivel decide la pantalla: en el MODO
-  // DISEÑO se mantienen los dos cuadrantes; en el MODO INVENTARIO (nivel hoja) el
-  // cuadrante de diseño 2D se retira y el Panel de Contenido ocupa todo el ancho.
+  // DISEÑO la izquierda muestra el plano del padre; en el MODO INVENTARIO (nivel
+  // hoja) la izquierda monta el LIENZO DE CONTENIDO y la derecha la canasta.
   aplicarFisicaDePaneles(paneles);
 
   const cab = cabecerasDe(ctx, paneles);
@@ -142,20 +143,25 @@ export function transicionar(): void {
   setTexto('descPanelIzquierdo', cab.descIzq);
   setTexto('tituloPanelDerecho', cab.tituloDer);
   setTexto('descPanelDerecho', cab.descDer);
-  // En el Espacio Final no hay leyenda: el texto exacto del nivel lo aporta el
-  // Panel de Contenido, así que la línea de descripción se oculta (no queda un
-  // párrafo vacío con margen).
+  // Leyendas vacías: no se deja un párrafo vacío con margen.
   el('descPanelDerecho')?.classList.toggle('hidden', cab.descDer.trim().length === 0);
+  // MODO INVENTARIO (nodo HOJA): la IZQUIERDA es el LIENZO DE CONTENIDO del
+  // compartimento final y la DERECHA la canasta «🧺 Elementos por ubicar»
+  // (fisicaPantallaPortales.ts). La izquierda NO es un minimapa del padre, así
+  // que no lleva la limpieza visual del minimapa (`minimapa-padre` apaga fichas y
+  // estados vacíos que acá SÍ hacen falta).
+  const enModoInventario = paneles.derecho === 'contenidoFinal';
   // MINIMAPA DEL NIVEL PADRE: el cuadrante izquierdo conserva su TÍTULO (nombre
   // del nivel donde está parado el operador) y sólo se retira la leyenda larga.
   // La TIRA de minimapas de los niveles superiores se monta en `#minimapasAnidados`.
-  const enMinimapaPadre = esMinimapaPadre(ctx);
+  const enMinimapaPadre = esMinimapaPadre(ctx) && !enModoInventario;
   slotIzq()?.classList.toggle('minimapa-padre', enMinimapaPadre);
   el('tituloPanelIzquierdo')?.classList.toggle('hidden', cab.tituloIzq.trim().length === 0);
   el('descPanelIzquierdo')?.classList.toggle('hidden', cab.descIzq.trim().length === 0);
   // El badge de nivel («Nivel 2 · Planta Alta») es un TÍTULO de contexto: se
   // conserva visible a cualquier profundidad (antes se apagaba en el minimapa).
-  el('mapaJerarquicoBadge')?.classList.remove('hidden');
+  // En el nivel terminal describe un plano de diseño que ya no se muestra.
+  el('mapaJerarquicoBadge')?.classList.toggle('hidden', enModoInventario);
   // TIRA DE MINIMAPAS: se (re)dibuja en CADA transición con la geometría REAL de
   // los niveles anteriores y el hijo de la ruta en naranja (breadcrumb navegable).
   void pintarMinimapasNiveles();
@@ -291,11 +297,13 @@ async function pintarNivel(nodo: NodoPortal, interior: InteriorNodo): Promise<vo
 }
 
 /**
- * LEY 4 · ESPACIO FINAL → MODO INVENTARIO / ORGANIZACIÓN: la pantalla queda con
- * UN SOLO lienzo, el Panel de Contenido (tarjetas de las cajas/sub-espacios y
- * objetos que aloja + zona receptora de Drag & Drop de área completa, con sus
- * Drop Targets anidados para asignar un objeto suelto a una caja del estante). El
- * cuadrante de diseño 2D se retira por completo (fisicaPantallaPortales.ts).
+ * LEY 4 · ESPACIO FINAL → MODO INVENTARIO / ORGANIZACIÓN con DOS CUADRANTES: el
+ * cuadrante IZQUIERDO monta el LIENZO DE CONTENIDO (tarjetas de las
+ * cajas/sub-espacios y objetos que aloja + zona receptora de Drag & Drop de área
+ * completa, con sus Drop Targets anidados para asignar un objeto suelto a una caja
+ * del estante) y el DERECHO la canasta «🧺 Elementos por ubicar», desde donde se
+ * arrastran los bultos al lienzo (fisicaPantallaPortales.ts). El lienzo elástico
+ * de DISEÑO es lo único que se retira.
  */
 function iniciarPanelEspacioFinal(nodo: NodoPortal, interior: InteriorNodo): void {
   const host = el(HOSTS.contenidoFinal);

@@ -12,15 +12,15 @@
 //   estructuralmente bloqueado.
 //
 // LEY 4 (Espacio Final, REVERSIBLE): el ÚNICO fin de cadena es el ESPACIO FINAL.
-//   Si el ACTIVO es terminal, el lienzo 2D del PROPIO nodo no existe (no hay
-//   sub-espacios arquitectónicos que dibujar) y la pantalla entra en el MODO
-//   INVENTARIO / ORGANIZACIÓN (ver ./modosVista.ts): la DERECHA monta el Panel de
-//   Contenido (tarjetas + zona receptora de Drop) y el cuadrante de DISEÑO 2D de
-//   la IZQUIERDA se retira por completo (no queda una cuadrícula vacía a la
-//   vista). El lienzo elástico sólo existe en el MODO DISEÑO DE ESPACIOS, que es
-//   el de los niveles que se están dividiendo.
+//   Si el ACTIVO es terminal, el lienzo 2D de DISEÑO del propio nodo no existe (no
+//   hay sub-espacios arquitectónicos que dibujar) y la pantalla entra en el MODO
+//   INVENTARIO / ORGANIZACIÓN (ver ./modosVista.ts). SE CONSERVA la estructura de
+//   DOS CUADRANTES: la IZQUIERDA monta el LIENZO DE CONTENIDO (tarjetas de las
+//   cajas y de los objetos guardados + zona receptora de Drop) y la DERECHA monta
+//   la canasta «🧺 Elementos por ubicar», lista para arrastrar bultos hacia el
+//   lienzo. Lo que se retira es el lienzo elástico de DISEÑO, nunca la columna.
 //   Destildarlo / «Modelar divisiones» devuelve el modelador en caliente
-//   (`tieneModeladorGeometrico`) y con él los dos cuadrantes de diseño.
+//   (`tieneModeladorGeometrico`) y con él el plano del padre a la izquierda.
 //
 // Módulo 100% PURO: decide y describe, nunca toca el DOM.
 // =============================================================================
@@ -28,11 +28,8 @@
 import { esEspacioFinal } from './estadoPortales';
 import type { NodoPortal } from './estadoPortales';
 // MODOS DE VISTA (Diseño de Espacios ⇄ Inventario): ÚNICA autoridad del modo y
-// del retiro del cuadrante de diseño 2D en los niveles hoja.
+// del retiro del lienzo de DISEÑO 2D en los niveles hoja.
 import { esModoInventario } from './modosVista';
-// TÍTULO EXACTO del nivel terminal: fuente ÚNICA compartida con el selector de
-// piezas (lib/mapa/portales/textosPortales.ts). Nunca se escribe dos veces.
-import { TITULO_CAJAS_NIVEL } from './textosPortales';
 
 /** Paneles posibles del lado IZQUIERDO (ANCLA: el mapa del NIVEL SUPERIOR). */
 export type PanelIzquierdo =
@@ -54,9 +51,10 @@ export type PanelDerecho =
   /** Explorador: interior jerárquico del nodo activo (editor elástico recursivo). */
   | 'listaContenedores'
   /**
-   * ESPACIO FINAL: Panel de Contenido limpio —tarjetas de las cajas/sub-espacios
-   * y objetos que aloja + zona receptora de Drag & Drop de área completa—, sin
-   * lienzo/mapa 2D.
+   * ESPACIO FINAL: LIENZO DE CONTENIDO del compartimento terminal —tarjetas de las
+   * cajas/sub-espacios y objetos que aloja + zona receptora de Drag & Drop de área
+   * completa—, sin lienzo/mapa 2D. En el MODO INVENTARIO este host ocupa el
+   * CUADRANTE IZQUIERDO y la canasta el DERECHO (fisicaPantallaPortales.ts).
    */
   | 'contenidoFinal';
 
@@ -86,7 +84,7 @@ export interface Paneles {
  *   activo = null, con planta → Izq = plano del Estok · Der = espera (cuartos)
  *   activo = habitación      → Izq = PLANTA (cuarto naranja) · Der = interior
  *   activo = contenedor (+)  → Izq = mapa del PADRE      · Der = interior
- *   activo = ESPACIO FINAL   → Izq = mapa del PADRE      · Der = contenido
+ *   activo = ESPACIO FINAL   → Izq = LIENZO DE CONTENIDO · Der = canasta
  * La IZQUIERDA nunca se apaga: los dos cuadrantes se mantienen en toda la
  * jerarquía, incluso en el nivel terminal (Estante, Cajón, Caja).
  */
@@ -106,9 +104,10 @@ export function panelesDe(ctx: ContextoNivel): Paneles {
  *
  * La vista raíz de la Casa (Nivel 1, sin planta fijada) NO tiene padre: el
  * cuadrante izquierdo es el plano general del Estok y conserva su cabecera.
- * En el MODO INVENTARIO (nivel hoja: Estante final, Cajón, Caja) el cuadrante de
- * diseño 2D se retira completo y el Panel de Contenido ocupa todo el ancho; el
- * minimapa padre deja de tener columna donde vivir (ver fisicaPantallaPortales).
+ * En el MODO INVENTARIO (nivel hoja: Estante final, Cajón, Caja) el cuadrante
+ * izquierdo NO dibuja el minimapa del padre: monta el LIENZO DE CONTENIDO del
+ * compartimento, así que tampoco lleva la limpieza visual del minimapa
+ * (ver `cabecerasDe` y fisicaPantallaPortales.ts).
  */
 export function esMinimapaPadre(ctx: ContextoNivel): boolean {
   return Boolean(ctx.activo) || ctx.plantaFijada;
@@ -117,9 +116,10 @@ export function esMinimapaPadre(ctx: ContextoNivel): boolean {
 /**
  * LEY 1 · ¿Qué monta el Panel DERECHO? El interior del ACTIVO.
  *
- *   · MODO INVENTARIO (nivel terminal sin sub-espacios arquitectónicos) → Panel de
- *     Contenido: tarjetas de lo que aloja + zona receptora de Drag & Drop, sin
- *     lienzo/mapa 2D, y a todo el ancho de la pantalla.
+ *   · MODO INVENTARIO (nivel terminal sin sub-espacios arquitectónicos) → LIENZO DE
+ *     CONTENIDO: tarjetas de lo que aloja + zona receptora de Drag & Drop, sin
+ *     lienzo/mapa 2D. Es el cuadrante IZQUIERDO de la pantalla y la canasta ocupa
+ *     el derecho (fisicaPantallaPortales.ts).
  *   · MODO DISEÑO (planta, habitación, mueble, estante con divisiones) → EDITOR
  *     ELÁSTICO de divisiones del nodo activo.
  */
@@ -136,8 +136,8 @@ function exploradorDe({ activo, plantaFijada }: ContextoNivel): PanelDerecho {
  *   superior = CONTENEDOR  → sub-grilla interna (hijo elegido en naranja).
  * Jamás consulta al ACTIVO para dibujar su interior: por eso no puede reflejar
  * el mismo mapa que la derecha (el clon en espejo queda estructuralmente
- * bloqueado). En el MODO INVENTARIO esta columna no se pinta: la pantalla pasa a
- * un único lienzo de contenido (ver ./modosVista.ts).
+ * bloqueado). En el MODO INVENTARIO esta columna NO pinta el ancla: aloja el
+ * LIENZO DE CONTENIDO del compartimento final (ver ./fisicaPantallaPortales.ts).
  */
 function anclaDe({ activo, superior }: ContextoNivel): PanelIzquierdo {
   if (!activo) return 'planoPlanta';
@@ -176,6 +176,10 @@ export interface CabeceraPaneles {
  */
 export function cabecerasDe(ctx: ContextoNivel, paneles: Paneles): CabeceraPaneles {
   const cab = cabecerasDelNivel(ctx, paneles);
+  // MODO INVENTARIO: la izquierda es el LIENZO DE CONTENIDO del compartimento
+  // final (no un minimapa gráfico), así que conserva TODOS sus textos y la
+  // derecha es la canasta «🧺 Elementos por ubicar».
+  if (paneles.derecho === 'contenidoFinal') return cab;
   if (!esMinimapaPadre(ctx)) return cab;
   // MINIMAPA PADRE: se CONSERVA el título del nivel (nombre del espacio donde
   // está parado el operador) y sólo se retira la leyenda explicativa larga.
@@ -203,15 +207,15 @@ function cabecerasDelNivel(ctx: ContextoNivel, paneles: Paneles): CabeceraPanele
   }
   if (paneles.derecho === 'contenidoFinal') {
     return {
-      // MODO INVENTARIO / ORGANIZACIÓN: el cuadrante de DISEÑO 2D se retira por
-      // completo (ni lienzo del nodo ni plano del padre), así que la cabecera
-      // izquierda queda sin título. El ENCABEZADO derecho lleva el título EXACTO
-      // del nivel: la leyenda del explorador jerárquico («Interior jerárquico de
-      // la pieza activa…») no aplica porque acá no hay descenso geométrico.
-      tituloIzq: '',
-      tituloDer: TITULO_CAJAS_NIVEL,
-      descIzq: '',
-      descDer: '',
+      // MODO INVENTARIO / ORGANIZACIÓN con DOS CUADRANTES: la IZQUIERDA es el
+      // lienzo activo del compartimento final (cajas y objetos guardados + zona
+      // receptora de Drag & Drop) y la DERECHA, la canasta de bultos
+      // recuperables lista para arrastrar hacia el lienzo.
+      tituloIzq: `📦 Interior de «${nodo.nombre}»`,
+      tituloDer: '🧺 Elementos por ubicar',
+      descIzq:
+        'Compartimento final sin subdivisiones: acá ves las cajas y los objetos que guarda. Soltá un bulto del cuadrante derecho sobre esta área para guardarlo.',
+      descDer: `Bultos recuperables del Estok. Arrastrá uno al cuadrante izquierdo para guardarlo en «${nodo.nombre}»; soltá uno acá para extraerlo de su casillero.`,
     };
   }
   if (paneles.izquierdo === 'plantaConHabitaciones') {

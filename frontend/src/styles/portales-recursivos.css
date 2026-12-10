@@ -3,7 +3,9 @@
    -----------------------------------------------------------------------------
    1. Responsive híbrido dual de la canasta «🧺 Elementos por ubicar»:
         · Escritorio (≥768px) → panel VERTICAL flotante anclado a la derecha.
-        · Celulares  (<768px) → barra HORIZONTAL fija en el margen inferior.
+        · Celulares  (<768px) → barra ACORDEÓN fija en el margen inferior: cada
+          categoría es una fila plegable y su lista se despliega hacia abajo, sin
+          scroll horizontal (§1.c).
       Las reglas van SIN @layer a propósito: en Tailwind v4 las utilidades viven
       en @layer utilities y el CSS sin capa siempre les gana, así que `hidden`
       NO alcanzaría para apagar el panel derecho en celulares.
@@ -29,12 +31,15 @@
   }
 }
 
-/* Barra horizontal del margen inferior (celulares). */
+/* Barra del margen inferior (celulares): ACORDEÓN VERTICAL de la canasta. */
 .bandeja-movil {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 30vh;
+  /* Alto acotado: el acordeón se despliega hacia abajo y, si hay muchos bultos,
+     la lista scrollea DENTRO de la barra (nunca empuja la página). El botón
+     flotante «+ Nuevo Objeto» se eleva con este mismo valor (ver §3). */
+  max-height: 42vh;
   padding: 10px 12px 12px;
   background: rgba(255, 255, 255, 0.98);
   border-top: 1px solid #e5e7eb;
@@ -64,20 +69,124 @@
   justify-content: space-between;
   gap: 8px;
 }
+
+/* -----------------------------------------------------------------------------
+   1.c ACORDEÓN VERTICAL DE LA CANASTA (barra de celulares)
+   -----------------------------------------------------------------------------
+   El scroll HORIZONTAL desapareció: las categorías son filas plegables apiladas y
+   la lista de la categoría abierta se DESPLIEGA HACIA ABAJO debajo de su fila.
+   El render vive en lib/bandejaChipHtml.ts → acordeonHtml (+ bandejaSinUbicar.ts
+   para el estado plegado y el foco suave). Los chips fluyen en varias líneas.
+   -------------------------------------------------------------------------- */
 .bandeja-contenido-movil {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  overflow-x: auto;
-  overflow-y: hidden;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: 2px;
 }
-.bandeja-contenido-movil .bandeja-grupo {
-  min-width: 62%;
-  flex: 0 0 auto;
-}
 .bandeja-contenido-movil .bandeja-grupo-chips {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+}
+
+/* Fila plegable de la categoría (cabecera del acordeón). */
+.bandeja-acordeon {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bandeja-acordeon-item {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+  overflow: hidden;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.bandeja-acordeon-item-abierto {
+  border-color: #f97316;
+  background: #fffbf5;
+}
+.bandeja-acordeon-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+.bandeja-acordeon-item-abierto .bandeja-acordeon-cab {
+  color: #b45309;
+}
+/* Título y contador de la fila (mismo lenguaje visual que las solapas). */
+.bandeja-acordeon-cab .bandeja-pestana-titulo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bandeja-acordeon-item-abierto .bandeja-pestana-num {
+  background: #ffedd5;
+  color: #ea580c;
+}
+/* FLECHA DE ESTADO: ▸ cerrada · ▾ abierta. */
+.bandeja-acordeon-flecha {
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1;
+  color: #9ca3af;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+.bandeja-acordeon-item-abierto .bandeja-acordeon-flecha {
+  color: #ea580c;
+}
+/* Cuerpo desplegado: entra con una transición corta desde arriba. */
+.bandeja-acordeon-cuerpo {
+  padding: 0 10px 10px;
+  animation: bandeja-acordeon-abre 0.22s ease-out;
+  transform-origin: top center;
+}
+/* FOCO SUAVE: destello ámbar de una sola pasada sobre lo recién desplegado. */
+.bandeja-grupo-destacado {
+  border-radius: 10px;
+  animation: bandeja-acordeon-foco 0.7s ease-out;
+}
+@keyframes bandeja-acordeon-abre {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes bandeja-acordeon-foco {
+  0% {
+    background: #ffedd5;
+    box-shadow: inset 0 0 0 3px #fed7aa;
+  }
+  100% {
+    background: transparent;
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+}
+/* Accesibilidad: sin animaciones cuando el sistema lo pide. */
+@media (prefers-reduced-motion: reduce) {
+  .bandeja-acordeon-cuerpo,
+  .bandeja-grupo-destacado {
+    animation: none;
+  }
 }
 
 /* -----------------------------------------------------------------------------
@@ -142,10 +251,12 @@
   border-radius: 14px;
 }
 
-/* El botón flotante «+ Nuevo Objeto» de celulares se eleva sobre la barra nueva. */
+/* El botón flotante «+ Nuevo Objeto» de celulares se eleva sobre la barra nueva.
+   El valor espeja el `max-height` de `.bandeja-movil` (§1): si cambia uno, cambia
+   el otro, o el botón queda tapado por el acordeón desplegado. */
 @media (max-width: 1023px) {
   .boton-accion-rapida--flotante-alta {
-    bottom: calc(30vh + 0.75rem);
+    bottom: calc(42vh + 0.75rem);
   }
 }
 

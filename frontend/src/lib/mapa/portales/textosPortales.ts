@@ -8,13 +8,16 @@
 // =============================================================================
 
 /**
- * TÍTULO EXACTO DE LAS CAJAS DE UN NIVEL TERMINAL:
+ * TÍTULO EXACTO DE LAS CAJAS DE UN NIVEL:
  * «📦 Cajas y piezas de este nivel · tocá una para ver su contenido y soltarle
  * objetos».
  *
- *   · Encabezado del Panel Derecho en un Espacio Final (reemplaza a la leyenda
- *     «Interior jerárquico de la pieza activa…»).
- *   · Título del selector de piezas del explorador modelable.
+ *   · Título por defecto del selector de piezas del explorador modelable.
+ *
+ * NOTA (Lote 33): en el MODO INVENTARIO el encabezado del nivel terminal ya no
+ * usa esta cadena —la cabecera izquierda lleva el nombre del compartimento
+ * (📦 Interior de «Estante 1») y el Panel de Contenido no repite rótulo
+ * interno—; se conserva como título por defecto del selector.
  */
 export const TITULO_CAJAS_NIVEL =
   '📦 Cajas y piezas de este nivel · tocá una para ver su contenido y soltarle objetos';

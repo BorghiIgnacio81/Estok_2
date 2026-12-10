@@ -50,8 +50,9 @@ import '../styles/almacenamiento-portales.css';
 // ajuste fino) que se abre desde los 4 niveles de la jerarquía.
 import '../styles/generador-visual-espacial.css';
 // PANEL DE CONTENIDO DEL «ESPACIO FINAL» (Estantes, Cajones, Cajas): reemplaza al
-// lienzo/mapa 2D en los niveles terminales, con tarjetas y zona receptora de
-// Drag & Drop de área completa (html.portales-espacio-final oculta la izquierda).
+// lienzo/mapa 2D de DISEÑO en los niveles terminales, con tarjetas y zona receptora
+// de Drag & Drop de área completa. Se monta en el CUADRANTE IZQUIERDO y la canasta
+// «🧺 Elementos por ubicar» ocupa el DERECHO (dos cuadrantes en toda la jerarquía).
 import '../styles/almacenamiento-espacio-final.css';
 // TIRA DE MINIMAPAS DE LOS NIVELES SUPERIORES: hoja DEDICADA del cuadrante
 // izquierdo (fila compacta de mini-thumbnails de 64×64 + reglas del contexto
@@ -141,12 +142,14 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
     <section class="mb-10" id="seccionCascada">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8" id="gridCascada">
 
-        <!-- PANEL IZQUIERDO = CUADRANTE DE DISEÑO 2D (MODO DISEÑO DE ESPACIOS).
-             Visible en los niveles que se están DIVIDIENDO (mueble/espacio con
-             sub-divisiones): muestra el plano del nivel superior con la pieza
-             activa en NARANJA y la tira de minimapas anidados. En el MODO
-             INVENTARIO (nivel hoja: estante final, cajón, caja) se retira por
-             completo y el Panel de Contenido ocupa todo el ancho.
+        <!-- PANEL IZQUIERDO = CUADRANTE IZQUIERDO (SIEMPRE VISIBLE).
+             · MODO DISEÑO DE ESPACIOS (mueble/espacio con sub-divisiones): muestra
+               el plano del nivel superior con la pieza activa en NARANJA y la tira
+               de minimapas anidados.
+             · MODO INVENTARIO (nivel hoja: estante final, cajón, caja): aloja el
+               LIENZO DE CONTENIDO del compartimento (cajas y objetos guardados +
+               zona receptora de Drag & Drop) y el cuadrante derecho pasa a ser la
+               canasta «🧺 Elementos por ubicar».
              Lo decide lib/mapa/portales/fisicaPantallaPortales.ts. -->
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 escena-panel" id="panelIzquierdoCol">
           <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
@@ -272,13 +275,14 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
               </p>
               <div id="bandejaCajaContenido" class="bandeja-contenido"></div>
             </div>
-            <!-- ESPACIO FINAL · PANEL DE CONTENIDO: reemplaza al lienzo/mapa 2D en
-                 los niveles terminales. Tarjetas de las cajas/sub-espacios y de los
-                 objetos que aloja, con zona receptora de Drag & Drop de área
-                 completa (lib/mapa/portales/panelEspacioFinal.ts). -->
+            <!-- ESPACIO FINAL · LIENZO DE CONTENIDO: reemplaza al lienzo/mapa 2D de
+                 DISEÑO en los niveles terminales. Tarjetas de las cajas/sub-espacios
+                 y de los objetos que aloja, con zona receptora de Drag & Drop de
+                 área completa (lib/mapa/portales/panelEspacioFinal.ts). En el modo
+                 inventario este host se monta en el CUADRANTE IZQUIERDO. -->
             <div id="panelEspacioFinalPanel" class="hidden mt-1 min-w-0"></div>
 
-            <!-- Canasta del cuadrante derecho («Espacio Final») · Lote 31. -->
+            <!-- Canasta del cuadrante DERECHO («Espacio Final») · Lote 31. -->
             <CanastaCuadranteDerecho />
           </div>
         </div>
@@ -306,8 +310,10 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
 
     <!-- =========================================================================
          CANASTA DE CELULARES (block md:hidden): el panel derecho flotante se apaga
-         por completo y la canasta vuelve al MARGEN INFERIOR como barra horizontal
-         fija. Misma lógica y mismos chips (src/lib/bandejaSinUbicar.ts).
+         por completo y la canasta vuelve al MARGEN INFERIOR como ACORDEÓN VERTICAL
+         fijo: cada categoría es una fila plegable y su lista de objetos se despliega
+         hacia abajo, sin scroll horizontal (flecha ▸/▾ + foco suave). Misma lógica y
+         mismos chips (src/lib/bandejaSinUbicar.ts + bandejaChipHtml.ts).
          ========================================================================= -->
     <aside id="bandejaSinUbicarMovil"
       class="bandeja-movil flex md:hidden fixed bottom-0 left-0 right-0 z-40"

@@ -85,11 +85,22 @@ import { toast } from './mapaJerarquico';
 import { notificarObjetosCambiados } from './latidoInventario';
 // Contrato ÚNICO del payload de arrastre: id REAL + tipo_entidad explícito.
 import { publicarArrastre, leerEntidadArrastrada } from './arrastreEntidad';
+// ACORDEÓN DE LA BARRA DE CELULARES: estado plegado + foco suave al desplegar
+// (módulo propio para sostener el límite de 400 líneas; ver el archivo).
+import {
+  abrirAcordeon,
+  alternarAcordeon,
+  enfocarDesplegado,
+  esHostAcordeon,
+  estaPlegado,
+} from './bandejaAcordeonMovil';
 import { cargarDatosBandeja } from './bandejaSinUbicarDatos';
 import type { ContenedorBandeja, ObjetoBandeja } from './bandejaSinUbicarDatos';
 // Render PURO de las cuatro pestañas, de los chips y del panel activo (módulo
 // propio para sostener el límite de 400 líneas: incluye el rótulo «· En tránsito»).
-import { grupoHtml, pestanasHtml } from './bandejaChipHtml';
+// `acordeonHtml` es la cara de CELULARES: filas plegables con la lista desplegada
+// hacia abajo (sin scroll horizontal).
+import { acordeonHtml, grupoHtml, pestanasHtml } from './bandejaChipHtml';
 import type { GrupoChips } from './bandejaChipHtml';
 // Filtros EXACTOS de las cuatro pestañas (módulo puro, sin DOM ni fetch).
 import { construirPestanas } from './bandejaPestanas';
@@ -136,11 +147,59 @@ function render(): void {
   document.querySelectorAll<HTMLElement>('[data-contador-bandeja]').forEach((contador) => {
     contador.textContent = `${total}`;
   });
-  // Sólo se pinta la pestaña activa (con su barra de solapas arriba).
+  // Sólo se pinta la pestaña activa. DOS CARAS del MISMO contenido:
+  //   · ESCRITORIO → solapas 2×2 + panel de la categoría activa.
+  //   · CELULARES  → acordeón vertical de filas plegables (la categoría abierta
+  //                  despliega su lista hacia abajo; plegada no ocupa espacio).
   const activo = grupos.find((g) => g.clave === pestanaActiva) ?? grupos[0];
-  const cuerpo = pestanasHtml(grupos, activo.clave) + grupoHtml(activo);
-  for (const host of hosts) host.innerHTML = cuerpo;
+  for (const host of hosts) {
+    const acordeon = esHostAcordeon(host);
+    if (acordeon) {
+      host.innerHTML = acordeonHtml(grupos, activo.clave, estaPlegado());
+      continue;
+    }
+    host.innerHTML = pestanasHtml(grupos, activo.clave) + grupoHtml(activo);
+  }
   enlazar();
+}
+
+// =============================================================================
+// ACORDEÓN DE LA BARRA DE CELULARES (pestaña desplegada ⇄ plegada)
+// El estado plegado, la detección del host y el foco suave viven en
+// lib/bandejaAcordeonMovil.ts; acá sólo se enlaza el clic de cada fila.
+// =============================================================================
+
+/**
+ * CAMBIO DE PESTAÑA / FILA DEL ACORDEÓN.
+ *
+ * Cada solapa re-renderiza la canasta con su filtro. El estado (`pestanaActiva`)
+ * es de módulo, así que el panel lateral, la barra inferior del celular y el
+ * cuadrante del visor muestran SIEMPRE la misma pestaña (una sola canasta en
+ * pantalla, sin lógica duplicada).
+ *
+ * ACORDEÓN (sólo el host de celulares): tocar la fila ya abierta la PLIEGA
+ * (flecha ▸) y volver a tocarla la despliega (flecha ▾).
+ */
+function enlazarPestanas(): void {
+  for (const host of hosts) {
+    const acordeon = esHostAcordeon(host);
+    host.querySelectorAll<HTMLElement>('[data-bandeja-pestana]').forEach((solapa) => {
+      solapa.addEventListener('click', () => {
+        const clave = solapa.dataset.bandejaPestana || '';
+        if (!clave) return;
+        if (clave !== pestanaActiva) {
+          pestanaActiva = clave;
+          abrirAcordeon();
+        } else if (acordeon) {
+          alternarAcordeon();
+        } else {
+          return;
+        }
+        render();
+        if (acordeon && !estaPlegado()) enfocarDesplegado(host);
+      });
+    });
+  }
 }
 
 // =============================================================================
@@ -153,25 +212,6 @@ function render(): void {
  * el gesto.
  */
 let arrastrandoChip = false;
-
-/**
- * CAMBIO DE PESTAÑA: cada solapa re-renderiza la canasta con su filtro. El
- * estado (`pestanaActiva`) es de módulo, así que el panel lateral, la barra
- * inferior del celular y el cuadrante del visor muestran SIEMPRE la misma
- * pestaña (una sola canasta en pantalla, sin lógica duplicada).
- */
-function enlazarPestanas(): void {
-  for (const host of hosts) {
-    host.querySelectorAll<HTMLElement>('[data-bandeja-pestana]').forEach((solapa) => {
-      solapa.addEventListener('click', () => {
-        const clave = solapa.dataset.bandejaPestana || '';
-        if (!clave || clave === pestanaActiva) return;
-        pestanaActiva = clave;
-        render();
-      });
-    });
-  }
-}
 
 function enlazar(): void {
   enlazarPestanas();

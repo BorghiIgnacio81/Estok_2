@@ -3,14 +3,16 @@
 // -----------------------------------------------------------------------------
 // Aplica al DOM la decisión PURA de `panelesPortales.ts`:
 //   · enciende/apaga los hosts de la cascada y los mueve a su columna,
-//   · DOS MODOS DE PANTALLA (ver modosVista.ts):
-//       - MODO DISEÑO DE ESPACIOS → dos cuadrantes: izquierdo = plano del nivel
-//         superior + tira de minimapas; derecho = editor elástico del nivel.
-//       - MODO INVENTARIO / ORGANIZACIÓN (nivel hoja: sin sub-divisiones) → el
-//         cuadrante de DISEÑO 2D se RETIRA por completo (no queda una cuadrícula
-//         vacía) y el Panel de Contenido ocupa TODO el ancho de la pantalla. La
-//         tira de minimapas viaja a la cima del cuadrante derecho para no perder
-//         el breadcrumb de la jerarquía,
+//   · ESTRUCTURA DE DOS CUADRANTES EN TODA LA JERARQUÍA (ver modosVista.ts):
+//       - MODO DISEÑO DE ESPACIOS → izquierdo = plano del nivel superior + tira
+//         de minimapas; derecho = editor elástico del nivel.
+//       - MODO INVENTARIO / ORGANIZACIÓN (nivel hoja sin sub-divisiones, ej.
+//         «Estante 1») → izquierdo = LIENZO DE CONTENIDO del compartimento final
+//         (sus cajas y objetos guardados, con Drag & Drop); derecho = canasta
+//         «🧺 Elementos por ubicar», lista para arrastrar bultos al cuadrante
+//         izquierdo. El lienzo de DISEÑO 2D se retira (no hay nada que modelar)
+//         pero los DOS CUADRANTES se conservan: nunca queda una cuadrícula vacía
+//         ni una columna huérfana,
 //   · gobierna la canasta del cuadrante derecho y la del contenedor activo.
 //
 // Sin estado propio: todo se resuelve con el estado vigente de la cascada.
@@ -28,20 +30,30 @@ export function aplicarFisicaDePaneles(paneles: Paneles): void {
   // contenedor sin sub-divisiones): no hay nada que modelar en 2D.
   const enModoInventario = paneles.derecho === 'contenidoFinal';
   // La clase `portales-espacio-final` (styles/almacenamiento-espacio-final.css)
-  // aporta el estilo del Panel de Contenido Y el colapso de la grilla a UNA
-  // columna cuando el cuadrante de diseño no existe.
+  // aporta el estilo del Panel de Contenido y mantiene la grilla de DOS
+  // cuadrantes en escritorio (en celular el cuadrante derecho se oculta porque la
+  // canasta viaja a la barra del pie).
   document.documentElement.classList.toggle('portales-espacio-final', enModoInventario);
-  // CUADRANTE DE DISEÑO 2D: en el modo diseño se enciende siempre; en el modo
-  // inventario se apaga por completo (el mapa vacío no se muestra).
-  el('panelIzquierdoCol')?.classList.toggle('hidden', enModoInventario);
+  // DOS CUADRANTES SIEMPRE: la columna izquierda NUNCA se retira. En el modo
+  // inventario aloja el lienzo de contenido del compartimento final; en el modo
+  // diseño, el plano del nivel superior.
+  el('panelIzquierdoCol')?.classList.remove('hidden');
   for (const id of TODOS_LOS_HOSTS) el(id)?.classList.add('hidden');
   const [idIzq, idDer] = hostsDe(paneles);
-  moverPanel(el(idIzq), slotIzq());
-  moverPanel(el(idDer), slotDer());
-  // TIRA DE MINIMAPAS: viaja a la cima del cuadrante visible en cualquier nivel.
-  // Con el cuadrante de diseño retirado, su lugar es la cima del contenido.
+  if (enModoInventario) {
+    // CUADRANTE IZQUIERDO = LIENZO ACTIVO DEL COMPARTIMENTO FINAL: tarjetas de
+    // las cajas y objetos guardados + zona receptora de Drag & Drop. Se mueve el
+    // host del Panel de Contenido (mismo nodo, mismos listeners) a la izquierda.
+    moverPanel(el(idDer), slotIzq());
+  } else {
+    moverPanel(el(idIzq), slotIzq());
+    moverPanel(el(idDer), slotDer());
+  }
+  // TIRA DE MINIMAPAS: se ancla a la cima del cuadrante IZQUIERDO, que es el que
+  // siempre está visible (plano del padre o lienzo del compartimento final). El
+  // breadcrumb de la jerarquía nunca se pierde.
   const tira = el('minimapasAnidados');
-  const destinoTira = enModoInventario ? slotDer() : slotIzq();
+  const destinoTira = slotIzq();
   if (tira && destinoTira && tira.parentElement !== destinoTira) {
     destinoTira.insertBefore(tira, destinoTira.firstChild);
   }
@@ -49,12 +61,13 @@ export function aplicarFisicaDePaneles(paneles: Paneles): void {
 }
 
 /**
- * LEY 4 · LA CANASTA NUNCA SE APAGA EN EL NIVEL TERMINAL (Lote 29): en el Espacio
- * Final la canasta es la FUENTE del arrastre hacia el Panel de Contenido. Se
- * repinta de forma EXPLÍCITA (llamado directo, sin el latido global que
- * re-dispara el motor) y se INTEGRA al cuadrante derecho (Lote 31) para que haya
- * UNA sola canasta en pantalla. La canasta de la caja abierta se apaga en el
- * nivel terminal (ya está la del cuadrante) y en las habitaciones.
+ * LEY 4 · LA CANASTA NUNCA SE APAGA EN EL NIVEL TERMINAL (Lote 29): en el
+ * compartimento final la canasta es la FUENTE del arrastre hacia el lienzo de
+ * contenido del cuadrante izquierdo. Se repinta de forma EXPLÍCITA (llamado
+ * directo, sin el latido global que re-dispara el motor) y se INTEGRA al
+ * CUADRANTE DERECHO para que haya UNA sola canasta en pantalla: el panel flotante
+ * lateral se reubica acá, no se replica. La canasta de la caja abierta se apaga
+ * en el nivel terminal (ya está la del cuadrante) y en las habitaciones.
  */
 function aplicarCanastas(paneles: Paneles): void {
   document.body.classList.remove('portales-canasta-oculta');

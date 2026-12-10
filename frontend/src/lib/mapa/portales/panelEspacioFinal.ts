@@ -3,9 +3,10 @@
 // -----------------------------------------------------------------------------
 // MODO INVENTARIO / ORGANIZACIÓN (lib/mapa/portales/modosVista.ts). Cuando el
 // operador navega a un ESPACIO FINAL —un Estante, Cajón o Caja, es decir un nivel
-// que NO contiene sub-espacios arquitectónicos— el lienzo 2D de diseño queda
-// DESACTIVADO y el cuadrante izquierdo se retira por completo: este Panel de
-// Contenido pasa a ocupar TODO el ancho de la pantalla con:
+// que NO contiene sub-espacios arquitectónicos— el lienzo 2D de DISEÑO queda
+// DESACTIVADO, pero la estructura de DOS CUADRANTES se conserva: este LIENZO DE
+// CONTENIDO ocupa el CUADRANTE IZQUIERDO y la canasta «🧺 Elementos por ubicar»
+// el DERECHO (fisicaPantallaPortales.ts), con:
 //
 //   · CABECERA: nombre del espacio, badge «🧱 Espacio Final», contadores reales
 //     (cajas/objetos/en tránsito), «🔎 Abrir ficha completa», el disyuntor de

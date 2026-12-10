@@ -2,8 +2,8 @@
    ALMACENAMIENTO · TIRA DE MINIMAPAS DE LOS NIVELES SUPERIORES Y CONTEXTO
    -----------------------------------------------------------------------------
    Hoja DEDICADA del cuadrante visible de /almacenamiento (en el MODO DISEÑO es
-   el izquierdo; en el MODO INVENTARIO viaja a la cima del Panel de Contenido,
-   que ocupa todo el ancho). Se importa
+   el izquierdo y en el MODO INVENTARIO también: la tira se ancla a la cima del
+   LIENZO DE CONTENIDO del compartimento final). Se importa
    únicamente en src/pages/almacenamiento.astro, después de
    almacenamiento-portales.css, minimapa-ruta.css, mapa-casita y
    almacenamiento-escenas.

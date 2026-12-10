@@ -1,30 +1,44 @@
 /* =============================================================================
-   ALMACENAMIENTO · PANEL DE CONTENIDO DEL «ESPACIO FINAL» (MODO INVENTARIO)
+   ALMACENAMIENTO · LIENZO DE CONTENIDO DEL «ESPACIO FINAL» (MODO INVENTARIO)
    -----------------------------------------------------------------------------
    Cuando el operador navega a un ESPACIO FINAL (Estante, Cajón o Caja —un nivel
    que no contiene sub-espacios arquitectónicos) la pantalla entra en el MODO
-   INVENTARIO / ORGANIZACIÓN (lib/mapa/portales/modosVista.ts):
-     · `html.portales-espacio-final` marca el modo: colapsa `#gridCascada` a UNA
-       sola columna y el cuadrante de DISEÑO 2D (`#panelIzquierdoCol`) se retira
-       por completo (lo apaga fisicaPantallaPortales.ts). No queda ninguna
-       cuadrícula espacial vacía a la vista.
-     · El Panel de Contenido ocupa TODO el ancho con las tarjetas de las
-       cajas/sub-espacios y de los objetos contenidos + la zona receptora de
-       Drag & Drop de área completa (lib/mapa/portales/panelEspacioFinal.ts).
+   INVENTARIO / ORGANIZACIÓN (lib/mapa/portales/modosVista.ts) CONSERVANDO la
+   estructura de DOS CUADRANTES:
+     · `html.portales-espacio-final` marca el modo. El CUADRANTE IZQUIERDO ya no
+       se retira: aloja el LIENZO DE CONTENIDO del compartimento (tarjetas de las
+       cajas/sub-espacios y de los objetos guardados + zona receptora de Drag &
+       Drop) y el DERECHO la canasta «🧺 Elementos por ubicar», lista para
+       arrastrar bultos hacia el lienzo (lib/mapa/portales/fisicaPantallaPortales.ts).
+       Lo que se retira es el lienzo elástico de DISEÑO 2D, nunca una columna.
      · El MODO DISEÑO DE ESPACIOS (muebles/espacios que se están dividiendo)
-       conserva los dos cuadrantes con su lienzo elástico 2D.
+       conserva exactamente los mismos dos cuadrantes de siempre.
    ============================================================================= */
 
 /* ---------------------------------------------------------------------------
-   1. FÍSICA DE PANTALLA DEL MODO INVENTARIO (UN SOLO LIENZO DE CONTENIDO)
+   1. FÍSICA DE PANTALLA DEL MODO INVENTARIO (DOS CUADRANTES)
    ---------------------------------------------------------------------------
-   El cuadrante de diseño 2D no existe en un nivel hoja: la cascada lo oculta por
-   JS (`hidden` en #panelIzquierdoCol) y acá se colapsa la grilla para que el
-   Panel de Contenido use el ancho completo. La especificidad supera a la utilidad
-   `lg:grid-cols-2` de Tailwind, así que rige también en escritorio.
+   Escritorio (≥1024px, el mismo corte de la utilidad `lg:grid-cols-2`):
+   izquierda = lienzo del compartimento · derecha = canasta «🧺 Elementos por
+   ubicar». Por debajo de 1024px la grilla APILA (lienzo arriba, canasta abajo);
+   en celulares (<768px) la canasta vive en la barra fija del pie, así que la
+   columna derecha —que quedaría sólo con su encabezado— se retira.
+   La especificidad supera a las utilidades de Tailwind (que viven en @layer).
    --------------------------------------------------------------------------- */
 html.portales-espacio-final #gridCascada {
   grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+  html.portales-espacio-final #gridCascada {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  html.portales-espacio-final #panelDerechoCol {
+    display: none;
+  }
 }
 
 html.portales-espacio-final [data-modo-editar],

@@ -5,6 +5,14 @@
 // la barra de las CUATRO PESTAÑAS de la canasta, el panel de la pestaña activa y
 // los chips de cada bulto.
 //
+// DOS CARAS, UN SOLO CONTENIDO:
+//   · ESCRITORIO (`pestanasHtml` + `grupoHtml`) → solapas 2×2 + el panel de la
+//     categoría elegida (panel flotante, cuadrante derecho del visor, caja).
+//   · CELULARES  (`acordeonHtml`) → acordeón vertical: cada categoría es una fila
+//     plegable y su lista se despliega HACIA ABAJO, sin scroll horizontal.
+// El cuerpo de cada categoría sale de la MISMA función (`cuerpoGrupoHtml`), así
+// que las dos caras nunca listan bultos distintos.
+//
 // Se extrajo de bandejaSinUbicar.ts para sostener el límite de 400 líneas por
 // archivo cuando se sumó el rótulo «· En tránsito» de los objetos registrados en
 // el limbo de mudanza (los que NO tienen espacio físico fijo).
@@ -65,13 +73,31 @@ export function chipHtml(chip: ChipBandeja): string {
 }
 
 /**
+ * Cuerpo de UNA pestaña: sus chips en grilla o el aviso de pestaña vacía.
+ *
+ * FUENTE ÚNICA del contenido de la categoría: lo consumen el panel del escritorio
+ * (`grupoHtml`) y el acordeón de la barra de celulares (`acordeonHtml`), de modo
+ * que las dos caras de la canasta listan exactamente los mismos bultos.
+ */
+function cuerpoGrupoHtml(grupo: GrupoChips, claseChips: string): string {
+  return grupo.chips.length
+    ? `<div class="${claseChips}">${grupo.chips.map(chipHtml).join('')}</div>`
+    : '<span class="bandeja-grupo-vacio">Sin elementos en esta pestaña.</span>';
+}
+
+/** Clave de la pestaña activa (la primera si `activa` no existe). */
+function claveVigente(grupos: GrupoChips[], activa: string): string {
+  return grupos.some((g) => g.clave === activa) ? activa : grupos[0]?.clave ?? '';
+}
+
+/**
  * BARRA DE LAS CUATRO PESTAÑAS (solapas con contador por pestaña).
  *
  * `activa` es la clave de la pestaña seleccionada; si no existe en `grupos` la
  * primera pasa a serlo (la canasta nunca queda sin contenido visible).
  */
 export function pestanasHtml(grupos: GrupoChips[], activa: string): string {
-  const claveActiva = grupos.some((g) => g.clave === activa) ? activa : grupos[0]?.clave ?? '';
+  const claveActiva = claveVigente(grupos, activa);
   const botones = grupos
     .map((grupo) => {
       const seleccionada = grupo.clave === claveActiva;
@@ -87,10 +113,48 @@ export function pestanasHtml(grupos: GrupoChips[], activa: string): string {
 
 /** Panel de UNA pestaña (sus chips en grilla o el aviso de pestaña vacía). */
 export function grupoHtml(grupo: GrupoChips): string {
-  const chips = grupo.chips.length
-    ? `<div class="bandeja-grupo-chips">${grupo.chips.map(chipHtml).join('')}</div>`
-    : '<span class="bandeja-grupo-vacio">Sin elementos en esta pestaña.</span>';
   return `<section class="bandeja-grupo" data-bandeja-grupo="${grupo.clave}" role="tabpanel" aria-label="${escapeHtml(grupo.titulo)}">
-    ${chips}
+    ${cuerpoGrupoHtml(grupo, 'bandeja-grupo-chips')}
   </section>`;
+}
+
+/**
+ * ACORDEÓN VERTICAL DE LA CANASTA (barra de CELULARES).
+ *
+ * En pantallas chicas la canasta deja de ser una fila con scroll horizontal: cada
+ * categoría es una FILA PLEGABLE y, al tocarla, su lista de objetos se DESPLIEGA
+ * HACIA ABAJO debajo de la fila (una sola categoría abierta a la vez). La flecha
+ * de la fila indica el estado (▸ cerrada · ▾ abierta) y el cuerpo recién abierto
+ * entra con una transición suave (styles/portales-recursivos.css §1.c).
+ *
+ * Mismo contrato de datos que el panel de escritorio: la clave viaja en
+ * `data-bandeja-pestana` (lo enlaza bandejaSinUbicar.ts) y los chips conservan
+ * `data-bandeja-dnd`, así que el Drag & Drop es idéntico en las dos caras.
+ */
+export function acordeonHtml(grupos: GrupoChips[], activa: string, plegado: boolean): string {
+  const claveActiva = claveVigente(grupos, activa);
+  const filas = grupos
+    .map((grupo) => {
+      const abierta = grupo.clave === claveActiva && !plegado;
+      const clases = abierta
+        ? 'bandeja-acordeon-item bandeja-acordeon-item-abierto'
+        : 'bandeja-acordeon-item';
+      const cuerpo = abierta
+        ? `<div class="bandeja-acordeon-cuerpo" data-bandeja-grupo="${grupo.clave}" role="region" aria-label="${escapeHtml(grupo.titulo)}">
+            ${cuerpoGrupoHtml(grupo, 'bandeja-grupo-chips')}
+          </div>`
+        : '';
+      return `<section class="${clases}">
+        <button type="button" class="bandeja-acordeon-cab" data-bandeja-pestana="${grupo.clave}"
+          aria-expanded="${abierta ? 'true' : 'false'}"
+          title="${escapeHtml(grupo.descripcion)}">
+          <span class="bandeja-pestana-titulo">${escapeHtml(grupo.titulo)}</span>
+          <span class="bandeja-pestana-num">${grupo.chips.length}</span>
+          <span class="bandeja-acordeon-flecha" aria-hidden="true">${abierta ? '▾' : '▸'}</span>
+        </button>
+        ${cuerpo}
+      </section>`;
+    })
+    .join('');
+  return `<div class="bandeja-acordeon" aria-label="Categorías de Elementos por ubicar">${filas}</div>`;
 }
