@@ -15,8 +15,9 @@ REGLA ÚNICA (sin mirar la CATEGORÍA temática de ningún registro)
     Es caja imprimible todo registro que cumpla AL MENOS una condición:
 
       · `Contenedor` con `tipo='CAJA'`, `es_inmueble=False` (tipo_entidad
-        'caja') reconocido por la canasta —declaración explícita, tránsito
-        interno, rótulo «Caja…» o limbo— **o** marcado `esta_llena=True`.
+        'caja') reconocido por su propio predicado —declaración explícita,
+        tránsito interno, rótulo «Caja…», limbo de mudanza o caja LLENA
+        (`esta_llena=True`)— a CUALQUIER nivel de la jerarquía.
       · `Objeto` con `es_contenedor=True` **o** `esta_llena=True`
         (tipo_entidad 'objeto'), esté donde esté y con la categoría que tenga
         («Revistas», «Electrónica», «Libros»… da igual).
@@ -93,26 +94,32 @@ def _contenedores_imprimibles(estok_id):
     """
     `Contenedor` imprimibles del Estok: cajas reconocidas ∪ cajas de lote.
 
-    La regla de reconocimiento es la MISMA de la canasta «Elementos por ubicar»
-    (`aplicar_filtro_bandeja`), para no degradar el universo que ya funcionaba.
-    Se suma cualquier caja declarada LLENA (`esta_llena=True`): una caja con el
-    contenido fotografiado como lote es un bulto real aunque su movilidad no se
-    haya declarado nunca.
-
-    El import de `aplicar_filtro_bandeja` es TARDÍO a propósito: ese módulo vive
-    en el paquete de viewsets, que a su vez importa este servicio (vía
-    `qr_etiquetas_acciones`). Importarlo en el encabezado cerraría un ciclo.
+    REGLA PROPIA (ya no reutiliza `aplicar_filtro_bandeja`): la canasta
+    «Elementos por ubicar» pasó a listar SÓLO cajas RAÍZ
+    (`parent_contenedor IS NULL`), porque una caja guardada dentro de un mueble
+    ya está ubicada. La impresión de QR, en cambio, debe alcanzar TODAS las cajas
+    reconocibles del Estok —también las que viven dentro de un estante o de otra
+    caja—, así que aplica su propio predicado: declaración explícita, tránsito
+    interno, rótulo «Caja…», limbo de mudanza o caja LLENA (`esta_llena=True`:
+    una caja con el contenido fotografiado como lote es un bulto real aunque su
+    movilidad no se haya declarado nunca).
     """
-    from ..api.viewsets.organizacion.filtros_bandeja import aplicar_filtro_bandeja
+    from .mudanza_service import q_limbo_de_mudanza
+    from .taxonomia_contenedor import qe_nombre_de_caja
 
     base = (
         Contenedor.objects
         .select_related('ubicacion', 'parent_contenedor')
         .filter(ubicacion__estok_id=estok_id, tipo=TIPO_CAJA, es_inmueble=False)
     )
-    reconocidas = aplicar_filtro_bandeja(base, estok_id)
-    llenas = base.filter(esta_llena=True)
-    return (reconocidas | llenas).distinct().order_by('nombre')
+    reconocida = (
+        Q(declarado_movible=True)       # declaración explícita del operador
+        | Q(en_transito_interno=True)   # guardada sin estante fino
+        | qe_nombre_de_caja()           # rótulo «Caja 01»…«Cajas 05»
+        | q_limbo_de_mudanza(estok_id)  # rescate del limbo de mudanza
+        | Q(esta_llena=True)            # caja/lote con contenido fotografiado
+    )
+    return base.filter(reconocida).distinct().order_by('nombre')
 
 
 def _objetos_imprimibles(estok_id):

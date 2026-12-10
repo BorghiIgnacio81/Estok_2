@@ -1,51 +1,50 @@
 """
 Filtro ORM de la canasta «🧺 ELEMENTOS POR UBICAR» (`?bandeja=true`).
 
-Fuente ÚNICA de la regla de RECUPERABILIDAD del listado de `ContenedorViewSet`.
-Se movió acá desde `contenedores.py` (Lote 28) para sostener el límite de 400
-líneas por archivo —mismo criterio con el que `qe_geometria_de_plano` vive en
-`services/taxonomia_contenedor.py`— y para que la regla y su documentación
-tengan un único dueño.
+Fuente ÚNICA de la regla con la que `ContenedorViewSet` entrega las CAJAS de la
+canasta. Se movió acá desde `contenedores.py` (Lote 28) para sostener el límite
+de 400 líneas por archivo y para que la regla y su documentación tengan un único
+dueño.
 
-REGLA VIGENTE (PostgreSQL = autoridad única; el cliente sólo la re-verifica y
-la reparte entre las CUATRO pestañas de la canasta):
+REGLA VIGENTE (PostgreSQL = autoridad; el cliente la re-verifica con
+`esBultoMovibleDeBandeja` y reparte los bultos entre las TRES pestañas):
 
-    WHITELIST FÍSICA → caja móvil (`tipo='CAJA'`, `es_inmueble=False`).
+    1. WHITELIST FÍSICA → caja móvil (`tipo='CAJA'`, `es_inmueble=False`).
+       Muebles, estanterías (`CONJUNTO`), muebles fijos y cualquier
+       `es_inmueble=True` quedan fuera: NUNCA son bultos de la canasta.
 
-    Y ADEMÁS la pieza es una CAJA RECONOCIBLE cuando cumple CUALQUIERA de:
-      1. `declarado_movible=True` (checkbox del modal / alta de caja);
-      2. `en_transito_interno=True` (guardada sin estante fino);
-      3. su rótulo EMPIEZA por «Caja» («Caja 01», «Caja 02(Piezas yeso
-         pesebre)»…): el nombre es la ÚNICA señal que persiste el alta rápida;
-      4. está en el limbo de mudanza (`q_limbo_de_mudanza`).
+    2. SIN CONTENEDOR PADRE → `parent_contenedor IS NULL`.
+       Es la condición PRIMARIA de «Cajas Sueltas»: la pieza no está metida
+       dentro de otra caja ni de un mueble, así que es una caja RAÍZ lista para
+       arrastrarse a una división, estante o casillero del lienzo. Una caja
+       guardada dentro de un mueble ya está ubicada y no se lista.
 
-    La arquitectura fija del plano —habitaciones «Espacio N» (tipo=CAJA con
-    `ui_*`), muebles y zonas geográficas— NO está declarada movible ni se rotula
-    «Caja…», así que la whitelist la deja fuera por sí sola. La purga explícita
-    por geometría se retiró: también descartaba cajas REALES dibujadas en el
-    minimapa de su mueble (ver `aplicar_filtro_bandeja`).
+    3. PURGA DE ARQUITECTURA FIJA → se descarta toda pieza con geometría propia
+       de plano (`qe_geometria_de_plano`: `ui_left`/`ui_top` fuera del origen o
+       altura modelada ≠ 'auto'), SALVO el rescate del limbo de mudanza. Las
+       habitaciones «Espacio N» nacen como `tipo=CAJA` con `ui_*` de su cuarto,
+       así que sin esta purga aparecerían como «cajas sueltas». Las cajas
+       REALES dibujadas en el minimapa de un mueble tienen `parent_contenedor`
+       y ya quedaron fuera por la regla 2, así que la purga no las alcanza.
 
-POR QUÉ AHORA DEVUELVE **TODAS** LAS CAJAS
-    La canasta tiene CUATRO pestañas con filtros EXACTOS y las dos de cajas son
-    complementarias:
+SE RETIRARON LOS FILTROS SECUNDARIOS QUE OCULTABAN CAJAS VÁLIDAS
+    La versión anterior exigía además que la pieza entrara por algún «canal de
+    reconocimiento» (`declarado_movible=True`, `en_transito_interno=True`,
+    rótulo que empieza por «Caja» o limbo de mudanza). Como el alta rápida
+    «+ Nueva Caja / Contenedor» persiste `declarado_movible=False` y el operador
+    puede rotular la caja con cualquier nombre («Herramientas», «Ferretería»…),
+    cajas REALES con objetos adentro desaparecían de la canasta y no había forma
+    de arrastrarlas. `parent_contenedor IS NULL` es la única condición que
+    decide si la caja está suelta.
 
-      · Pestaña 2 · Cajas sueltas     → sin espacio físico (limbo / tránsito).
-      · Pestaña 4 · Cajas a reubicar  → CON espacio físico asignado.
-
-    Antes el endpoint devolvía únicamente las cajas que entraban por los canales
-    estrechos de recuperabilidad (`Espacio Único`, tránsito interno, limbo) y,
-    tras la purga por geometría, ninguna caja dibujada en el plano; la pestaña 4
-    quedaba vacía. Con esta regla el cliente recibe el universo completo de
-    cajas móviles del Estok y la partición 2 ⇄ 4 la hace `bandejaSinUbicar.ts`
-    sin consultas extra.
+El reparto entre pestañas lo resuelve `bandejaPestanas.ts` (módulo puro) sobre
+el payload ya normalizado, sin consultas extra.
 """
-
-from django.db.models import Q
 
 from ....services.mudanza_service import q_limbo_de_mudanza
 from ....services.taxonomia_contenedor import (
     TIPO_CAJA,
-    qe_nombre_de_caja,
+    qe_geometria_de_plano,
 )
 
 
@@ -53,40 +52,26 @@ def aplicar_filtro_bandeja(qs, estok_id):
     """
     Aplica la regla de la canasta «Elementos por ubicar» al queryset recibido.
 
+    Devuelve TODAS las cajas móviles RAÍZ del Estok (sin contenedor padre),
+    estén ubicadas en una habitación o en el limbo de mudanza.
+
     `estok_id` es el Estok activo (header `X-Estok-Id` o query param): acota el
     canal del limbo para que el limbo de OTRO inquilinato jamás se filtre en la
     canasta (aislamiento multi-tenant intacto).
 
-    ORDEN DE LA REGLA (corregido: la purga de arquitectura ya NO borra cajas
-    reales dibujadas en el plano)
-        La whitelist física (`tipo=CAJA`, `es_inmueble=False`) es la puerta de
-        entrada; dentro de ella la pieza entra en la canasta SÓLO si algún canal
-        la reconoce como CAJA:
-
-          1. `declarado_movible=True` (checkbox del modal / alta de caja);
-          2. `en_transito_interno=True` (guardada sin estante fino);
-          3. rótulo que EMPIEZA por «Caja» («Caja 01», «Caja 02(Piezas yeso
-             pesebre)»…): el nombre es la única señal que persistió el alta
-             rápida;
-          4. limbo de mudanza (`q_limbo_de_mudanza`): rescate de cajas mudadas.
-
-        BUG QUE ESTO CORRIGE
-            Antes la purga de arquitectura fija (`qe_geometria_de_plano`) se
-            aplicaba con `.exclude(...)` ANTES de los canales de reconocimiento,
-            de modo que toda caja DIBUJADA en el plano quedaba fuera: el
-            minimapa interno de un mueble posiciona sus cajas con
-            `ui_left/ui_top/ui_height`, así que «Caja 01…05» (hijas de «Estante
-            1», con objetos reales dentro) nunca llegaban a la canasta. La
-            whitelist de reconocimiento ya excluye por sí sola la arquitectura
-            —habitaciones «Espacio N», muebles y zonas geográficas no están
-            declaradas movibles ni se rotulan «Caja…»—, por lo que la purga por
-            geometría deja de ser un requisito extra.
+    ORDEN DE LA REGLA
+        1. Whitelist física (`tipo=CAJA`, `es_inmueble=False`): sólo cajas
+           móviles; muebles y estructuras ancladas nunca entran.
+        2. `parent_contenedor IS NULL`: la caja NO está metida dentro de otra
+           caja ni de un mueble. Es la condición PRIMARIA de «Cajas Sueltas».
+        3. Purga de arquitectura fija (`qe_geometria_de_plano`), con RESCATE del
+           limbo de mudanza: una caja mudada puede conservar geometría residual
+           de su Estok anterior y aun así debe poder verse y arrastrarse.
     """
+    # 1 · whitelist física: sólo cajas móviles del inventario.
     qs = qs.filter(es_inmueble=False, tipo=TIPO_CAJA)
-    reconocida = (
-        Q(declarado_movible=True)       # 1 · declaración explícita del operador
-        | Q(en_transito_interno=True)   # 2 · guardada sin estante fino
-        | qe_nombre_de_caja()           # 3 · rótulo «Caja 01»…«Cajas 05»
-        | q_limbo_de_mudanza(estok_id)  # 4 · 🔓 rescate del limbo de mudanza
-    )
-    return qs.filter(reconocida)
+    # 2 · condición PRIMARIA: la caja es RAÍZ (no está dentro de nada).
+    qs = qs.filter(parent_contenedor__isnull=True)
+    # 3 · la arquitectura del plano (habitaciones «Espacio N», zonas modeladas)
+    #     se descarta, salvo la caja rescatada del limbo de mudanza.
+    return qs.exclude(~q_limbo_de_mudanza(estok_id) & qe_geometria_de_plano())

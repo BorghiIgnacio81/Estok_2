@@ -22,56 +22,41 @@
 //     duplicado. La visibilidad la gobierna la clase `portales-canasta-cuadrante`
 //     sobre <html> (lib/mapa/portales/portalesAlmacenamiento.ts).
 //
-// CONTENIDO · CUATRO PESTAÑAS con filtros EXACTOS (sólo una visible a la vez):
-//   1 · Objetos sueltos    → `contenedor_id IS NULL` Y (en tránsito o sin
-//                            ubicación). Excluye de raíz todo objeto alojado en
-//                            una caja: su ubicación depende de esa caja y el
-//                            bulto recuperable es el chip de la caja.
-//   2 · Cajas sueltas      → cajas/contenedores (incluidos los Objetos-caja) en
-//                            tránsito o SIN espacio físico asignado (`ubicacion`
-//                            nula o la habitación VIRTUAL del limbo).
-//   3 · Objetos a reubicar → `contenedor_id IS NULL` Y `ubicacion_id IS NULL`
-//                            (estricto: ni caja ni espacio, ni siquiera limbo).
-//   4 · Cajas a reubicar   → TODAS las cajas/contenedores que SÍ tienen un
-//                            espacio físico asignado: se seleccionan y se
-//                            arrastran a otro espacio, caja o casillero.
-// Las pestañas 1 ⇄ 3 y 2 ⇄ 4 son complementarias por construcción (una pieza con
-// espacio físico nunca cae en la pestaña de «sueltas»), y el reparto lo hace
-// `gruposCascada()` re-verificando en el cliente el payload de PostgreSQL.
+// CONTENIDO · TRES SECCIONES con filtros EXACTOS (sólo una visible a la vez):
+//   1 · Objetos a Reubicar → `contenedor_id IS NULL` Y con ubicación: el objeto
+//                            está en la habitación/espacio (cortadora de pasto,
+//                            escalera…), fuera de todo mueble o caja.
+//   2 · Objetos Sueltos    → `contenedor_id IS NULL` Y `ubicacion_id IS NULL`.
+//   3 · Cajas Sueltas      → cajas/contenedores (incluidos los Objetos-caja) con
+//                            `parent_contenedor IS NULL`: no están metidas
+//                            dentro de otra caja ni de un mueble.
+// Las tres secciones son DISJUNTAS y el reparto lo hace `construirPestanas()`
+// re-verificando en el cliente el payload de PostgreSQL.
 //
-// FILTRADO ESTRICTO DE «OBJETOS SUELTOS» (Lote 32): un objeto que pertenece a un
-// CONTENEDOR (`contenedor_id IS NOT NULL`) NUNCA se lista como suelto ni se marca
-// «En tránsito» individualmente. Su ubicación física depende EXCLUSIVAMENTE de la
-// caja que lo aloja, así que el bulto recuperable es el chip de SU CONTENEDOR
-// (grupo 2 · Cajas sueltas si la caja quedó en el limbo). Evita el doble listado
-// «caja + cada uno de sus objetos» que ensuciaba la barra flotante.
+// FILTRADO DE «OBJETOS»: un objeto que pertenece a un CONTENEDOR
+// (`contenedor_id IS NOT NULL`) NUNCA se lista como suelto: su ubicación física
+// depende EXCLUSIVAMENTE de la caja que lo aloja, así que el bulto recuperable
+// es el chip de SU CONTENEDOR. Evita el doble listado «caja + cada uno de sus
+// objetos» que ensuciaba la barra flotante.
 //
-// REGLA DE RECUPERABILIDAD (una sola autoridad: PostgreSQL). La canasta lista los
-// bultos RECUPERABLES del Estok activo, que son:
-//   · los SUELTOS sin ubicación general (comportamiento base),
-//   · MÁS los que quedaron en la zona VIRTUAL «En Tránsito» (limbo de mudanza),
-//     incluidos los OBJETOS recién registrados en tránsito: sin espacio físico
-//     fijo no pueden quedar fuera de la barra inferior, porque son justamente
-//     los que el operador tiene que arrastrar a un espacio o a una caja,
-//   · MÁS los que, estando ubicados, arrastran `en_transito_interno = True`
-//     (guardados sin estante fino: reubicación urgente),
-//   · MÁS los que viven dentro de una ubicación o de un contenedor «Espacio
-//     Único» (bloque monolítico: no admiten casillero fino posible),
-//   · MÁS las CAJAS MUDADAS AL LIMBO (Lote 28): la mudanza inter-Estok deja la
-//     caja como RAÍZ SUELTA en la habitación limbo «En Tránsito» —espacio
-//     VIRTUAL del tablero, no un cuarto del plano—, así que entra por el canal
-//     de RESCATE sin exigir la declaración de movilidad ni la ausencia de
-//     geometría residual: tiene que poder verse, editarse y arrastrarse al
-//     plano nuevo. Se muestra en el grupo 2 · Cajas sueltas.
-// La resuelve `?bandeja=true` en el servidor
-// (viewsets/organizacion/filtros_bandeja.py y viewsets/objetos/base.py).
+// FILTRO SECUNDARIO ELIMINADO (objetos): la versión anterior sólo listaba los
+// objetos «en tránsito o sin ubicación», de modo que un objeto suelto DENTRO de
+// una habitación —la cortadora de pasto, la escalera— no aparecía en NINGUNA
+// pestaña. Hoy la única condición espacial es NO tener contenedor.
 //
-// PURGA INVENCIBLE DE ARQUITECTURA FIJA: la canasta NUNCA lista la arquitectura
-// clavada en el plano — habitaciones, «Espacios», estanterías y muebles con
-// coordenadas propias (`ui_left`/`ui_top`/`ui_height` fuera del origen) — ni
-// contenedores con sub-divisiones propias. El servidor la descarta por geometría
-// y el cliente la re-verifica con `esBultoMovibleDeBandeja` (defensa en
-// profundidad).
+// REGLA DE LAS CAJAS (una sola autoridad: PostgreSQL). La canasta lista TODAS
+// las cajas móviles RAÍZ del Estok activo —sin contenedor padre—, estén en una
+// habitación o en el limbo de mudanza. Se retiraron los canales secundarios
+// (`declarado_movible`, `en_transito_interno`, rótulo «Caja…») que ocultaban
+// cajas reales creadas por el alta rápida. La resuelve `?bandeja=true` en el
+// servidor (viewsets/organizacion/filtros_bandeja.py y
+// viewsets/objetos/base.py).
+//
+// PURGA DE ARQUITECTURA FIJA: la canasta NUNCA lista la arquitectura clavada en
+// el plano —habitaciones, «Espacios», estanterías y muebles con coordenadas
+// propias (`ui_left`/`ui_top`/`ui_height` fuera del origen)—. El servidor la
+// descarta por geometría y el cliente la re-verifica con
+// `esBultoMovibleDeBandeja` (defensa en profundidad).
 //
 // Doble rol de Drag & Drop:
 //   1. ORIGEN de arrastre: los chips van a los casilleros finos del Visor, a las
@@ -98,35 +83,35 @@ import {
 } from './bandejaAcordeonMovil';
 import { cargarDatosBandeja } from './bandejaSinUbicarDatos';
 import type { ContenedorBandeja, ObjetoBandeja } from './bandejaSinUbicarDatos';
-// Render PURO de las cuatro pestañas, de los chips y del panel activo (módulo
+// Render PURO de las tres secciones, de los chips y del panel activo (módulo
 // propio para sostener el límite de 400 líneas: incluye el rótulo «· En tránsito»).
 // `acordeonHtml` es la cara de CELULARES: filas plegables con la lista desplegada
 // hacia abajo (sin scroll horizontal).
 import { acordeonHtml, grupoHtml, pestanasHtml } from './bandejaChipHtml';
 import type { GrupoChips } from './bandejaChipHtml';
-// Filtros EXACTOS de las cuatro pestañas (módulo puro, sin DOM ni fetch).
+// Filtros EXACTOS de las tres secciones (módulo puro, sin DOM ni fetch).
 import { construirPestanas } from './bandejaPestanas';
 // Reubicación de una caja existente: FUENTE ÚNICA de la mutación a «En Tránsito».
 import { enviarCajaATransito } from './cajaReubicar';
 
 let contenedores: ContenedorBandeja[] = [];
 let objetos: ObjetoBandeja[] = [];
-/** Pestaña activa (clave de `gruposCascada`). Se conserva entre refrescos. */
-let pestanaActiva = 'objetos-sueltos';
+/** Sección activa (clave de `construirPestanas`). Se conserva entre refrescos. */
+let pestanaActiva = 'objetos-reubicar';
 /** Hosts activos: panel lateral (escritorio) y barra inferior (celular). */
 let hosts: HTMLElement[] = [];
 
 // =============================================================================
-// CARGA + RENDER DE LAS CUATRO PESTAÑAS (en TODOS los hosts activos)
+// CARGA + RENDER DE LAS TRES SECCIONES (en TODOS los hosts activos)
 // =============================================================================
 
 async function cargar(): Promise<void> {
   if (!hosts.length) return;
   try {
-    // La consulta, la normalización y la purga estructural viven en la capa de
-    // datos (`bandejaSinUbicarDatos.ts`): PostgreSQL es la autoridad de la regla
-    // (cajas móviles reconocidas por declaración, tránsito interno, rótulo
-    // numerado o limbo; objetos sueltos + cajas-Objeto, ver `?bandeja=true`).
+    // La consulta, la normalización y la purga viven en la capa de datos
+    // (`bandejaSinUbicarDatos.ts`): PostgreSQL es la autoridad de la regla
+    // (cajas móviles RAÍZ sin contenedor padre + objetos y Objetos-caja sin
+    // contenedor ni objeto padre, ver `?bandeja=true`).
     const datos = await cargarDatosBandeja();
     contenedores = datos.contenedores;
     objetos = datos.objetos;
@@ -140,9 +125,8 @@ async function cargar(): Promise<void> {
 function render(): void {
   if (!hosts.length) return;
   const grupos: GrupoChips[] = construirPestanas(contenedores, objetos);
-  // El contador global cuenta BULTOS ÚNICOS: las pestañas 1 y 3 comparten los
-  // objetos sin caja y sin espacio (la 3 es el subconjunto estricto de la 1), así
-  // que sumar los chips de las cuatro pestañas los contaría dos veces.
+  // El contador global cuenta BULTOS ÚNICOS. Las tres secciones son disjuntas,
+  // pero el Set mantiene el contador correcto ante cualquier solapamiento futuro.
   const total = new Set(
     grupos.flatMap((g) => g.chips.map((chip) => `${chip.tipo}:${chip.id}`)),
   ).size;

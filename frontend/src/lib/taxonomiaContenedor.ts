@@ -131,22 +131,6 @@ export function esObjetoAlojadoEnContenedor(
 }
 
 /**
- * OBJETO SUELTO ESTRICTO de la canasta: `contenedor_id IS NULL` Y sin espacio
- * físico real (`ubicacion_id IS NULL`).
- *
- * El limbo de mudanza («En Tránsito» / «Zona de Mudanza») cuenta como SIN
- * espacio físico: es una habitación VIRTUAL de sistema, no un cuarto del plano,
- * así que el objeto sigue siendo un bulto a ubicar (espejo de `esCajaEnLimbo`).
- */
-export function esObjetoSueltoSinHogar(
-  objeto: ObjetoConHogar | null | undefined,
-): boolean {
-  if (esObjetoAlojadoEnContenedor(objeto)) return false;
-  if (objeto?.ubicacion == null) return true;
-  return esHabitacionLimbo(objeto.ubicacion_nombre);
-}
-
-/**
  * Tipo físico normalizado (mayúsculas) tolerando payloads legacy o parciales.
  *
  * `null`/vacío → 'CAJA' (mismo default del modelo `Contenedor`).
@@ -243,40 +227,36 @@ export function tieneGeometriaDePlano(pieza: PiezaTaxonomica | null | undefined)
 }
 
 /**
- * BULTO MOVIBLE REAL admitido en la canasta lateral de «Elementos por ubicar».
+ * CAJA RAÍZ admitida en la sección «Cajas Sueltas» de la canasta.
  *
  * WHITELIST FÍSICA: sólo CAJAS móviles (`tipo='CAJA'`, no inmueble).
  *
- * PURGA DE NODOS JERÁRQUICOS: una caja con sub-contenedores propios ya es una
- * estructura, no un bulto transportable.
+ * CONDICIÓN PRIMARIA: la caja NO tiene contenedor padre
+ * (`parent_contenedor IS NULL`), o sea que no está metida dentro de otra caja
+ * ni de un mueble. Es exactamente el criterio del ORM
+ * (`aplicar_filtro_bandeja`) y el que pide el operador: una caja guardada en un
+ * estante ya está ubicada y no se lista.
  *
- * CANALES DE RECONOCIMIENTO (espejo exacto del ORM `aplicar_filtro_bandeja`):
- *   1. RESCATE del limbo de mudanza (caja raíz suelta en «En Tránsito»);
- *   2. `declarado_movible=True` (checkbox del modal / alta de caja);
- *   3. `en_transito_interno=True` (guardada sin estante fino);
- *   4. rótulo que EMPIEZA por «Caja» («Caja 01»…«Cajas 05», «Caja de
- *      herramientas»).
+ * PURGA DE ARQUITECTURA FIJA: las habitaciones «Espacio N» nacen como
+ * `tipo='CAJA'` con `ui_left/ui_top/ui_height` de su cuarto, así que se
+ * descartan por geometría, SALVO el rescate del limbo de mudanza (una caja
+ * mudada puede conservar geometría residual de su Estok anterior y debe poder
+ * verse y arrastrarse).
  *
- * BUG QUE ESTO CORRIGE
- *   La purga por geometría de plano (`tieneGeometriaDePlano`) se evaluaba ANTES
- *   de los canales 2–4, así que toda caja dibujada en el minimapa de su mueble
- *   (las «Caja 01…05» hijas de «Estante 1» tienen `ui_left/ui_top/ui_height`)
- *   desaparecía de la canasta aunque existiera y tuviera objetos dentro. La
- *   ARQUITECTURA —habitaciones «Espacio N», muebles y zonas— tampoco entra
- *   ahora: no aparece por ningún canal (no está declarada movible ni se rotula
- *   «Caja…»).
+ * FILTROS SECUNDARIOS RETIRADOS: ya NO se exige `declarado_movible`,
+ * `en_transito_interno`, rótulo «Caja…» ni ausencia de sub-divisiones. El alta
+ * rápida persiste `declarado_movible=False` y el operador puede rotular la caja
+ * con cualquier nombre («Herramientas», «Ferretería»…): esos canales ocultaban
+ * cajas REALES con objetos adentro.
  */
 export function esBultoMovibleDeBandeja(pieza: PiezaEnBandeja | null | undefined): boolean {
   if (!esCajaMovil(pieza)) return false;
-  if (Number(pieza?.subcontenedores_count ?? 0) > 0) return false;
-  // 1 · RESCATE DE EMERGENCIA (Lote 28): una caja RAÍZ suelta en el LIMBO de
-  // mudanza entra SIEMPRE —aunque `declarado_movible` esté en False por una
-  // mudanza vieja—: es la única vía para que el operador la vea y la edite.
-  if (esCajaEnLimbo(pieza) && !pieza?.parent_contenedor) return true;
-  // 2-4 · CANALES DE RECONOCIMIENTO DE CAJA.
-  if (pieza?.declarado_movible === true) return true;
-  if (pieza?.en_transito_interno === true) return true;
-  return esNombreDeCaja(pieza?.nombre);
+  // Condición PRIMARIA: caja RAÍZ (no está dentro de otra caja/mueble).
+  if (pieza?.parent_contenedor) return false;
+  // Rescate del limbo de mudanza: entra aunque tenga geometría heredada.
+  if (esCajaEnLimbo(pieza)) return true;
+  // Arquitectura fija del plano (habitaciones «Espacio N», zonas modeladas).
+  return !tieneGeometriaDePlano(pieza);
 }
 
 // =============================================================================

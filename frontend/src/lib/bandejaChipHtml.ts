@@ -1,8 +1,8 @@
 // =============================================================================
-// RENDER DE LAS PESTAÑAS Y DE LOS CHIPS DE LA CANASTA «🧺 ELEMENTOS POR UBICAR»
+// RENDER DE LAS SECCIONES Y DE LOS CHIPS DE LA CANASTA «🧺 ELEMENTOS POR UBICAR»
 // -----------------------------------------------------------------------------
 // Módulo PURO de presentación (devuelve HTML, no toca el DOM ni hace fetch) con
-// la barra de las CUATRO PESTAÑAS de la canasta, el panel de la pestaña activa y
+// la barra de las TRES SECCIONES de la canasta, el panel de la sección activa y
 // los chips de cada bulto.
 //
 // DOS CARAS, UN SOLO CONTENIDO:
@@ -42,12 +42,12 @@ export interface ChipBandeja {
   enTransito?: boolean;
 }
 
-/** Pestaña de la canasta (orden secuencial EXACTO 1 → 4). */
+/** Sección de la canasta (orden secuencial EXACTO 1 → 3). */
 export interface GrupoChips {
   clave: string;
-  /** Rótulo visible de la pestaña («1 · Objetos sueltos»). */
+  /** Rótulo visible de la sección («Objetos a Reubicar»). */
   titulo: string;
-  /** Regla de la pestaña, expuesta como tooltip de la solapa. */
+  /** Regla de la sección, expuesta como tooltip de la solapa. */
   descripcion: string;
   chips: ChipBandeja[];
 }
@@ -101,9 +101,9 @@ function claveVigente(grupos: GrupoChips[], activa: string): string {
 }
 
 /**
- * BARRA DE LAS CUATRO PESTAÑAS (solapas con contador por pestaña).
+ * BARRA DE LAS TRES SECCIONES (solapas con contador por sección).
  *
- * `activa` es la clave de la pestaña seleccionada; si no existe en `grupos` la
+ * `activa` es la clave de la sección seleccionada; si no existe en `grupos` la
  * primera pasa a serlo (la canasta nunca queda sin contenido visible).
  */
 export function pestanasHtml(grupos: GrupoChips[], activa: string): string {

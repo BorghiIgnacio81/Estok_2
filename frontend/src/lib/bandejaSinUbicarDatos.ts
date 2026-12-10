@@ -6,10 +6,11 @@
 // líneas por archivo (misma disciplina que moverContenedorMinimapasDatos.ts) y
 // para aislar el I/O de la capa de render.
 //
-// El SERVIDOR es la autoridad de la regla (PostgreSQL: whitelist física +
-// recuperabilidad + RESCATE de cajas mudadas al limbo). Acá solo se normaliza
-// el payload y se re-verifica en profundidad con `esBultoMovibleDeBandeja`
-// (defensa en profundidad sobre el ORM).
+// El SERVIDOR es la autoridad de la regla (PostgreSQL: whitelist física de
+// CAJA + `parent_contenedor IS NULL` + purga de arquitectura fija + objetos sin
+// contenedor ni objeto padre). Acá solo se normaliza el payload y se re-verifica
+// en profundidad con `esBultoMovibleDeBandeja` (defensa en profundidad sobre el
+// ORM).
 //
 // Auth centralizada: getAuthHeaders()/API_BASE_URL desde src/services/auth.
 // =============================================================================
@@ -25,9 +26,9 @@ export interface ContenedorBandeja {
   nombre: string;
   tipo: string;
   es_inmueble: boolean;
-  /** DECLARACIÓN EXPLÍCITA del operador: `false` = arquitectura, fuera de la canasta. */
+  /** DECLARACIÓN EXPLÍCITA del operador (informativa: ya no filtra la canasta). */
   declarado_movible: boolean;
-  /** Sub-divisiones propias: una caja con hijos es estructura, no bulto. */
+  /** Sub-divisiones propias (informativo: ya no excluye la caja de la canasta). */
   subcontenedores_count: number;
   ubicacion: string | null;
   /** Nombre de la habitación real que la aloja (limbo de mudanza incluido). */
@@ -40,7 +41,7 @@ export interface ContenedorBandeja {
   ui_height: string | null;
   /**
    * Guardada dentro de un mueble anfitrión SIN estante fino: bulto pendiente de
-   * ubicación fina. Es uno de los canales que reconoce la pestaña 4.
+   * ubicación fina. Informativo: la canasta ya no filtra por este canal.
    */
   en_transito_interno: boolean;
 }
@@ -51,8 +52,8 @@ export interface ObjetoBandeja {
   /**
    * Caja/contenedor que lo aloja (`null` = no pertenece a ningún contenedor).
    * Si NO es nulo, el objeto NO es un bulto suelto: su ubicación física depende
-   * exclusivamente de esa caja, así que nunca se lista en «1 · Objetos sueltos»
-   * ni se marca «En tránsito» individualmente (`esObjetoSueltoSinHogar`).
+   * exclusivamente de esa caja, así que nunca se lista en «Objetos a Reubicar»
+   * ni en «Objetos Sueltos».
    */
   contenedor: string | null;
   ubicacion: string | null;
@@ -104,9 +105,8 @@ function normalizarContenedor(c: Record<string, unknown>): ContenedorBandeja {
     nombre: String(c.nombre || 'Contenedor'),
     tipo: String(c.tipo || '').toUpperCase(),
     es_inmueble: Boolean(c.es_inmueble),
-    // Lote 25 · default False: SOLO un True explícito cuenta como movible. Un
-    // valor ausente/null/undefined se trata como False (arquitectura). La purga
-    // por declaración explícita también se re-verifica en el cliente.
+    // Lote 25 · default False: SOLO un True explícito cuenta como declarado.
+    // Informativo para la canasta: ya NO es un canal de entrada.
     declarado_movible: c.declarado_movible === true,
     subcontenedores_count: Number(c.subcontenedores_count) || 0,
     ubicacion: c.ubicacion != null ? String(c.ubicacion) : null,
@@ -120,7 +120,7 @@ function normalizarContenedor(c: Record<string, unknown>): ContenedorBandeja {
     ui_left: c.ui_left != null ? String(c.ui_left) : null,
     ui_top: c.ui_top != null ? String(c.ui_top) : null,
     ui_height: c.ui_height != null ? String(c.ui_height) : null,
-    // Canal de reconocimiento de caja (guardada sin estante fino).
+    // Tránsito interno (guardada sin estante fino): informativo, no filtra.
     en_transito_interno: c.en_transito_interno === true,
   };
 }
@@ -136,7 +136,7 @@ function normalizarObjeto(o: Record<string, unknown>): ObjetoBandeja {
     ubicacion_nombre: o.ubicacion_nombre != null ? String(o.ubicacion_nombre) : null,
     deleted_at: o.deleted_at != null ? String(o.deleted_at) : null,
     // Clasificación de bulto contenedor: la canasta agrupa estos registros
-    // junto a las cajas físicas y nunca entre los «Objetos sueltos».
+    // junto a las cajas físicas y nunca entre los «Objetos Sueltos».
     es_contenedor: o.es_contenedor === true,
     // CAJA LLENA / LOTE EN FOTO: la declaración del lote también convierte el
     // registro en contenedor (`esObjetoContenedor`), sin importar la categoría.
@@ -149,14 +149,16 @@ function normalizarObjeto(o: Record<string, unknown>): ObjetoBandeja {
 }
 
 /**
- * Trae los bultos RECUPERABLES del Estok activo y los purga en profundidad.
+ * Trae las cajas y los objetos que alimentan las TRES secciones de la canasta.
  *
  * El servidor devuelve los candidatos (`?bandeja=true`, ver
- * `api/viewsets/organizacion/filtros_bandeja.py`); acá se descarta todo lo que
- * en el cliente siga siendo estructura (caja con sub-divisiones o con geometría
- * de plano) salvo el RESCATE de las cajas raíz mudadas al limbo, que entra
- * siempre para que puedan editarse. Los objetos solo se limpian de borrados
- * lógicos (soft-delete): su regla ya viene resuelta por el servidor.
+ * `api/viewsets/organizacion/filtros_bandeja.py` y el filtro homónimo de
+ * `api/viewsets/objetos/base.py`); acá se re-verifica en el cliente la única
+ * purga que sigue vigente: la ARQUITECTURA FIJA del plano (habitaciones
+ * «Espacio N» y zonas modeladas), con rescate del limbo de mudanza, más la
+ * condición de caja RAÍZ (`parent_contenedor IS NULL`). Los objetos solo se
+ * limpian de borrados lógicos (soft-delete): su regla ya viene resuelta por el
+ * servidor.
  */
 export async function cargarDatosBandeja(): Promise<DatosBandeja> {
   const [contData, objData] = await Promise.all([

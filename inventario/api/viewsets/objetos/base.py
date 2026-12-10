@@ -10,11 +10,6 @@ from rest_framework.response import Response
 from django.db.models import Q
 
 from ....models import Objeto, FotoObjeto
-from ....services.mudanza_service import NOMBRES_LIMBO
-from ....services.taxonomia_contenedor import (
-    qe_categoria_de_caja,
-    qe_nombre_de_caja,
-)
 from ...paginacion import EstokPaginacion
 from ...serializers import (
     ObjetoListSerializer, ObjetoDetailSerializer, ObjetoCreateSerializer,
@@ -245,41 +240,31 @@ class ObjetoViewSetBase(viewsets.ModelViewSet):
         # ------------------------------------------------------------------
         # FILTRO ORM DE LA CANASTA «🧺 ELEMENTOS POR UBICAR» (`?bandeja=true`)
         # ------------------------------------------------------------------
-        # La canasta tiene CUATRO pestañas con filtros EXACTOS. Este endpoint
-        # devuelve el UNIVERSO que esas pestañas necesitan; el reparto final lo
-        # hace `bandejaSinUbicar.ts` (que además re-verifica en profundidad):
+        # La canasta tiene TRES pestañas. Este endpoint devuelve el UNIVERSO de
+        # OBJETOS que esas pestañas necesitan; el reparto final lo hace
+        # `bandejaPestanas.ts` sobre el payload ya normalizado:
         #
-        #   Pestaña 1 · Objetos sueltos    → contenedor IS NULL y (en tránsito o
-        #                                    sin ubicación).
-        #   Pestaña 3 · Objetos a reubicar → contenedor IS NULL y ubicación
-        #                                    IS NULL.
+        #   «Objetos a Reubicar» → objetos SIN contenedor que están en la
+        #                          habitación/espacio (ej. cortadora de pasto,
+        #                          escalera): presentes, pero fuera de todo
+        #                          mueble o caja.
+        #   «Objetos Sueltos»    → objetos SIN contenedor y sin ubicación.
+        #   «Cajas Sueltas»      → los Objetos declarados caja/contenedor.
         #
-        # Ambas condiciones se unen en `sueltos`: un objeto con `contenedor`
-        # asignado NUNCA se lista en estas pestañas —su ubicación física depende
-        # exclusivamente de la caja que lo aloja y el bulto recuperable es el
-        # chip de ESA caja—, así que se excluye de raíz en el ORM.
+        # CONDICIÓN ÚNICA: `contenedor_id IS NULL` Y `objeto_padre_id IS NULL`
+        # (el bulto no está guardado dentro de nada). Un objeto alojado en una
+        # caja NUNCA se lista: su ubicación física depende de esa caja y el
+        # bulto recuperable es el chip de la caja.
         #
-        #   Pestaña 2 · Cajas sueltas      → cajas / Objetos-caja SIN espacio.
-        #   Pestaña 4 · Cajas a reubicar   → cajas / Objetos-caja CON espacio.
+        # SE RETIRÓ el filtro secundario `(ubicacion IS NULL | limbo)`: ocultaba
+        # justamente los objetos que el operador necesita arrastrar —los que YA
+        # están en una habitación pero siguen fuera de todo mueble/caja—.
         #
-        # Las cajas registradas como `Objeto` (Cajas 02…05: marca
-        # `es_contenedor`, categoría «Cajas y Contenedores» o rótulo numerado)
-        # viajan también, estén o no dentro de otra caja, porque la pestaña 4
-        # lista TODAS las que tienen espacio físico y deben poder arrastrarse.
         # Los espejos de dualidad Contenedor⇄Objeto quedan fuera: su caja real
         # ya es un chip propio y se duplicaría.
         # ------------------------------------------------------------------
         bandeja = self.request.query_params.get('bandeja')
         if bandeja and bandeja.lower() in ('true', '1', 'yes'):
-            limbo = Q(ubicacion__nombre__in=NOMBRES_LIMBO)
-            if estok_id:
-                limbo = Q(
-                    Q(ubicacion__estok_id=estok_id) | Q(ubicacion__estok__isnull=True),
-                    ubicacion__nombre__in=NOMBRES_LIMBO,
-                )
-            # Pestañas 1 y 3 · sin contenedor, en tránsito o sin espacio físico.
-            sueltos = Q(contenedor__isnull=True) & (Q(ubicacion__isnull=True) | limbo)
-            # Pestañas 2 y 4 · Objetos declarados CAJA / CONTENEDOR.
             # El guardia del espejo se escribe con `has_key` para que la clave
             # AUSENTE (caso normal) no propague NULL y descarte la fila: sin
             # esto, `NOT (especificaciones -> 'es_espejo_contenedor' = true)`
@@ -288,12 +273,11 @@ class ObjetoViewSetBase(viewsets.ModelViewSet):
                 Q(especificaciones__has_key='es_espejo_contenedor')
                 & Q(especificaciones__es_espejo_contenedor=True)
             )
-            cajas_objeto = (
-                Q(es_contenedor=True)
-                | qe_categoria_de_caja()
-                | qe_nombre_de_caja()
-            ) & ~es_espejo
-            qs = qs.filter(sueltos | cajas_objeto)
+            qs = qs.filter(
+                Q(contenedor__isnull=True)
+                & Q(objeto_padre__isnull=True)
+                & ~es_espejo
+            )
 
         decision = self.request.query_params.get('decision')
         if decision:
