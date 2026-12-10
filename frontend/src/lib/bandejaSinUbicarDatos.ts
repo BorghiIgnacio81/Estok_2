@@ -7,16 +7,19 @@
 // para aislar el I/O de la capa de render.
 //
 // El SERVIDOR es la autoridad de la regla (PostgreSQL: whitelist física de
-// CAJA + `parent_contenedor IS NULL` + purga de arquitectura fija + objetos sin
-// contenedor ni objeto padre). Acá solo se normaliza el payload y se re-verifica
-// en profundidad con `esBultoMovibleDeBandeja` (defensa en profundidad sobre el
-// ORM).
+// CAJA/MUEBLE_MOVIL + purga de la arquitectura modelada + objetos con o sin
+// contenedor). Acá solo se normaliza el payload y se re-verifica en profundidad
+// con `esContenedorDeInventario` (defensa en profundidad sobre el ORM).
+//
+// El alcance («solo sueltos» ⇄ «mostrar todos») lo resuelve el cliente con los
+// checkboxes de las DOS columnas, sobre ESTE mismo payload: no hay una segunda
+// consulta por cada tilde.
 //
 // Auth centralizada: getAuthHeaders()/API_BASE_URL desde src/services/auth.
 // =============================================================================
 
 import { getAuthHeaders, API_BASE_URL, normalizarUrlApi } from '../services/auth';
-import { esBultoMovibleDeBandeja } from './taxonomiaContenedor';
+import { esContenedorDeInventario } from './taxonomiaContenedor';
 // FOTO REAL del objeto (foto_principal / foto / imagen_url): fuente ÚNICA de la
 // resolución de la imagen en todo el inventario.
 import { fotoRealObjeto } from './objetos/minifotoObjeto';
@@ -28,6 +31,12 @@ export interface ContenedorBandeja {
   es_inmueble: boolean;
   /** DECLARACIÓN EXPLÍCITA del operador (informativa: ya no filtra la canasta). */
   declarado_movible: boolean;
+  /**
+   * «ESPACIO FINAL» / bloque monolítico de la base. Discrimina el CONTENIDO del
+   * inventario (caja, mueble del visor) de la DIVISIÓN modelada del lienzo: lo
+   * consume `esContenedorDeInventario` para el alcance «Mostrar todas las cajas».
+   */
+  espacio_unico: boolean;
   /** Sub-divisiones propias (informativo: ya no excluye la caja de la canasta). */
   subcontenedores_count: number;
   ubicacion: string | null;
@@ -108,6 +117,10 @@ function normalizarContenedor(c: Record<string, unknown>): ContenedorBandeja {
     // Lote 25 · default False: SOLO un True explícito cuenta como declarado.
     // Informativo para la canasta: ya NO es un canal de entrada.
     declarado_movible: c.declarado_movible === true,
+    // «ESPACIO FINAL»: contenido del inventario (caja / mueble del visor) vs.
+    // división modelada del lienzo. Sin este flag el alcance «Mostrar todas las
+    // cajas» listaría estantes y cajones como si fueran bultos.
+    espacio_unico: c.espacio_unico === true,
     subcontenedores_count: Number(c.subcontenedores_count) || 0,
     ubicacion: c.ubicacion != null ? String(c.ubicacion) : null,
     // Lote 28 · LIMBO: el nombre de la habitación viaja normalizado para poder
@@ -115,8 +128,9 @@ function normalizarContenedor(c: Record<string, unknown>): ContenedorBandeja {
     ubicacion_nombre: c.ubicacion_nombre != null ? String(c.ubicacion_nombre) : null,
     // Raíz suelta (`null`) = así la deja la mudanza en el limbo (rescate).
     parent_contenedor: c.parent_contenedor != null ? String(c.parent_contenedor) : null,
-    // Geometría del plano: la purga de arquitectura fija la necesita EN EL
-    // CLIENTE (`esBultoMovibleDeBandeja`), así que viaja normalizada.
+    // Geometría del plano: la purga de arquitectura modelada la necesita EN EL
+    // CLIENTE (`esContenedorDeInventario` / `esCajaSueltaDeBandeja`), así que
+    // viaja normalizada.
     ui_left: c.ui_left != null ? String(c.ui_left) : null,
     ui_top: c.ui_top != null ? String(c.ui_top) : null,
     ui_height: c.ui_height != null ? String(c.ui_height) : null,
@@ -149,25 +163,30 @@ function normalizarObjeto(o: Record<string, unknown>): ObjetoBandeja {
 }
 
 /**
- * Trae las cajas y los objetos que alimentan las TRES secciones de la canasta.
+ * Trae el UNIVERSO de cajas/muebles y objetos que alimentan las DOS columnas de
+ * la canasta (`?bandeja=todos`).
  *
- * El servidor devuelve los candidatos (`?bandeja=true`, ver
- * `api/viewsets/organizacion/filtros_bandeja.py` y el filtro homónimo de
- * `api/viewsets/objetos/base.py`); acá se re-verifica en el cliente la única
- * purga que sigue vigente: la ARQUITECTURA FIJA del plano (habitaciones
- * «Espacio N» y zonas modeladas), con rescate del limbo de mudanza, más la
- * condición de caja RAÍZ (`parent_contenedor IS NULL`). Los objetos solo se
- * limpian de borrados lógicos (soft-delete): su regla ya viene resuelta por el
- * servidor.
+ * El servidor devuelve el padrón completo del alcance
+ * (`api/viewsets/organizacion/filtros_bandeja.py` →
+ * `aplicar_filtro_bandeja_completo`, y el filtro homónimo de
+ * `api/viewsets/objetos/base.py`): cajas y muebles móviles —estén sueltos o
+ * dentro de otro contenedor— y objetos con o sin caja. Se pide UNA sola vez, así
+ * que los checkboxes «Mostrar todas las cajas» / «Mostrar todos los objetos»
+ * filtran en memoria sin volver a consultar PostgreSQL.
+ *
+ * Acá se re-verifica en el cliente la única purga que sigue vigente: la
+ * ARQUITECTURA MODELADA del plano (divisiones, estantes y cajones dibujados en
+ * el lienzo), con `esContenedorDeInventario`. Los objetos solo se limpian de
+ * borrados lógicos (soft-delete): su regla ya viene resuelta por el servidor.
  */
 export async function cargarDatosBandeja(): Promise<DatosBandeja> {
   const [contData, objData] = await Promise.all([
-    fetchTodos(`${API_BASE_URL}/contenedores/?page_size=1000&bandeja=true`),
-    fetchTodos(`${API_BASE_URL}/objetos/?page_size=1000&bandeja=true`),
+    fetchTodos(`${API_BASE_URL}/contenedores/?page_size=1000&bandeja=todos`),
+    fetchTodos(`${API_BASE_URL}/objetos/?page_size=1000&bandeja=todos`),
   ]);
   const contenedores = (contData as Record<string, unknown>[])
     .map(normalizarContenedor)
-    .filter(esBultoMovibleDeBandeja);
+    .filter(esContenedorDeInventario);
   const objetos = (objData as Record<string, unknown>[])
     .map(normalizarObjeto)
     .filter((o) => !o.deleted_at);

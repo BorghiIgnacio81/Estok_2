@@ -1,19 +1,19 @@
 // =============================================================================
-// BANDEJA DE ELEMENTOS POR UBICAR (responsive híbrido dual Web ⇄ Móvil)
+// BANDEJA DE ELEMENTOS POR UBICAR (2 columnas + alcance dinámico)
 // -----------------------------------------------------------------------------
-// TRES HOSTS, una única lógica:
+// CUATRO HOSTS, una única lógica:
 //
 //   · ESCRITORIO (md:block) → panel VERTICAL flotante anclado al lateral derecho
 //     de la pantalla de almacenamiento (`.bandeja-lateral`,
-//     `md:w-80 h-full fixed right-0`). El contenedor principal de la página
-//     reserva su espacio con `md:pr-80` y arranca con PADDING IZQUIERDO CERO, de
+//     `md:w-96 h-full fixed right-0`). El contenedor principal de la página
+//     reserva su espacio con `md:pr-96` y arranca con PADDING IZQUIERDO CERO, de
 //     modo que el mapa interactivo se apoya contra el borde izquierdo y el panel
 //     derecho nunca pisa el canvas.
-//   · CELULARES (block md:hidden) → ACORDEÓN VERTICAL al PIE DEL DOCUMENTO, en
-//     FLUJO RELATIVO (`#bandejaSinUbicarMovil`, `.bandeja-movil`): el panel
-//     derecho flotante se APAGA por completo y la canasta ocupa su lugar en la
-//     página, así que al desplegar una categoría EMPUJA el contenido en vez de
-//     taparlo (ver styles/portales-recursivos.css §1).
+//   · CELULARES (block md:hidden) → canasta al PIE DEL DOCUMENTO, en FLUJO
+//     RELATIVO (`#bandejaSinUbicarMovil`, `.bandeja-movil`): el panel derecho
+//     flotante se APAGA por completo y las DOS columnas se APILAN en vertical
+//     (styles/portales-recursivos.css §1.c) conservando visibles los dos
+//     checkboxes de alcance.
 //   · CUADRANTE DERECHO DEL VISOR (Lote 31 · punto 2) → en el fin de cadena
 //     «Espacio Único» (ambiente sin muebles internos) la canasta se INTEGRA al
 //     cuadrante derecho del visor (`#canastaCuadranteContenido`, dentro de
@@ -21,44 +21,28 @@
 //     habitual. Es EL MISMO módulo con un host más: sin lógica ni estado
 //     duplicado. La visibilidad la gobierna la clase `portales-canasta-cuadrante`
 //     sobre <html> (lib/mapa/portales/portalesAlmacenamiento.ts).
+//   · PANEL DERECHO DE UNA CAJA ABIERTA (`#bandejaCajaContenido`): los bultos
+//     disponibles para arrastrar DENTRO de la caja inspeccionada.
+
 //
-// CONTENIDO · TRES SECCIONES con filtros EXACTOS (sólo una visible a la vez):
-//   1 · Objetos a Reubicar → `contenedor_id IS NULL` Y con ubicación: el objeto
-//                            está en la habitación/espacio (cortadora de pasto,
-//                            escalera…), fuera de todo mueble o caja.
-//   2 · Objetos Sueltos    → `contenedor_id IS NULL` Y `ubicacion_id IS NULL`.
-//   3 · Cajas Sueltas      → cajas/contenedores (incluidos los Objetos-caja) con
-//                            `parent_contenedor IS NULL`: no están metidas
-//                            dentro de otra caja ni de un mueble.
-// Las tres secciones son DISJUNTAS y el reparto lo hace `construirPestanas()`
-// re-verificando en el cliente el payload de PostgreSQL.
+// CONTENIDO · DOS COLUMNAS con un CHECKBOX DE ALCANCE en cada cabecera:
+//   1 · 📦 Cajas y Muebles → «Mostrar todas las cajas».
+//         · DESMARCADO (default): sólo cajas RAÍZ (`parent_contenedor IS NULL`),
+//           listas para ubicar en un estante o una habitación.
+//         · MARCADO: todas las cajas y muebles del inventario, incluidas las que
+//           YA están dentro de otra caja o mueble.
+//   2 · 🧸 Objetos → «Mostrar todos los objetos».
+//         · DESMARCADO (default): sólo objetos SUELTOS (`contenedor IS NULL`):
+//           la cortadora de pasto, la escalera…
+//         · MARCADO: todos los objetos, incluidos los guardados dentro de una
+//           caja o un mueble.
 //
-// FILTRADO DE «OBJETOS»: un objeto que pertenece a un CONTENEDOR
-// (`contenedor_id IS NOT NULL`) NUNCA se lista como suelto: su ubicación física
-// depende EXCLUSIVAMENTE de la caja que lo aloja, así que el bulto recuperable
-// es el chip de SU CONTENEDOR. Evita el doble listado «caja + cada uno de sus
-// objetos» que ensuciaba la barra flotante.
-//
-// FILTRO SECUNDARIO ELIMINADO (objetos): la versión anterior sólo listaba los
-// objetos «en tránsito o sin ubicación», de modo que un objeto suelto DENTRO de
-// una habitación —la cortadora de pasto, la escalera— no aparecía en NINGUNA
-// pestaña. Hoy la única condición espacial es NO tener contenedor.
-//
-// REGLA DE LAS CAJAS (una sola autoridad: PostgreSQL). La canasta lista TODAS
-// las cajas móviles RAÍZ del Estok activo —sin contenedor padre—, estén en una
-// habitación o en el limbo de mudanza. Se retiraron los canales secundarios
-// (`declarado_movible`, `en_transito_interno`, rótulo «Caja…») que ocultaban
-// cajas reales creadas por el alta rápida. La resuelve `?bandeja=true` en el
-// servidor (viewsets/organizacion/filtros_bandeja.py y
-// viewsets/objetos/base.py).
-//
-// PURGA DE ARQUITECTURA FIJA: la canasta NUNCA lista la arquitectura clavada en
-// el plano —habitaciones, «Espacios», estanterías y muebles con coordenadas
-// propias (`ui_left`/`ui_top`/`ui_height` fuera del origen)—. El servidor la
-// descarta por geometría y el cliente la re-verifica con
-// `esBultoMovibleDeBandeja` (defensa en profundidad).
-//
-// Doble rol de Drag & Drop:
+// El reparto y el alcance los resuelve `bandejaColumnas.ts` (módulo puro) sobre
+// el padrón que entrega PostgreSQL con `?bandeja=todos`; el render vive en
+// `bandejaChipHtml.ts`. Acá sólo queda el estado (los dos checkboxes), el
+// enlace de eventos y las mutaciones de Drag & Drop.
+
+// Doble rol de Drag & Drop (idéntico para TODOS los chips, sueltos o anidados):
 //   1. ORIGEN de arrastre: los chips van a los casilleros finos del Visor, a las
 //      tarjetas del interior jerárquico o al bloque monolítico del «Espacio Único».
 //   2. DROP ZONE de EXTRACCIÓN viva: soltar un elemento de un casillero acá lo
@@ -72,37 +56,31 @@ import { toast } from './mapaJerarquico';
 import { notificarObjetosCambiados } from './latidoInventario';
 // Contrato ÚNICO del payload de arrastre: id REAL + tipo_entidad explícito.
 import { publicarArrastre, leerEntidadArrastrada } from './arrastreEntidad';
-// ACORDEÓN DE LA BARRA DE CELULARES: estado plegado + foco suave al desplegar
-// (módulo propio para sostener el límite de 400 líneas; ver el archivo).
-import {
-  abrirAcordeon,
-  alternarAcordeon,
-  enfocarDesplegado,
-  esHostAcordeon,
-  estaPlegado,
-} from './bandejaAcordeonMovil';
 import { cargarDatosBandeja } from './bandejaSinUbicarDatos';
 import type { ContenedorBandeja, ObjetoBandeja } from './bandejaSinUbicarDatos';
-// Render PURO de las tres secciones, de los chips y del panel activo (módulo
+// Render PURO de las dos columnas, de sus checkboxes y de los chips (módulo
 // propio para sostener el límite de 400 líneas: incluye el rótulo «· En tránsito»).
-// `acordeonHtml` es la cara de CELULARES: filas plegables con la lista desplegada
-// hacia abajo (sin scroll horizontal).
-import { acordeonHtml, grupoHtml, pestanasHtml } from './bandejaChipHtml';
-import type { GrupoChips } from './bandejaChipHtml';
-// Filtros EXACTOS de las tres secciones (módulo puro, sin DOM ni fetch).
-import { construirPestanas } from './bandejaPestanas';
+import { columnasHtml } from './bandejaChipHtml';
+import type { ClaveColumna, ColumnaBandeja } from './bandejaChipHtml';
+// Reparto EXACTO de las dos columnas + alcance «solo sueltos ⇄ mostrar todos».
+import { ALCANCE_POR_DEFECTO, construirColumnas } from './bandejaColumnas';
+import type { AlcanceBandeja } from './bandejaColumnas';
 // Reubicación de una caja existente: FUENTE ÚNICA de la mutación a «En Tránsito».
 import { enviarCajaATransito } from './cajaReubicar';
 
 let contenedores: ContenedorBandeja[] = [];
 let objetos: ObjetoBandeja[] = [];
-/** Sección activa (clave de `construirPestanas`). Se conserva entre refrescos. */
-let pestanaActiva = 'objetos-reubicar';
-/** Hosts activos: panel lateral (escritorio) y barra inferior (celular). */
+/**
+ * ALCANCE de cada columna (estado de los dos checkboxes). Se conserva entre
+ * refrescos y es COMPARTIDO por todos los hosts: hay una sola canasta en
+ * pantalla, sin lógica ni estado duplicado.
+ */
+let alcance: AlcanceBandeja = { ...ALCANCE_POR_DEFECTO };
+/** Hosts activos: panel lateral, barra del pie, cuadrante del visor y caja. */
 let hosts: HTMLElement[] = [];
 
 // =============================================================================
-// CARGA + RENDER DE LAS TRES SECCIONES (en TODOS los hosts activos)
+// CARGA + RENDER DE LAS DOS COLUMNAS (en TODOS los hosts activos)
 // =============================================================================
 
 async function cargar(): Promise<void> {
@@ -110,8 +88,8 @@ async function cargar(): Promise<void> {
   try {
     // La consulta, la normalización y la purga viven en la capa de datos
     // (`bandejaSinUbicarDatos.ts`): PostgreSQL es la autoridad de la regla
-    // (cajas móviles RAÍZ sin contenedor padre + objetos y Objetos-caja sin
-    // contenedor ni objeto padre, ver `?bandeja=true`).
+    // (`?bandeja=todos` = cajas y muebles móviles, sueltos o anidados, más los
+    // objetos con o sin caja; la arquitectura modelada queda purgada).
     const datos = await cargarDatosBandeja();
     contenedores = datos.contenedores;
     objetos = datos.objetos;
@@ -124,65 +102,46 @@ async function cargar(): Promise<void> {
 
 function render(): void {
   if (!hosts.length) return;
-  const grupos: GrupoChips[] = construirPestanas(contenedores, objetos);
-  // El contador global cuenta BULTOS ÚNICOS. Las tres secciones son disjuntas,
-  // pero el Set mantiene el contador correcto ante cualquier solapamiento futuro.
+  const columnas: ColumnaBandeja[] = construirColumnas(contenedores, objetos, alcance);
+  // El contador global cuenta BULTOS ÚNICOS visibles con el alcance vigente. Las
+  // dos columnas son disjuntas, pero el Set mantiene el contador correcto ante
+  // cualquier solapamiento futuro.
   const total = new Set(
-    grupos.flatMap((g) => g.chips.map((chip) => `${chip.tipo}:${chip.id}`)),
+    columnas.flatMap((col) => col.chips.map((chip) => `${chip.tipo}:${chip.id}`)),
   ).size;
   document.querySelectorAll<HTMLElement>('[data-contador-bandeja]').forEach((contador) => {
     contador.textContent = `${total}`;
   });
-  // Sólo se pinta la pestaña activa. DOS CARAS del MISMO contenido:
-  //   · ESCRITORIO → solapas 2×2 + panel de la categoría activa.
-  //   · CELULARES  → acordeón vertical de filas plegables (la categoría abierta
-  //                  despliega su lista hacia abajo; plegada no ocupa espacio).
-  const activo = grupos.find((g) => g.clave === pestanaActiva) ?? grupos[0];
-  for (const host of hosts) {
-    const acordeon = esHostAcordeon(host);
-    if (acordeon) {
-      host.innerHTML = acordeonHtml(grupos, activo.clave, estaPlegado());
-      continue;
-    }
-    host.innerHTML = pestanasHtml(grupos, activo.clave) + grupoHtml(activo);
-  }
+  // MISMO markup en TODOS los hosts: las dos columnas con sus checkboxes de
+  // alcance. El apilado vertical en celulares lo resuelve el CSS
+  // (styles/portales-recursivos.css §1.c), así que no hay una cara de render
+  // distinta por dispositivo ni estado duplicado.
+  const html = columnasHtml(columnas);
+  for (const host of hosts) host.innerHTML = html;
   enlazar();
 }
 
 // =============================================================================
-// ACORDEÓN DE LA BARRA DE CELULARES (pestaña desplegada ⇄ plegada)
-// El estado plegado, la detección del host y el foco suave viven en
-// lib/bandejaAcordeonMovil.ts; acá sólo se enlaza el clic de cada fila.
+// CHECKBOXES DE ALCANCE («Mostrar todas las cajas» / «Mostrar todos los objetos»)
 // =============================================================================
 
 /**
- * CAMBIO DE PESTAÑA / FILA DEL ACORDEÓN.
+ * CAMBIO DE ALCANCE DE UNA COLUMNA.
  *
- * Cada solapa re-renderiza la canasta con su filtro. El estado (`pestanaActiva`)
- * es de módulo, así que el panel lateral, la barra inferior del celular y el
- * cuadrante del visor muestran SIEMPRE la misma pestaña (una sola canasta en
- * pantalla, sin lógica duplicada).
- *
- * ACORDEÓN (sólo el host de celulares): tocar la fila ya abierta la PLIEGA
- * (flecha ▸) y volver a tocarla la despliega (flecha ▾).
+ * El estado (`alcance`) es de módulo, así que el panel lateral, la canasta del
+ * pie, el cuadrante del visor y el panel de la caja muestran SIEMPRE las mismas
+ * columnas con el mismo alcance (una sola canasta en pantalla, sin lógica
+ * duplicada). El repintado NO vuelve a consultar la API: el padrón completo ya
+ * está en memoria (`?bandeja=todos`).
  */
-function enlazarPestanas(): void {
+function enlazarAlcance(): void {
   for (const host of hosts) {
-    const acordeon = esHostAcordeon(host);
-    host.querySelectorAll<HTMLElement>('[data-bandeja-pestana]').forEach((solapa) => {
-      solapa.addEventListener('click', () => {
-        const clave = solapa.dataset.bandejaPestana || '';
-        if (!clave) return;
-        if (clave !== pestanaActiva) {
-          pestanaActiva = clave;
-          abrirAcordeon();
-        } else if (acordeon) {
-          alternarAcordeon();
-        } else {
-          return;
-        }
+    host.querySelectorAll<HTMLInputElement>('[data-bandeja-alcance]').forEach((check) => {
+      check.addEventListener('change', () => {
+        const clave = check.dataset.bandejaAlcance as ClaveColumna | undefined;
+        if (clave !== 'cajas' && clave !== 'objetos') return;
+        alcance = { ...alcance, [clave]: check.checked };
         render();
-        if (acordeon && !estaPlegado()) enfocarDesplegado(host);
       });
     });
   }
@@ -200,7 +159,7 @@ function enlazarPestanas(): void {
 let arrastrandoChip = false;
 
 function enlazar(): void {
-  enlazarPestanas();
+  enlazarAlcance();
   for (const host of hosts) {
     host.querySelectorAll<HTMLElement>('[data-bandeja-dnd]').forEach((chip) => {
       chip.addEventListener('dragstart', (e) => {
@@ -213,8 +172,9 @@ function enlazar(): void {
         }
         arrastrandoChip = true;
         // PAYLOAD EXPLÍCITO: el chip viaja con SU id real y su `tipo_entidad`.
-        // La canasta sólo lista CAJAS y OBJETOS, así que el contenedor siempre es
-        // un bulto móvil ('caja'), nunca arquitectura del espacio.
+        // La canasta sólo lista CAJAS, MUEBLES y OBJETOS del inventario (la
+        // arquitectura modelada queda purgada), así que el contenedor siempre es
+        // un bulto móvil ('caja'), nunca una división del espacio.
         publicarArrastre(de, {
           id,
           tipoEntidad: tipo === 'contenedor' ? 'caja' : 'objeto',
@@ -349,7 +309,7 @@ export function initBandeja(opts: {
    * Host del CUADRANTE DERECHO del visor (Lote 31 · punto 2): la canasta se
    * integra ahí cuando el nodo activo es un «Espacio Único» (sin muebles
    * internos). Mismo módulo, un host más: la regla de recuperabilidad sigue
-   * teniendo UNA sola autoridad (PostgreSQL + `?bandeja=true`).
+   * teniendo UNA sola autoridad (PostgreSQL + `?bandeja=todos`).
    */
   contenedorCuadrante?: HTMLElement | null;
   /**

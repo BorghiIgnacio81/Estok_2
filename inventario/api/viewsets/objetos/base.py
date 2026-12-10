@@ -238,33 +238,25 @@ class ObjetoViewSetBase(viewsets.ModelViewSet):
             qs = qs.filter(categoria_id=categoria)
 
         # ------------------------------------------------------------------
-        # FILTRO ORM DE LA CANASTA «🧺 ELEMENTOS POR UBICAR» (`?bandeja=true`)
+        # FILTRO ORM DE LA CANASTA «🧺 ELEMENTOS POR UBICAR» (`?bandeja=`):
+        # panel lateral de Almacenamiento con DOS columnas.
+        #
+        #   `?bandeja=true`  → SOLO SUELTOS: objetos SIN contenedor (fuera de
+        #                      todo mueble/caja: cortadora de pasto, escalera…)
+        #                      y sin objeto padre.
+        #   `?bandeja=todos` → UNIVERSO COMPLETO de la columna «🧸 Objetos»:
+        #                      incluye los objetos YA guardados dentro de una
+        #                      caja o mueble (`contenedor_id` NOT NULL), que es
+        #                      lo que enciende el checkbox «Mostrar todos los
+        #                      objetos». Se sigue exigiendo `objeto_padre IS
+        #                      NULL` (un objeto dentro de otro viaja en cascada
+        #                      con su raíz y duplicarlo sería un error).
+        #
+        # En los DOS alcances se excluyen los espejos de dualidad
+        # Contenedor⇄Objeto: su caja real ya es un chip propio y se duplicaría.
         # ------------------------------------------------------------------
-        # La canasta tiene TRES pestañas. Este endpoint devuelve el UNIVERSO de
-        # OBJETOS que esas pestañas necesitan; el reparto final lo hace
-        # `bandejaPestanas.ts` sobre el payload ya normalizado:
-        #
-        #   «Objetos a Reubicar» → objetos SIN contenedor que están en la
-        #                          habitación/espacio (ej. cortadora de pasto,
-        #                          escalera): presentes, pero fuera de todo
-        #                          mueble o caja.
-        #   «Objetos Sueltos»    → objetos SIN contenedor y sin ubicación.
-        #   «Cajas Sueltas»      → los Objetos declarados caja/contenedor.
-        #
-        # CONDICIÓN ÚNICA: `contenedor_id IS NULL` Y `objeto_padre_id IS NULL`
-        # (el bulto no está guardado dentro de nada). Un objeto alojado en una
-        # caja NUNCA se lista: su ubicación física depende de esa caja y el
-        # bulto recuperable es el chip de la caja.
-        #
-        # SE RETIRÓ el filtro secundario `(ubicacion IS NULL | limbo)`: ocultaba
-        # justamente los objetos que el operador necesita arrastrar —los que YA
-        # están en una habitación pero siguen fuera de todo mueble/caja—.
-        #
-        # Los espejos de dualidad Contenedor⇄Objeto quedan fuera: su caja real
-        # ya es un chip propio y se duplicaría.
-        # ------------------------------------------------------------------
-        bandeja = self.request.query_params.get('bandeja')
-        if bandeja and bandeja.lower() in ('true', '1', 'yes'):
+        bandeja = (self.request.query_params.get('bandeja') or '').strip().lower()
+        if bandeja in ('true', '1', 'yes', 'todos', 'all'):
             # El guardia del espejo se escribe con `has_key` para que la clave
             # AUSENTE (caso normal) no propague NULL y descarte la fila: sin
             # esto, `NOT (especificaciones -> 'es_espejo_contenedor' = true)`
@@ -273,11 +265,14 @@ class ObjetoViewSetBase(viewsets.ModelViewSet):
                 Q(especificaciones__has_key='es_espejo_contenedor')
                 & Q(especificaciones__es_espejo_contenedor=True)
             )
-            qs = qs.filter(
-                Q(contenedor__isnull=True)
-                & Q(objeto_padre__isnull=True)
-                & ~es_espejo
-            )
+            if bandeja in ('todos', 'all'):
+                qs = qs.filter(Q(objeto_padre__isnull=True) & ~es_espejo)
+            else:
+                qs = qs.filter(
+                    Q(contenedor__isnull=True)
+                    & Q(objeto_padre__isnull=True)
+                    & ~es_espejo
+                )
 
         decision = self.request.query_params.get('decision')
         if decision:

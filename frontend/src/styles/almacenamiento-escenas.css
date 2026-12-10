@@ -119,110 +119,108 @@
   overscroll-behavior: contain;
   padding-bottom: 6px;
 }
-/* --- SECCIONES de la canasta (Objetos a Reubicar · Objetos Sueltos ·
-       Cajas Sueltas) -------------------------------------------------------
-       Cada solapa filtra su universo con la regla EXACTA que vive en
-       lib/bandejaPestanas.ts; sólo se muestra la sección activa. La barra queda
-       pegada arriba del panel para que el cambio de sección no requiera
-       scrollear. Con un número IMPAR de solapas la última ocupa la fila entera
-       (grid 2×2 sin celdas huérfanas). */
-.bandeja-pestanas {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+/* --- LAS DOS COLUMNAS de la canasta (📦 Cajas y Muebles · 🧸 Objetos) ------
+       Se ven SIEMPRE las dos a la vez, con su checkbox de alcance en la
+       cabecera. En escritorio van lado a lado; en pantallas chicas se APILAN
+       en vertical (styles/portales-recursivos.css §1.c) sin apretar el
+       contenido y conservando visibles los dos checkboxes. La regla del
+       alcance vive en lib/bandejaColumnas.ts. */
+.bandeja-columnas {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  flex: 0 0 auto;
-  padding-bottom: 2px;
-  background: rgba(255, 255, 255, 0.98);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
 }
-.bandeja-pestanas > .bandeja-pestana:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-.bandeja-pestana {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 5px 8px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #f9fafb;
-  color: #6b7280;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.15;
-  text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  cursor: pointer;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
-}
-.bandeja-pestana:hover {
-  background: #fff7ed;
-  border-color: #fed7aa;
-  color: #b45309;
-}
-.bandeja-pestana-activa {
-  background: #fff7ed;
-  border-color: #f97316;
-  color: #b45309;
-}
-.bandeja-pestana-titulo {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.bandeja-pestana-num {
-  flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #e5e7eb;
-  color: #4b5563;
-  font-size: 10px;
-  font-weight: 700;
-}
-.bandeja-pestana-activa .bandeja-pestana-num {
-  background: #ffedd5;
-  color: #ea580c;
-}
-/* --- Segmentos de la CASCADA MOVIBLE (orden secuencial exacto 1 → 5) ------ */
-.bandeja-grupo {
+.bandeja-columna {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
 }
-.bandeja-grupo-cab {
+.bandeja-columna-cab {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
 }
-.bandeja-grupo-titulo {
-  font-size: 10.5px;
+.bandeja-columna-titulo {
+  min-width: 0;
+  font-size: 10px;
   font-weight: 800;
+  line-height: 1.15;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #6b7280;
+  color: #b45309;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.bandeja-grupo-num {
+.bandeja-columna-num {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffedd5;
+  color: #ea580c;
   font-size: 10px;
   font-weight: 700;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #f3f4f6;
-  color: #4b5563;
 }
-.bandeja-grupo-chips {
+/* CHECKBOX DE ALCANCE: «Mostrar todas las cajas» / «Mostrar todos los objetos».
+   Ocupa una línea propia, siempre visible y clickeable en las dos columnas. */
+.bandeja-scope {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #6b7280;
+  cursor: pointer;
+  user-select: none;
 }
+.bandeja-scope:hover {
+  color: #b45309;
+}
+.bandeja-scope-check {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin: 1px 0 0;
+  accent-color: #ea580c;
+  cursor: pointer;
+}
+.bandeja-scope-texto {
+  min-width: 0;
+}
+
 .bandeja-grupo-vacio {
   font-size: 11px;
   color: #9ca3af;
   font-style: italic;
+}
+/* CHIPS de una columna: apilados en vertical. Así el ancho de cada columna
+   (dos columnas dentro de un panel de 24rem, o apiladas en celular) alcanza
+   para leer el nombre completo sin scroll horizontal ni recortes raros. */
+.bandeja-grupo-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.bandeja-grupo-chips .bandeja-chip {
+  flex-shrink: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  border-radius: 10px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.bandeja-grupo-chips .bandeja-chip-nombre {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
 }
 .bandeja-chip {
   display: inline-flex;
@@ -276,6 +274,12 @@
   background: #eef2ff;
   border-color: #c7d2fe;
   color: #3730a3;
+}
+/* PIEZA ANIDADA (visible gracias a «Mostrar todas las cajas/objetos»): fondo
+   punteado para distinguirla de un bulto suelto. Sigue siendo arrastrable. */
+.bandeja-chip-anidado {
+  border-style: dashed;
+  opacity: 0.92;
 }
 
 /* ---------------------------------------------------------------------------

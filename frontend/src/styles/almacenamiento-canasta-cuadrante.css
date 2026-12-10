@@ -11,12 +11,12 @@
    arrastrar al lienzo.
    La canasta NUNCA desaparece (Lote 29): sólo se reubica, así que jamás hay dos
    canastas visibles a la vez. En celulares (<768px) la canasta sigue siendo la
-   barra del pie (acordeón vertical), por eso las reglas viven en el media query
+   barra del pie (columnas apiladas), por eso las reglas viven en el media query
    de escritorio.
 
    Va SIN @layer a propósito (igual que portales-recursivos.css): las utilidades
    de Tailwind viven en @layer utilities y el CSS sin capa les gana, que es lo que
-   permite pisar el `md:pr-80` reservado al panel flotante.
+   permite pisar el `md:pr-96` reservado al panel flotante.
    ============================================================================= */
 
 #canastaCuadranteDerecho {

@@ -78,121 +78,47 @@
 }
 
 /* -----------------------------------------------------------------------------
-   1.c ACORDEÓN VERTICAL DE LA CANASTA (barra de celulares)
+   1.c LAS DOS COLUMNAS DE LA CANASTA EN PANTALLAS CHICAS
    -----------------------------------------------------------------------------
-   El scroll HORIZONTAL desapareció: las categorías son filas plegables apiladas y
-   la lista de la categoría abierta se DESPLIEGA HACIA ABAJO debajo de su fila.
-   El render vive en lib/bandejaChipHtml.ts → acordeonHtml (+ bandejaSinUbicar.ts
-   para el estado plegado y el foco suave). Los chips fluyen en varias líneas.
+   El panel lateral flotante se apaga (<768px) y la canasta vive al pie del
+   documento (`#bandejaSinUbicarMovil`, `.bandeja-movil`). Ahí las DOS columnas
+   —📦 Cajas y Muebles · 🧸 Objetos— se APILAN en vertical: cada una conserva su
+   cabecera con el checkbox de alcance («Mostrar todas las cajas» / «Mostrar
+   todos los objetos») SIEMPRE visible, y sus chips fluyen sin apretarse ni
+   generar scroll horizontal. El render es el MISMO de escritorio
+   (lib/bandejaChipHtml.ts → columnasHtml): acá sólo cambia el layout.
    -------------------------------------------------------------------------- */
 .bandeja-contenido-movil {
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
+  gap: 8px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 2px;
 }
-.bandeja-contenido-movil .bandeja-grupo-chips {
-  flex-wrap: wrap;
-}
-
-/* Fila plegable de la categoría (cabecera del acordeón). */
-.bandeja-acordeon {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.bandeja-acordeon-item {
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #f9fafb;
-  overflow: hidden;
-  transition: border-color 0.18s ease, background 0.18s ease;
-}
-.bandeja-acordeon-item-abierto {
-  border-color: #f97316;
-  background: #fffbf5;
-}
-.bandeja-acordeon-cab {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  background: transparent;
-  color: #6b7280;
-  font-size: 10.5px;
-  font-weight: 800;
-  line-height: 1.2;
-  text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  cursor: pointer;
-}
-.bandeja-acordeon-item-abierto .bandeja-acordeon-cab {
-  color: #b45309;
-}
-/* Título y contador de la fila (mismo lenguaje visual que las solapas). */
-.bandeja-acordeon-cab .bandeja-pestana-titulo {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.bandeja-acordeon-item-abierto .bandeja-pestana-num {
-  background: #ffedd5;
-  color: #ea580c;
-}
-/* FLECHA DE ESTADO: ▸ cerrada · ▾ abierta. */
-.bandeja-acordeon-flecha {
-  flex-shrink: 0;
-  font-size: 11px;
-  line-height: 1;
-  color: #9ca3af;
-  transition: color 0.18s ease, transform 0.18s ease;
-}
-.bandeja-acordeon-item-abierto .bandeja-acordeon-flecha {
-  color: #ea580c;
-}
-/* Cuerpo desplegado: entra con una transición corta desde arriba. */
-.bandeja-acordeon-cuerpo {
-  padding: 0 10px 10px;
-  animation: bandeja-acordeon-abre 0.22s ease-out;
-  transform-origin: top center;
-}
-/* FOCO SUAVE: destello ámbar de una sola pasada sobre lo recién desplegado. */
-.bandeja-grupo-destacado {
-  border-radius: 10px;
-  animation: bandeja-acordeon-foco 0.7s ease-out;
-}
-@keyframes bandeja-acordeon-abre {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
+@media (max-width: 767px) {
+  .bandeja-movil .bandeja-columnas {
+    grid-template-columns: minmax(0, 1fr);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .bandeja-movil .bandeja-columna {
+    background: #ffffff;
+    padding: 10px;
+  }
+  /* Chips a ancho completo de la columna, con el nombre en una sola línea. */
+  .bandeja-movil .bandeja-grupo-chips .bandeja-chip {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .bandeja-movil .bandeja-scope {
+    font-size: 11px;
   }
 }
-@keyframes bandeja-acordeon-foco {
-  0% {
-    background: #ffedd5;
-    box-shadow: inset 0 0 0 3px #fed7aa;
-  }
-  100% {
-    background: transparent;
-    box-shadow: inset 0 0 0 0 transparent;
-  }
-}
-/* Accesibilidad: sin animaciones cuando el sistema lo pide. */
-@media (prefers-reduced-motion: reduce) {
-  .bandeja-acordeon-cuerpo,
-  .bandeja-grupo-destacado {
-    animation: none;
+/* La canasta del CUADRANTE DERECHO del visor también es angosta: apila. */
+@media (max-width: 1024px) {
+  .canasta-cuadrante-contenido .bandeja-columnas {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

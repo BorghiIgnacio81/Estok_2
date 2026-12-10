@@ -1,54 +1,75 @@
 // =============================================================================
-// RENDER DE LAS SECCIONES Y DE LOS CHIPS DE LA CANASTA «🧺 ELEMENTOS POR UBICAR»
+// RENDER DE LAS DOS COLUMNAS Y DE LOS CHIPS DE LA CANASTA «🧺 ELEMENTOS POR UBICAR»
 // -----------------------------------------------------------------------------
-// Módulo PURO de presentación (devuelve HTML, no toca el DOM ni hace fetch) con
-// la barra de las TRES SECCIONES de la canasta, el panel de la sección activa y
-// los chips de cada bulto.
+// Módulo PURO de presentación (devuelve HTML, no toca el DOM ni hace fetch).
 //
-// DOS CARAS, UN SOLO CONTENIDO:
-//   · ESCRITORIO (`pestanasHtml` + `grupoHtml`) → solapas 2×2 + el panel de la
-//     categoría elegida (panel flotante, cuadrante derecho del visor, caja).
-//   · CELULARES  (`acordeonHtml`) → acordeón vertical: cada categoría es una fila
-//     plegable y su lista se despliega HACIA ABAJO, sin scroll horizontal.
-// El cuerpo de cada categoría sale de la MISMA función (`cuerpoGrupoHtml`), así
-// que las dos caras nunca listan bultos distintos.
+// ESTRUCTURA ÚNICA (la misma en TODOS los hosts: panel lateral de escritorio,
+// canasta al pie en celulares, cuadrante derecho del visor y panel de la caja):
 //
-// Se extrajo de bandejaSinUbicar.ts para sostener el límite de 400 líneas por
-// archivo cuando se sumó el rótulo «· En tránsito» de los objetos registrados en
-// el limbo de mudanza (los que NO tienen espacio físico fijo).
+//   <div class="bandeja-columnas">
+//     <section class="bandeja-columna">   📦 Cajas y Muebles
+//       cabecera  → título + contador
+//       checkbox  → «Mostrar todas las cajas»   (data-bandeja-alcance="cajas")
+//       chips     → arrastrables (data-bandeja-dnd)
+//     <section class="bandeja-columna">   🧸 Objetos
+//       cabecera  → título + contador
+//       checkbox  → «Mostrar todos los objetos» (data-bandeja-alcance="objetos")
+//       chips     → arrastrables (data-bandeja-dnd)
+//
+// Las dos columnas se ven a la vez en escritorio y se APILAN en vertical en
+// pantallas chicas (styles/portales-recursivos.css §1.c), conservando visibles
+// los dos checkboxes. El Drag & Drop es idéntico en todas las caras porque los
+// chips comparten el atributo `data-bandeja-dnd`.
 // =============================================================================
 
 import { escapeHtml } from './mapaJerarquico';
 
-/** Chip de la canasta: un bulto arrastrable (caja o objeto). */
+/** Chip de la canasta: un bulto arrastrable (caja, mueble u objeto). */
 export interface ChipBandeja {
   id: string;
   nombre: string;
   tipo: 'contenedor' | 'objeto';
   img: string;
   /**
-   * ÍCONO DEL RÓTULO (📦 caja de cartón · 🧸 objeto). Se deriva de `tipo` cuando
-   * no viaja explícito, pero un OBJETO declarado CAJA/CONTENEDOR —incluidas las
-   * cajas LLENAS (`esta_llena`, con o sin fotos)— conserva `tipo='objeto'` por el
-   * contrato de arrastre y AUN ASÍ debe rotularse con el ícono de caja: lo fija
-   * `bandejaPestanas.ts` (`chipObjetoContenedor`).
+   * ÍCONO DEL RÓTULO (📦 caja de cartón · 🛋️ mueble · 🧸 objeto). Se deriva de
+   * `tipo` cuando no viaja explícito, pero un OBJETO declarado CAJA/CONTENEDOR
+   * —incluidas las cajas LLENAS (`esta_llena`, con o sin fotos)— conserva
+   * `tipo='objeto'` por el contrato de arrastre y AUN ASÍ debe rotularse con el
+   * ícono de caja: lo fija `bandejaColumnas.ts` (`chipObjetoContenedor`).
    */
   icono?: string;
+  /** Variante visual: `mueble` pinta el chip con `.bandeja-chip-mueble`. */
+  variante?: 'mueble';
   /**
    * 🧳 EN TRÁNSITO: el bulto está registrado en la zona VIRTUAL «En Tránsito»
    * (limbo de mudanza) o sin espacio físico asignado. El chip lo rotula para
-   * que el operador sepa POR QUÉ aparece en la pestaña y pueda arrastrarlo.
+   * que el operador sepa POR QUÉ aparece en la columna y pueda arrastrarlo.
    */
   enTransito?: boolean;
+  /**
+   * 📦 DENTRO DE OTRA CAJA: la pieza se está viendo gracias al checkbox
+   * «Mostrar todos/as»; su contenedor padre ya la aloja. Se rotula para que el
+   * operador entienda que sacarla de ahí cambia su ubicación física.
+   */
+  anidado?: boolean;
 }
 
-/** Sección de la canasta (orden secuencial EXACTO 1 → 3). */
-export interface GrupoChips {
-  clave: string;
-  /** Rótulo visible de la sección («Objetos a Reubicar»). */
+/** Columnas de la canasta (orden fijo: 1 · cajas y muebles, 2 · objetos). */
+export type ClaveColumna = 'cajas' | 'objetos';
+
+/** Columna completa: cabecera con checkbox de alcance + chips. */
+export interface ColumnaBandeja {
+  clave: ClaveColumna;
+  /** Rótulo visible («📦 Cajas y Muebles»). */
   titulo: string;
-  /** Regla de la sección, expuesta como tooltip de la solapa. */
+  /** Regla vigente del alcance, expuesta como tooltip del checkbox. */
   descripcion: string;
+  /** Texto del checkbox de alcance («Mostrar todas las cajas»). */
+  etiquetaAlcance: string;
+  /** Aviso cuando la columna queda vacía con el alcance vigente. */
+  vacio: string;
+  /** Estado del checkbox: `true` = «Mostrar todos/as» tildado. */
+  alcanceTodos: boolean;
   chips: ChipBandeja[];
 }
 
@@ -59,7 +80,18 @@ function fichaDe(chip: ChipBandeja): string {
     : `/objetos/${encodeURIComponent(chip.id)}`;
 }
 
+/**
+ * CHIP ARRASTRABLE de un bulto.
+ *
+ * Conserva el contrato histórico del Drag & Drop (`data-bandeja-dnd` con el id
+ * REAL y `data-bandeja-tipo` con su naturaleza), así que las columnas nuevas
+ * siguen alimentando el lienzo, los casilleros del Visor y el bloque monolítico
+ * sin cambios en los receptores.
+ */
 export function chipHtml(chip: ChipBandeja): string {
+  const clases = ['bandeja-chip'];
+  if (chip.variante === 'mueble') clases.push('bandeja-chip-mueble');
+  if (chip.anidado) clases.push('bandeja-chip-anidado');
   const claseImg =
     chip.tipo === 'objeto' ? 'bandeja-chip-img bandeja-chip-img-objeto' : 'bandeja-chip-img';
   // ÍCONO DEL RÓTULO: manda el explícito del chip (una caja llena declarada como
@@ -69,102 +101,68 @@ export function chipHtml(chip: ChipBandeja): string {
   // no tiene espacio físico; el chip lo dice para que se entienda que está acá
   // para ser asignado a un espacio o a una caja.
   const transito = chip.enTransito ? ' · En tránsito' : '';
-  const ayudaBase = chip.enTransito
-    ? `«${chip.nombre}» está EN TRÁNSITO (no tiene espacio físico fijo): arrastralo a una caja, a un espacio o al bloque de la izquierda para asignarlo.`
-    : `Arrastrá «${chip.nombre}» hacia un contenedor, un casillero o el bloque de la izquierda para ubicarlo.`;
+  // 📦 RÓTULO «DENTRO DE CAJA»: sólo aparece con el alcance «Mostrar todos/as».
+  const anidado = chip.anidado ? ' · dentro de caja' : '';
+  const ayudaBase = chip.anidado
+    ? `«${chip.nombre}» ya está guardado dentro de otra caja o mueble: arrastralo a otro lugar del lienzo para cambiarlo de ubicación.`
+    : chip.enTransito
+      ? `«${chip.nombre}» está EN TRÁNSITO (no tiene espacio físico fijo): arrastralo a una caja, a un espacio o al bloque de la izquierda para asignarlo.`
+      : `Arrastrá «${chip.nombre}» hacia un contenedor, un casillero o el bloque de la izquierda para ubicarlo.`;
   // CLIC EN EL CHIP: abre la ficha de detalle del bulto (la de la caja lleva a
   // su inventario interno completo). El arrastre sigue intacto: el handler de
   // clic ignora el gesto cuando hubo dragstart (ver bandejaSinUbicar.ts).
   const ayuda = `${ayudaBase} Clic para abrir su ficha de detalle.`;
-  return `<span class="bandeja-chip" draggable="true" data-bandeja-dnd="${chip.id}" data-bandeja-tipo="${chip.tipo}" data-bandeja-abrir="${escapeHtml(fichaDe(chip))}" role="link" tabindex="0" title="${escapeHtml(ayuda)}">
+  return `<span class="${clases.join(' ')}" draggable="true" data-bandeja-dnd="${chip.id}" data-bandeja-tipo="${chip.tipo}" data-bandeja-abrir="${escapeHtml(fichaDe(chip))}" role="link" tabindex="0" title="${escapeHtml(ayuda)}">
     <img src="${chip.img}" alt="" class="${claseImg}" draggable="false" />
-    <span class="bandeja-chip-nombre">${eco} ${escapeHtml(chip.nombre)}${escapeHtml(transito)}</span>
+    <span class="bandeja-chip-nombre">${eco} ${escapeHtml(chip.nombre)}${escapeHtml(transito)}${escapeHtml(anidado)}</span>
   </span>`;
 }
 
-/**
- * Cuerpo de UNA pestaña: sus chips en grilla o el aviso de pestaña vacía.
- *
- * FUENTE ÚNICA del contenido de la categoría: lo consumen el panel del escritorio
- * (`grupoHtml`) y el acordeón de la barra de celulares (`acordeonHtml`), de modo
- * que las dos caras de la canasta listan exactamente los mismos bultos.
- */
-function cuerpoGrupoHtml(grupo: GrupoChips, claseChips: string): string {
-  return grupo.chips.length
-    ? `<div class="${claseChips}">${grupo.chips.map(chipHtml).join('')}</div>`
-    : '<span class="bandeja-grupo-vacio">Sin elementos en esta pestaña.</span>';
-}
-
-/** Clave de la pestaña activa (la primera si `activa` no existe). */
-function claveVigente(grupos: GrupoChips[], activa: string): string {
-  return grupos.some((g) => g.clave === activa) ? activa : grupos[0]?.clave ?? '';
+/** Cuerpo de UNA columna: sus chips apilados o el aviso de columna vacía. */
+function cuerpoColumnaHtml(columna: ColumnaBandeja): string {
+  return columna.chips.length
+    ? `<div class="bandeja-grupo-chips">${columna.chips.map(chipHtml).join('')}</div>`
+    : `<span class="bandeja-grupo-vacio">${escapeHtml(columna.vacio)}</span>`;
 }
 
 /**
- * BARRA DE LAS TRES SECCIONES (solapas con contador por sección).
+ * CABECERA de la columna: título + contador + checkbox de ALCANCE.
  *
- * `activa` es la clave de la sección seleccionada; si no existe en `grupos` la
- * primera pasa a serlo (la canasta nunca queda sin contenido visible).
+ * El checkbox viaja con `data-bandeja-alcance` (`cajas` | `objetos`) y su estado
+ * inicial `checked`; `bandejaSinUbicar.ts` escucha el `change`, guarda el estado
+ * en memoria y re-renderiza las dos columnas sin volver a consultar la API.
  */
-export function pestanasHtml(grupos: GrupoChips[], activa: string): string {
-  const claveActiva = claveVigente(grupos, activa);
-  const botones = grupos
-    .map((grupo) => {
-      const seleccionada = grupo.clave === claveActiva;
-      const clases = seleccionada ? 'bandeja-pestana bandeja-pestana-activa' : 'bandeja-pestana';
-      return `<button type="button" role="tab" class="${clases}" data-bandeja-pestana="${grupo.clave}" aria-selected="${seleccionada ? 'true' : 'false'}" title="${escapeHtml(grupo.descripcion)}">
-        <span class="bandeja-pestana-titulo">${escapeHtml(grupo.titulo)}</span>
-        <span class="bandeja-pestana-num">${grupo.chips.length}</span>
-      </button>`;
-    })
+function cabeceraColumnaHtml(columna: ColumnaBandeja): string {
+  return `<header class="bandeja-columna-cab">
+      <span class="bandeja-columna-titulo">${escapeHtml(columna.titulo)}</span>
+      <span class="bandeja-columna-num">${columna.chips.length}</span>
+    </header>
+    <label class="bandeja-scope" title="${escapeHtml(columna.descripcion)}">
+      <input type="checkbox" class="bandeja-scope-check" data-bandeja-alcance="${columna.clave}"${
+        columna.alcanceTodos ? ' checked' : ''
+      } />
+      <span class="bandeja-scope-texto">${escapeHtml(columna.etiquetaAlcance)}</span>
+    </label>`;
+}
+
+/**
+ * LAS DOS COLUMNAS de la canasta (📦 Cajas y Muebles · 🧸 Objetos).
+ *
+ * Es el ÚNICO punto de render de la canasta: lo consumen todos los hosts, así
+ * que el panel lateral, la barra del pie en celulares, el cuadrante derecho del
+ * visor y el panel de la caja listan SIEMPRE los mismos bultos con el mismo
+ * alcance. El apilado vertical en pantallas chicas lo resuelve el CSS.
+ */
+export function columnasHtml(columnas: ColumnaBandeja[]): string {
+  const secciones = columnas
+    .map(
+      (columna) => `<section class="bandeja-columna" data-bandeja-columna="${columna.clave}" aria-label="${escapeHtml(
+        columna.titulo,
+      )}">
+      ${cabeceraColumnaHtml(columna)}
+      ${cuerpoColumnaHtml(columna)}
+    </section>`,
+    )
     .join('');
-  return `<div class="bandeja-pestanas" role="tablist" aria-label="Pestañas de Elementos por ubicar">${botones}</div>`;
-}
-
-/** Panel de UNA pestaña (sus chips en grilla o el aviso de pestaña vacía). */
-export function grupoHtml(grupo: GrupoChips): string {
-  return `<section class="bandeja-grupo" data-bandeja-grupo="${grupo.clave}" role="tabpanel" aria-label="${escapeHtml(grupo.titulo)}">
-    ${cuerpoGrupoHtml(grupo, 'bandeja-grupo-chips')}
-  </section>`;
-}
-
-/**
- * ACORDEÓN VERTICAL DE LA CANASTA (barra de CELULARES).
- *
- * En pantallas chicas la canasta deja de ser una fila con scroll horizontal: cada
- * categoría es una FILA PLEGABLE y, al tocarla, su lista de objetos se DESPLIEGA
- * HACIA ABAJO debajo de la fila (una sola categoría abierta a la vez). La flecha
- * de la fila indica el estado (▸ cerrada · ▾ abierta) y el cuerpo recién abierto
- * entra con una transición suave (styles/portales-recursivos.css §1.c).
- *
- * Mismo contrato de datos que el panel de escritorio: la clave viaja en
- * `data-bandeja-pestana` (lo enlaza bandejaSinUbicar.ts) y los chips conservan
- * `data-bandeja-dnd`, así que el Drag & Drop es idéntico en las dos caras.
- */
-export function acordeonHtml(grupos: GrupoChips[], activa: string, plegado: boolean): string {
-  const claveActiva = claveVigente(grupos, activa);
-  const filas = grupos
-    .map((grupo) => {
-      const abierta = grupo.clave === claveActiva && !plegado;
-      const clases = abierta
-        ? 'bandeja-acordeon-item bandeja-acordeon-item-abierto'
-        : 'bandeja-acordeon-item';
-      const cuerpo = abierta
-        ? `<div class="bandeja-acordeon-cuerpo" data-bandeja-grupo="${grupo.clave}" role="region" aria-label="${escapeHtml(grupo.titulo)}">
-            ${cuerpoGrupoHtml(grupo, 'bandeja-grupo-chips')}
-          </div>`
-        : '';
-      return `<section class="${clases}">
-        <button type="button" class="bandeja-acordeon-cab" data-bandeja-pestana="${grupo.clave}"
-          aria-expanded="${abierta ? 'true' : 'false'}"
-          title="${escapeHtml(grupo.descripcion)}">
-          <span class="bandeja-pestana-titulo">${escapeHtml(grupo.titulo)}</span>
-          <span class="bandeja-pestana-num">${grupo.chips.length}</span>
-          <span class="bandeja-acordeon-flecha" aria-hidden="true">${abierta ? '▾' : '▸'}</span>
-        </button>
-        ${cuerpo}
-      </section>`;
-    })
-    .join('');
-  return `<div class="bandeja-acordeon" aria-label="Categorías de Elementos por ubicar">${filas}</div>`;
+  return `<div class="bandeja-columnas">${secciones}</div>`;
 }

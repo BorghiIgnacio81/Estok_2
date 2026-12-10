@@ -32,7 +32,12 @@ from ..base import HasRolePermission
 from ..fusion_espacial import ids_del_grupo
 from ....services.qr_eliminados import registrar_contenedores_eliminados
 from .acciones_contenedor import AccionesContenedorMixin
-from .filtros_bandeja import aplicar_filtro_bandeja
+from .filtros_bandeja import (
+    BANDEJA_SOLO_SUELTOS,
+    BANDEJA_TODOS,
+    aplicar_filtro_bandeja,
+    aplicar_filtro_bandeja_completo,
+)
 from .foto_portada_put import datos_con_foto_portada
 from .helpers_organizacion import OrganizacionHelpersMixin, _validar_membresia, filtrar_por_espacio_padre
 from .qr_etiquetas_acciones import AccionesQrEtiquetasMixin
@@ -97,15 +102,22 @@ class ContenedorViewSet(AccionesQrEtiquetasMixin, AccionesContenedorMixin, Organ
             qs = qs.filter(declarado_movible=True)
 
         # ------------------------------------------------------------------
-        # FILTRO ORM DE LA CANASTA «🧺 ELEMENTOS POR UBICAR» (`?bandeja=true`)
+        # FILTRO ORM DE LA CANASTA «🧺 ELEMENTOS POR UBICAR» (`?bandeja=`):
+        # panel lateral de Almacenamiento, ahora con DOS columnas y un
+        # checkbox de alcance por columna.
+        #   · `?bandeja=true`  → SOLO SUELTOS: cajas RAÍZ
+        #     (`parent_contenedor IS NULL`) sin arquitectura fija.
+        #   · `?bandeja=todos` → UNIVERSO COMPLETO: cajas y muebles MÓVILES,
+        #     incluidos los que ya están guardados dentro de otra caja o
+        #     mueble (checkbox «Mostrar todas las cajas»).
+        # La regla completa y su porqué viven documentados en
+        # `filtros_bandeja.py`.
         # ------------------------------------------------------------------
-        # ÚNICA autoridad de la regla: `aplicar_filtro_bandeja`
-        # (whitelist física + `parent_contenedor IS NULL` + purga de arquitectura
-        # fija con rescate del limbo). La regla completa y su porqué viven
-        # documentados en `filtros_bandeja.py`.
-        bandeja = self.request.query_params.get('bandeja')
-        if bandeja and bandeja.lower() in ('true', '1', 'yes'):
+        bandeja = (self.request.query_params.get('bandeja') or '').strip().lower()
+        if bandeja in BANDEJA_SOLO_SUELTOS:
             qs = aplicar_filtro_bandeja(qs, estok_id)
+        elif bandeja in BANDEJA_TODOS:
+            qs = aplicar_filtro_bandeja_completo(qs)
 
         # Optimización de payload: en el listado, los conteos de sub-contenedores
         # y objetos activos se resuelven con UN solo COUNT agrupado por página

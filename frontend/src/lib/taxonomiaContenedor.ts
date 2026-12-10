@@ -43,6 +43,12 @@ export interface PiezaTaxonomica {
    * declarar → se trata como ARQUITECTURA del espacio (Lote 25, default False).
    */
   declarado_movible?: boolean | null;
+  /**
+   * «ESPACIO FINAL» / bloque monolítico: la pieza es CONTENIDO del inventario
+   * (caja, mueble del visor) y no una división modelada del lienzo. Lo usa
+   * `esContenedorDeInventario` para el alcance «Mostrar todas las cajas».
+   */
+  espacio_unico?: boolean | null;
   parent_contenedor?: string | null;
   subcontenedores_count?: number | null;
   /** Geometría elástica del plano (null / cero = pieza sin lugar clavado). */
@@ -227,7 +233,10 @@ export function tieneGeometriaDePlano(pieza: PiezaTaxonomica | null | undefined)
 }
 
 /**
- * CAJA RAÍZ admitida en la sección «Cajas Sueltas» de la canasta.
+ * CAJA RAÍZ «suelta» de la canasta (checkbox de alcance DESMARCADO).
+ *
+ * Es la pieza que todavía no vive dentro de nada y está lista para arrastrarse
+ * a una división, estante o habitación del lienzo.
  *
  * WHITELIST FÍSICA: sólo CAJAS móviles (`tipo='CAJA'`, no inmueble).
  *
@@ -249,7 +258,7 @@ export function tieneGeometriaDePlano(pieza: PiezaTaxonomica | null | undefined)
  * con cualquier nombre («Herramientas», «Ferretería»…): esos canales ocultaban
  * cajas REALES con objetos adentro.
  */
-export function esBultoMovibleDeBandeja(pieza: PiezaEnBandeja | null | undefined): boolean {
+export function esCajaSueltaDeBandeja(pieza: PiezaEnBandeja | null | undefined): boolean {
   if (!esCajaMovil(pieza)) return false;
   // Condición PRIMARIA: caja RAÍZ (no está dentro de otra caja/mueble).
   if (pieza?.parent_contenedor) return false;
@@ -258,6 +267,44 @@ export function esBultoMovibleDeBandeja(pieza: PiezaEnBandeja | null | undefined
   // Arquitectura fija del plano (habitaciones «Espacio N», zonas modeladas).
   return !tieneGeometriaDePlano(pieza);
 }
+
+/**
+ * CONTENEDOR DE INVENTARIO de la columna «📦 Cajas y Muebles» (alcance
+ * COMPLETO, checkbox «Mostrar todas las cajas» tildado).
+ *
+ * Es el universo que entrega `?bandeja=todos` en el servidor
+ * (`aplicar_filtro_bandeja_completo`), re-verificado acá en profundidad:
+ *
+ *   1. WHITELIST FÍSICA: `CAJA` móvil o `MUEBLE_MOVIL`. Nunca un mueble fijo
+ *      (`MUEBLE_INMUEBLE`) ni una estructura interna (`CONJUNTO`: estantes,
+ *      cajoneras), que son arquitectura anclada al espacio.
+ *   2. SIN CONDICIÓN DE RAÍZ: la pieza puede estar DENTRO de otra caja o
+ *      mueble (`parent_contenedor` NOT NULL); justamente esos bultos son los
+ *      que el operador necesita ver para sacarlos de donde están.
+ *   3. PURGA DE ARQUITECTURA MODELADA: la pieza que NO es «Espacio Final»
+ *      (`espacio_unico = false`), NO fue declarada movible
+ *      (`declarado_movible = false`) y tiene geometría propia de plano es una
+ *      división/estante/cajón dibujado en el lienzo, no un bulto. La CAJA real
+ *      nace con `espacio_unico = true` y el MUEBLE del visor también, así que
+ *      sobreviven; las cajas legacy sin el flag tampoco se pierden porque no
+ *      tienen geometría de plano.
+ */
+export function esContenedorDeInventario(
+  pieza: PiezaEnBandeja | null | undefined,
+): boolean {
+  if (pieza?.es_inmueble) return false;
+  const tipo = tipoFisico(pieza);
+  if (tipo !== TIPO_CAJA && tipo !== TIPO_MUEBLE_MOVIL) return false;
+  const esEspacioFinal = pieza?.espacio_unico === true;
+  const declaradaMovible = pieza?.declarado_movible === true;
+  // Arquitectura modelada: sin «Espacio Final», sin movilidad declarada y con
+  // geometría clavada en el plano.
+  if (!esEspacioFinal && !declaradaMovible && tieneGeometriaDePlano(pieza)) {
+    return false;
+  }
+  return true;
+}
+
 
 // =============================================================================
 // OBJETOS CONTENEDOR («📦 Cajas e Inventario Interno»)

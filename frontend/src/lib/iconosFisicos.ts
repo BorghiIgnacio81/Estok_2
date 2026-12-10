@@ -31,7 +31,7 @@ export const ICONO_ESPACIO = '🏠';
  * ICONO ESTÁNDAR DE CAJA DE CARTÓN. Es el rótulo de TODO bulto contenedor:
  * cajas físicas (`tipo='CAJA'`) y Objetos declarados caja —incluidas las CAJAS
  * LLENAS / lote en foto (`esta_llena=true`)— con o sin fotos. Fuente única del
- * ícono: la consumen la canasta «Elementos por ubicar» (bandejaPestanas.ts), el
+ * ícono: la consumen la canasta «Elementos por ubicar» (bandejaColumnas.ts), el
  * Visor, los minimapas y la Mudanza.
  */
 export const ICONO_CAJA = '📦';
