@@ -116,6 +116,26 @@ function marcarBotonActivo(botones: HTMLButtonElement[], modo: ModoVistaObjetos)
   }
 }
 
+/** Botones del selector montados en la pantalla (vacío si la vista no lo monta). */
+function botonesSelector(): HTMLButtonElement[] {
+  return Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-modo-vista]'),
+  );
+}
+
+/**
+ * RE-AFIRMA el estado visual del selector con el modo vigente.
+ *
+ * Es la pieza que DESACOPLA la vista del buscador: la invocan el arranque
+ * (`initSelectorModoVistaObjetos`) y CADA volcado del inventario (vía
+ * `aplicarClaseModoVista`). Así una búsqueda de texto —que sólo recorta el
+ * payload— nunca deja la botonera sin su segmento `is-activo` / `aria-pressed`.
+ * Idempotente y no-op en las pantallas que no montan el selector.
+ */
+export function sincronizarBotoneraModoVista(modo: ModoVistaObjetos): void {
+  marcarBotonActivo(botonesSelector(), modo);
+}
+
 /**
  * Conecta el selector segmentado de la página y devuelve el modo vigente.
  *
@@ -126,9 +146,7 @@ function marcarBotonActivo(botones: HTMLButtonElement[], modo: ModoVistaObjetos)
 export function initSelectorModoVistaObjetos(
   alCambiar: (modo: ModoVistaObjetos) => void,
 ): ModoVistaObjetos {
-  const botones = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[data-modo-vista]'),
-  );
+  const botones = botonesSelector();
   const modo = leerModoVistaObjetos();
   marcarBotonActivo(botones, modo);
 
@@ -147,17 +165,26 @@ export function initSelectorModoVistaObjetos(
 }
 
 /**
- * Aplica al contenedor raíz de las secciones la clase del modo activo
- * (`vista-objetos--tabla` | `--normal` | `--grande` | `--carrusel`). El CSS de
- * styles/vista-objetos-modos.css usa esa clase para agrandar las tarjetas o
- * ensanchar la grilla en la galería visual.
+ * Aplica el MODO DE VISTA ACTIVO a la pantalla completa, en una sola puerta:
+ *
+ *   1. LIENZO · clase del modo en el contenedor raíz de las secciones
+ *      (`vista-objetos--tabla` | `--normal` | `--grande` | `--carrusel`). El CSS
+ *      de styles/vista-objetos-modos.css la usa para agrandar las tarjetas o
+ *      ensanchar la grilla de la galería visual.
+ *   2. BOTONERA · re-afirma el segmento `is-activo` / `aria-pressed` del
+ *      selector. La vista elegida NO depende del término del buscador
+ *      (`searchQuery`): escribir en el input sólo recorta el payload, y este
+ *      re-afirmado garantiza que el estilo activo y la disposición del listado
+ *      sobrevivan intactos a cada re-render de la búsqueda.
  */
 export function aplicarClaseModoVista(
   raiz: HTMLElement | null,
   modo: ModoVistaObjetos,
 ): void {
-  if (!raiz) return;
-  for (const candidato of MODOS_VISTA_OBJETOS) {
-    raiz.classList.toggle('vista-objetos--' + candidato, candidato === modo);
+  if (raiz) {
+    for (const candidato of MODOS_VISTA_OBJETOS) {
+      raiz.classList.toggle('vista-objetos--' + candidato, candidato === modo);
+    }
   }
+  sincronizarBotoneraModoVista(modo);
 }

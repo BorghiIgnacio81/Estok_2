@@ -25,6 +25,9 @@ import { getAuthHeaders, API_BASE_URL } from '../services/auth';
 // Reclasificación defensiva: mueve a la SECCIÓN 1 las cajas de lote que un
 // backend desactualizado todavía devuelva en `sueltos`.
 import { reclasificarCajasPayload } from './objetos/reclasificarCajasPayload';
+// MODO DE VISTA activo (tabla · normal · grande · carrusel): viaja EXPLÍCITO en
+// cada volcado del inventario para quedar DESACOPLADO del término del buscador.
+import { leerModoVistaObjetos } from './objetos/vistaObjetosModo';
 // Latido de inventario: evento local + marca cross-tab + vuelta por bfcache.
 import { escucharObjetosCambiados, notificarObjetosCambiados } from './latidoInventario';
 // ESTADO DEL BUSCADOR (equivalente a un `useBusquedaObjetos`): término vigente,
@@ -134,10 +137,18 @@ const guardiaPeticiones = crearGuardiaPeticiones();
  * (secciones con coincidencias desplegadas, primer plano y conservación del
  * scroll) vive en `objetos/busquedaObjetos`; `puedeCentralizar` es false en los
  * re-pintados de fondo (ubicación, estado de cajas, modo de vista).
+ *
+ * DESACOPLE VISTA ⟂ BÚSQUEDA: el MODO DE VISTA viaja acá EXPLÍCITO en cada
+ * volcado (incluido el que dispara el buscador) y jamás se deriva del término:
+ * la vista elegida conserva su segmento activo y su disposición del listado.
  */
 function opcionesRender(recorte: RecorteUbicacion, puedeCentralizar: boolean): OpcionesRenderInventario {
   return opcionesRenderBusqueda(
-    { filtroUbicacionActivo: recorte.activo, estadoCaja: leerFiltroEstadoCaja() },
+    {
+      filtroUbicacionActivo: recorte.activo,
+      estadoCaja: leerFiltroEstadoCaja(),
+      modoVista: leerModoVistaObjetos(),
+    },
     leerTerminoBusqueda(searchInput),
     puedeCentralizar,
   );
@@ -315,7 +326,8 @@ function enlazarEventos(): void {
   if (filtroEstadoCaja) filtroEstadoCaja.addEventListener('change', repintarConFiltroUbicacion);
 
   // BUSCADOR: una sola consulta por ráfaga de teclas (debounce del módulo de
-  // búsqueda, cancelable desde «Limpiar Filtros»).
+  // búsqueda, cancelable desde «Limpiar Filtros»). El término SÓLO recorta el
+  // payload: NUNCA escribe el modo de vista (`pref_vista_objetos`).
   debounceBusqueda = crearDebounceBusqueda(() => void cargar());
   if (searchInput) searchInput.addEventListener('input', debounceBusqueda.programar);
   if (retryBtn) retryBtn.addEventListener('click', () => void cargar());
