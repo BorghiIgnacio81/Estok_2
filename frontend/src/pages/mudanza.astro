@@ -182,19 +182,31 @@ import '../styles/mudanza-mapa.css';
       </section>
     </div>
 
-    <!-- Ayuda de uso (solo desktop: en móvil el padre congelado la recortaría) -->
+    <!-- Ayuda de uso «💡 ¿Cómo funcionan las mudanzas?» (solo desktop: en móvil el
+         padre congelado la recortaría). Versión breve y amigable del instructivo,
+         en pasos: qué se mueve, cómo se arrastra (escritorio/celular) y el limbo
+         «📦 En Tránsito» con su nota de cascada de contenido. -->
     <div class="mt-3 hidden rounded-xl border border-gray-200 bg-white px-3 py-3 text-[11px] text-gray-500 sm:mt-8 sm:px-5 sm:py-4 sm:text-sm md:block">
-      <span class="font-semibold text-gray-700">Cómo funciona:</span>
-      el índice del <b>Origen</b> lista inventario móvil (cajas tipo CAJA, muebles móviles e ítems
-      sueltos —incluso los que no tienen ubicación—); los muebles inmuebles fijos no se mudan.
-      Arrastrá una tarjeta (en móvil: tocá la tarjeta y luego el destino) y soltala sobre la
-      <b>silueta</b> de la habitación del <b>Destino</b> en el plano de minimapas: el backend re-ancla
-      el elemento y su contenido completo al Estok destino en una sola transacción. Entrá a un
-      ambiente desde los chips «Abrir un ambiente» para ver el plano interior y soltar dentro de un
-      <b>mueble o estante</b> concreto. Si la soltás en <b>«En Tránsito»</b>, viaja igual al Estok
-      destino pero SIN ubicación física: queda en el limbo del nuevo inquilinato para ubicarlo luego
-      desde Almacenamiento. Usá las barras de <b>filtros</b> para acotar qué querés mudar (objetos
-      sueltos, muebles, cajas) y a qué escala querés soltarlo (habitación completa, un mueble o un estante).
+      <p class="mb-2 font-semibold text-gray-700">💡 ¿Cómo funcionan las mudanzas?</p>
+      <ul class="space-y-1.5 leading-relaxed">
+        <li>
+          <b>Selecciona lo que quieres mover:</b> Puedes trasladar objetos sueltos, cajas y muebles
+          móviles (los muebles fijos permanecen en su lugar).
+        </li>
+        <li>
+          <b>Arrastra al destino:</b>
+          <ul class="mt-1 ml-4 space-y-1">
+            <li><b>En computadora:</b> Arrastra la tarjeta sobre la habitación o estante del Estok de destino.</li>
+            <li><b>En celular:</b> Toca el elemento y luego selecciona la habitación o espacio de destino.</li>
+          </ul>
+        </li>
+        <li>
+          <b>¿No sabes dónde ponerlo todavía?:</b> Arrastralo a <b>«📦 En Tránsito»</b>. Viajará al
+          nuevo Estok y quedará guardado para que le asignes un lugar exacto más tarde desde
+          Almacenamiento. (Nota: Al mover una caja o mueble, todo su contenido se traslada
+          automáticamente con él).
+        </li>
+      </ul>
     </div>
 
     <!-- ================================================================
