@@ -148,15 +148,23 @@ export function contenedoresDelAmbiente(
   );
 }
 
-/** Cajas internas de un mueble (sin el contenedor móvil ni su subárbol). */
-export function cajasDelMueble(
+/**
+ * SUB-CONTENEDORES DIRECTOS de CUALQUIER contenedor (mueble, espacio, estante o
+ * caja) del árbol ya cargado, sin el contenedor que se mueve ni su subárbol.
+ *
+ * PROFUNDIDAD LIBRE: la misma derivación resuelve el interior del 2.º nivel y el
+ * del 10.º, así el asistente puede entrar a un estante que vive dentro de un
+ * espacio que vive dentro de un ropero (bug de móvil «no puedo entrar a
+ * Estante 1»).
+ */
+export function hijosDelContenedor(
   estructura: EstructuraMover,
-  muebleId: string | null,
+  padreId: string | null,
   contenedorId: string,
 ): ContenedorDestino[] {
-  if (!muebleId) return [];
+  if (!padreId) return [];
   return estructura.contenedores.filter(
-    (c) => c.parent_contenedor === muebleId && !esDescendiente(estructura, contenedorId, c.id),
+    (c) => c.parent_contenedor === padreId && !esDescendiente(estructura, contenedorId, c.id),
   );
 }
 

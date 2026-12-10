@@ -18,7 +18,7 @@
 import type { NodoRuta } from './minimapasAnidados';
 import { sectoresDeItems } from './sectoresMinimapa';
 import { plantasDe } from './espaciosDePlanta';
-import { ambientesDePlanta, contenedoresDelAmbiente } from './moverContenedorMinimapasDatos';
+import { ambientesDePlanta, contenedoresDelAmbiente, hijosDelContenedor } from './moverContenedorMinimapasDatos';
 import type { EstructuraMover } from './moverContenedorMinimapasDatos';
 
 /** Punto del recorrido que la miga debe reflejar (estado del controlador). */
@@ -27,20 +27,21 @@ export interface RecorridoMover {
   planta: number;
   /** Ambiente abierto (null en el nivel de ambientes). */
   habitacionId: string | null;
-  /** Mueble abierto (null fuera de su interior). */
-  muebleId: string | null;
+  /** Contenedores abiertos, de la raíz al más profundo (IDs reales). */
+  abiertos: string[];
   /** Contenedor que se está moviendo: nunca se ofrece como destino. */
   contenedorId: string;
 }
 
 /**
  * Nodos de la cadena de contexto: planta (casita) → ambiente (con su plano de
- * ambientes y la habitación abierta en naranja) → mueble elegido (con el plano
- * de contenedores del ambiente y ese mueble en naranja).
+ * ambientes y la habitación abierta en naranja) → UN nodo por contenedor abierto
+ * (con el plano de sus hermanos y él en naranja).
  *
- * El nivel de detalle crece con el recorrido real: en el arranque solo viaja la
- * planta, al elegir un ambiente se agrega su plano y al abrir un mueble se agrega
- * su nodo. Nunca se declaran nodos sin datos.
+ * El nivel de detalle crece con el recorrido real y NO tiene tope: en el arranque
+ * solo viaja la planta, al elegir un ambiente se agrega su plano y cada
+ * contenedor abierto suma su nodo (mueble ➔ espacio ➔ estante ➔ caja…). Nunca se
+ * declaran nodos sin datos.
  */
 export function nodosMigaMover(
   estructura: EstructuraMover,
@@ -67,22 +68,38 @@ export function nodosMigaMover(
     nombre: habitacion ? habitacion.nombre : 'Ambiente',
     sectores: sectoresDeItems(ambientes, recorrido.habitacionId),
   });
-  if (!recorrido.muebleId) return nodos;
+  if (!recorrido.abiertos.length) return nodos;
 
-  // MAPA del mueble: muebles/cajas raíz del ambiente con el elegido en naranja.
-  const mueble = estructura.contenedores.find((c) => c.id === recorrido.muebleId);
-  const hermanos = contenedoresDelAmbiente(
+  // MAPA de los contenedores raíz del ambiente con el elegido en naranja.
+  const raices = contenedoresDelAmbiente(
     estructura,
     recorrido.habitacionId,
     recorrido.contenedorId,
   );
-  const sectores = hermanos.length ? hermanos : mueble ? [mueble] : [];
+  const mueble = estructura.contenedores.find((c) => c.id === recorrido.abiertos[0]);
+  const sectores = raices.length ? raices : mueble ? [mueble] : [];
   if (!sectores.length) return nodos;
   nodos.push({
-    id: recorrido.muebleId,
+    id: recorrido.abiertos[0],
     tipo: 'mueble',
     nombre: mueble ? mueble.nombre : 'Mueble',
-    sectores: sectoresDeItems(sectores, recorrido.muebleId),
+    sectores: sectoresDeItems(sectores, recorrido.abiertos[0]),
+  });
+
+  // CADA NIVEL ABIERTO suma su propia miniatura: el plano de sus hermanos con el
+  // nodo en naranja. Profundidad libre (espacio ➔ estante ➔ caja…).
+  recorrido.abiertos.slice(1).forEach((id) => {
+    const contenedor = estructura.contenedores.find((c) => c.id === id);
+    if (!contenedor) return;
+    nodos.push({
+      id,
+      tipo: 'caja',
+      nombre: contenedor.nombre,
+      sectores: sectoresDeItems(
+        hijosDelContenedor(estructura, contenedor.parent_contenedor, recorrido.contenedorId),
+        id,
+      ),
+    });
   });
   return nodos;
 }

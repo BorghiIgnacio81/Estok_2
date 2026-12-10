@@ -3,45 +3,48 @@
 // -----------------------------------------------------------------------------
 // Reemplaza por completo la vieja navegación en árbol estilo carpetas: el
 // usuario elige DÓNDE va el objeto navegando visualmente las SILUETAS ELÁSTICAS
-// de las plantas, las habitaciones y los muebles, resaltadas en NARANJA.
+// de las plantas, las habitaciones y los contenedores, resaltados en NARANJA.
 //
-// Recorrido: 🏠 Estok (plantas) → 🚪 habitación → 🗄️ mueble → 📦 caja.
+// Recorrido de PROFUNDIDAD LIBRE (sin max depth):
+//   🏠 Estok (plantas) → 🚪 habitación → 🗄️ mueble → 📦 espacio → 🗂️ estante →
+//   🧰 caja … hasta el último nivel real que exista.
 // Cada nivel escribe la selección en los inputs ocultos del formulario
 // (`ubicacion` / `contenedor`), que viajan al backend sin cambios de API.
 //
-// Este módulo es la CAPA DE NAVEGACIÓN (fetch de espacios, clicks, escritura de
-// los inputs y API pública). El dibujo de las siluetas vive en
-// selectorMinimapaNuevoObjetoRender.ts, que a su vez reutiliza el motor global
-// de minimapas (lib/minimapa.ts) — el mismo de Almacenamiento y Objetos.
+// REPARTO DE RESPONSABILIDADES (cada archivo bajo el límite de modularidad):
+//   · selectorMinimapaUbicacionEstado.ts → estado + derivaciones del árbol,
+//   · selectorMinimapaCarga.ts          → fetch íntegro del Estok activo,
+//   · selectorMinimapaNiveles.ts        → transiciones de nivel (entrar/volver),
+//   · selectorMinimapaNuevoObjetoRender.ts → dibujo del plano y la miga,
+//   · selectorMinimapaNivelLista.ts     → lista táctica del nivel (móvil),
+//   · ESTE archivo                      → eventos, inputs ocultos y API pública.
 //
 // Auth multi-tenant: centralizada (lib/api.ts usa getAuthHeaders con el JWT y
 // el header X-Estok-Id). Este módulo NUNCA define headers propios.
 // =============================================================================
 
-import { getEstokActivoId } from '../services/auth';
-import { apiGet, fetchAllPages } from './api';
 // Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
 import { el } from './dom';
-import type { EstokConfig, UbicacionPlano } from './mapaJerarquico';
-import { habitacionesDeFila } from './espaciosDePlanta';
-// Espacios virtuales/de sistema (limbo «En Tránsito»): NUNCA se dibujan dentro
-// del plano; se representan con una tarjeta externa arriba del lienzo.
-import {
-  esEspacioVirtual,
-  esHabitacionDibujable,
-  ubicacionVirtual,
-} from './ubicacionesVirtuales';
+// Carga del árbol espacial del Estok activo (una pasada por recurso).
+import { cargarDatos } from './selectorMinimapaCarga';
 // Selección del espacio virtual «En Tránsito» (tarjeta externa al plano).
 import { seleccionarTransito } from './selectorMinimapaTransito';
+// Transiciones de nivel con PROFUNDIDAD LIBRE (patrón puente, sin ciclos).
+import {
+  abrirInteriorContenedor,
+  irANivel,
+  limpiarDescendencia,
+  seleccionarAmbiente,
+  seleccionarContenedor,
+  volverNivel,
+} from './selectorMinimapaNiveles';
+import type { PuenteNiveles } from './selectorMinimapaNiveles';
 // Estado, IDs del DOM y derivaciones: fuente ÚNICA compartida con el render.
 import {
   estado,
   IDS,
-  plantasDisponibles,
-  filaActiva,
-  espaciosEstok,
-  filaDeUbicacionDe,
-  habitacionActual,
+  ubicacionHeredadaDeContenedor,
+  tieneInterior,
 } from './selectorMinimapaUbicacionEstado';
 import { render } from './selectorMinimapaNuevoObjetoRender';
 // Caja/contenedor de destino elegido en el desplegable (política en su módulo).
@@ -51,96 +54,36 @@ import type { ContenedorMinimapa } from './selectorMinimapaUbicacionEstado';
 export type { ContenedorMinimapa, EstadoSelector } from './selectorMinimapaUbicacionEstado';
 
 
+
 // =============================================================================
-// CARGA DE DATOS (tenant activo → espacios reales con geometría ui_*)
+// CARGA DE DATOS → lib/selectorMinimapaCarga.ts
+// -----------------------------------------------------------------------------
+// El fetch íntegro del Estok activo (estoks + ubicaciones + contenedores +
+// limbo) se extrajo a su propio módulo para mantener este archivo dentro del
+// límite de modularidad del proyecto. `cargarDatos()` se importa arriba.
 // =============================================================================
-
-/**
- * ÁRBOL COMPLETO DEL ESTOK ACTIVO (una sola pasada por recurso):
- *   · `/estoks/`       → plantas/grilla del inmueble,
- *   · `/ubicaciones/`  → divisiones (plantas) Y sus HABITACIONES HIJAS con sus
- *                        dimensiones elásticas reales (ui_left/ui_top/ui_width/
- *                        ui_height) persistidas en PostgreSQL,
- *   · `/contenedores/` → muebles y cajas con la misma geometría nativa.
- * `page_size=1000` + `fetchAllPages` garantizan el árbol íntegro (sin depender de
- * que el backend no pagine) y el aislamiento multi-tenant viaja en el header
- * X-Estok-Id de getAuthHeaders (services/auth).
- */
-async function cargarDatos(): Promise<void> {
-  estado.cargando = true;
-  estado.error = null;
-
-  try {
-    const [estoks, ubicaciones, contenedores, limboApi] = await Promise.all([
-      fetchAllPages<EstokConfig>('/estoks/', { page_size: '1000' }),
-      fetchAllPages<UbicacionPlano>('/ubicaciones/', { page_size: '1000' }),
-      fetchAllPages<ContenedorMinimapa>('/contenedores/', { page_size: '1000' }),
-      // Endpoint idempotente del backend: devuelve (y asegura) la habitación
-      // VIRTUAL «En Tránsito» del Estok activo. Si el backend viejo aún no lo
-      // expone, cae al limbo que ya venga dentro del padrón de ubicaciones.
-      apiGet<UbicacionPlano>('/ubicaciones/limbo/').catch(() => null),
-    ]);
-
-    const activoId = getEstokActivoId();
-    estado.estok = estoks.find((e) => String(e.id) === String(activoId)) || estoks[0] || null;
-    estado.limbo = limboApi ?? ubicacionVirtual(ubicaciones);
-    // El limbo NUNCA entra al padrón dibujable: se renderiza como tarjeta
-    // externa (arriba del plano) y no como un rectángulo dentro del lienzo.
-    estado.ubicaciones = ubicaciones.filter((u) => !esEspacioVirtual(u));
-    estado.contenedores = contenedores;
-    const idInput = (el(IDS.inputUbicacion) as HTMLInputElement | null)?.value || '';
-    estado.enTransito = Boolean(
-      estado.limbo && idInput && String(estado.limbo.id) === String(idInput),
-    );
-
-    // PLANTA ACTIVA SIEMPRE CON PLANO: si la fila vigente quedó sin ambientes
-    // DIBUJABLES (sin geometría física explícita), el recorrido salta a la
-    // primera planta con ambientes válidos. Nunca se queda mirando un lienzo
-    // vacío ni una caja inventada.
-    const plantas = plantasDisponibles();
-    const fila = filaActiva();
-    const espacios = espaciosEstok();
-    const dibujablesEn = (f: number): number =>
-      habitacionesDeFila(espacios, f).filter(esHabitacionDibujable).length;
-    if (dibujablesEn(fila) === 0) {
-      const conAmbientes = plantas.find((p) => dibujablesEn(p.fila) > 0);
-      if (conAmbientes) estado.planta = String(conAmbientes.fila);
-      else if (!plantas.some((p) => p.fila === fila)) estado.planta = String(plantas[0]?.fila ?? 1);
-    }
-  } catch (err) {
-    estado.error =
-      err instanceof Error ? err.message : 'No se pudieron cargar los espacios del Estok.';
-  } finally {
-    estado.cargando = false;
-  }
-}
 
 // =============================================================================
 // SELECCIÓN → INPUTS OCULTOS DEL FORMULARIO
 // =============================================================================
 
 /**
- * Ubicación (habitación) que aloja a un contenedor, subiendo por
- * `parent_contenedor` cuando la pieza es una caja anidada dentro de un mueble.
+ * UBICACIÓN (habitación) QUE ALOJA A UN CONTENEDOR
  *
  * POR QUÉ EXISTE (fix «contenedor ausente»): el payload del objeto debe viajar
  * SIEMPRE con `ubicacion` y `contenedor`. Si el usuario entra directo al nivel
- * de muebles/cajas sin pasar por el cuarto —o la restauración desde los inputs
- * ocultos deja `habitacionId` en null— el objeto se guardaba con la ubicación
- * vacía y el árbol de /objetos lo mostraba como huérfano.
+ * de un contenedor anidado —o la restauración desde los inputs ocultos deja
+ * `habitacionId` en null— el objeto se guardaba con la ubicación vacía y el
+ * árbol de /objetos lo mostraba como huérfano.
+ *
+ * La cadena de ancestros (guarda anti-ciclos incluida) vive en el módulo de
+ * estado (`ubicacionHeredadaDeContenedor`): acá NO se duplica el recorrido de
+ * `parent_contenedor`.
  */
 function ubicacionDeContenedor(contenedorId: string): string {
-  let cursor = estado.contenedores.find((c) => String(c.id) === String(contenedorId)) || null;
-  const visitados = new Set<string>();
-  while (cursor && !visitados.has(String(cursor.id))) {
-    visitados.add(String(cursor.id));
-    if (cursor.ubicacion) return String(cursor.ubicacion);
-    const padreId = cursor.parent_contenedor;
-    cursor = padreId
-      ? estado.contenedores.find((c) => String(c.id) === String(padreId)) || null
-      : null;
-  }
-  return '';
+  // La cadena de ancestros (guarda anti-ciclos incluida) vive en el módulo de
+  // estado: acá NO se duplica el recorrido de `parent_contenedor`.
+  return ubicacionHeredadaDeContenedor(contenedorId) || '';
 }
 
 /** Escribe la selección en los inputs `ubicacion` / `contenedor` del form. */
@@ -148,8 +91,9 @@ function escribirSeleccion(): void {
   const inputUbicacion = el(IDS.inputUbicacion) as HTMLInputElement | null;
   const inputContenedor = el(IDS.inputContenedor) as HTMLInputElement | null;
 
-  // La CAJA manda sobre el MUEBLE: es el contenedor más específico elegido.
-  const contenedorId = estado.cajaId || estado.muebleId || '';
+  // El contenedor ELEGIDO es siempre el más específico, sin importar el nivel:
+  // mueble, espacio, estante o caja a cualquier profundidad de la jerarquía.
+  const contenedorId = estado.contenedorId || '';
 
   // «En tránsito» es una Ubicación REAL (el limbo del inquilinato): el FK del
   // objeto viaja con su UUID, pero la pieza NO ocupa ningún cuarto del plano.
@@ -167,27 +111,12 @@ function escribirSeleccion(): void {
   inputContenedor?.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-function limpiarDescendencia(desde: 0 | 1 | 2 | 3): void {
-  if (desde <= 1) {
-    estado.habitacionId = null;
-    estado.muebleId = null;
-    estado.cajaId = null;
-    // Salir de la habitación/mueble también abandona «En tránsito».
-    estado.enTransito = false;
-  } else if (desde === 2) {
-    estado.muebleId = null;
-    estado.cajaId = null;
-  } else {
-    estado.cajaId = null;
-  }
-}
-
-/** Niveles del plano: 1 = habitaciones, 2 = muebles, 3 = cajas (no hay nivel 0). */
-function irANivel(nivel: 1 | 2 | 3): void {
-  estado.nivel = nivel;
-  escribirSeleccion();
-  render();
-}
+/**
+ * PUENTE HACIA EL NÚCLEO DE TRANSICIONES DE NIVEL
+ * (lib/selectorMinimapaNiveles.ts): le pasa la escritura de los inputs ocultos y
+ * el repintado del plano, así ese módulo no importa el render (sin ciclos).
+ */
+const puente: PuenteNiveles = { escribirSeleccion, render };
 
 // =============================================================================
 // INTERACCIÓN
@@ -199,25 +128,23 @@ function irANivel(nivel: 1 | 2 | 3): void {
  * IDENTIDAD y no por posición. Los espacios FUSIONADOS («Pasillo Escalera»)
  * viajan con el id de su primer miembro: el ambiente continuo se comporta como
  * una sola unidad, igual que en el lienzo grande.
+ *
+ * TOQUE SOBRE UN CONTENEDOR (móvil incluido): primero queda SELECCIONADO como
+ * destino (los inputs del formulario se escriben en el acto) y, si tiene
+ * divisiones internas, además se abre su interior — así un «Ropero Empotrado ➔
+ * Espacio 4 ➔ Estante 1» se recorre entero, sin tope de profundidad. La acción
+ * explícita «▶ Abrir interior» de la lista del nivel hace lo mismo sin depender
+ * de la precisión del toque sobre la silueta.
  */
 function manejarClickSector(id: string): void {
   if (!id) return;
 
-  const habitacion = estado.ubicaciones.find((u) => String(u.id) === String(id));
-  if (habitacion) {
-    // Elegir un ambiente físico SIEMPRE sale del estado «En tránsito».
-    estado.enTransito = false;
-    // La planta pasa a ser la FILA REAL de la habitación (la de su división padre
-    // si está encastrada): la misma clave canónica que usa el plano central.
-    estado.planta = String(filaDeUbicacionDe(habitacion));
-    estado.habitacionId = String(habitacion.id);
-    limpiarDescendencia(2);
-    irANivel(2);
-    return;
-  }
+  // AMBIENTE: abre su plano de contenedores raíz (nivel 2).
+  if (seleccionarAmbiente(id, puente)) return;
 
+  // CONTENEDOR: selecciona y, si tiene interior, abre un nivel más.
   if (estado.contenedores.some((c) => String(c.id) === String(id))) {
-    seleccionarEspacioMinimapa('contenedor', String(id));
+    seleccionarContenedor(String(id), tieneInterior(String(id)), puente);
   }
 }
 
@@ -243,16 +170,29 @@ function manejarClick(evento: Event): void {
     void seleccionarTransito(escribirSeleccion, render);
     return;
   }
+  // LISTA DEL NIVEL · ACCIÓN EXPLÍCITA «Seleccionar»: fija el destino sin abrir
+  // su interior (el toque sobre la silueta hace lo mismo cuando no hay más
+  // niveles que recorrer).
+  if (accion === 'seleccionar-contenedor') {
+    const id = objetivo.dataset.id || '';
+    if (id) seleccionarContenedor(id, false, puente);
+    return;
+  }
+  // LISTA DEL NIVEL · ACCIÓN EXPLÍCITA «▶ Abrir interior»: desciende un nivel
+  // dentro del contenedor, a cualquier profundidad.
+  if (accion === 'abrir-contenedor') {
+    const id = objetivo.dataset.id || '';
+    if (id) abrirInteriorContenedor(id, puente);
+    return;
+  }
   if (accion === 'volver') {
-    const destino = Math.max(1, estado.nivel - 1) as 1 | 2 | 3;
-    limpiarDescendencia(destino);
-    irANivel(destino);
+    volverNivel(puente);
     return;
   }
   if (accion === 'limpiar') {
     // Quitar ubicación: el plano vuelve al nivel de habitaciones de la planta.
     limpiarDescendencia(0);
-    irANivel(1);
+    irANivel(1, puente);
   }
 }
 
@@ -289,7 +229,7 @@ function manejarCambio(evento: Event): void {
   const estabaEnTransito = estado.enTransito;
   limpiarDescendencia(1);
   estado.enTransito = estabaEnTransito;
-  irANivel(1);
+  irANivel(1, puente);
 }
 
 // =============================================================================
@@ -365,38 +305,15 @@ export function seleccionarEspacioMinimapa(
     if (estado.limbo && String(estado.limbo.id) === String(id)) {
       return seleccionarTransito(escribirSeleccion, render);
     }
-    estado.enTransito = false;
-    const habitacion = estado.ubicaciones.find((u) => String(u.id) === String(id));
-    if (!habitacion) return false;
     // Fila real de la planta a la que pertenece el espacio creado.
-    estado.planta = String(filaDeUbicacionDe(habitacion));
-    estado.habitacionId = String(habitacion.id);
-    limpiarDescendencia(2);
-    irANivel(2);
-    return true;
+    return seleccionarAmbiente(String(id), puente);
   }
 
-  estado.enTransito = false;
-  const contenedor = estado.contenedores.find((c) => String(c.id) === String(id));
-  if (!contenedor) return false;
-
-  if (contenedor.parent_contenedor) {
-    const mueble = estado.contenedores.find(
-      (c) => String(c.id) === String(contenedor.parent_contenedor),
-    );
-    estado.muebleId = mueble ? String(mueble.id) : null;
-    estado.cajaId = String(contenedor.id);
-    estado.habitacionId = mueble ? String(mueble.ubicacion || '') || null : null;
-  } else {
-    estado.habitacionId = String(contenedor.ubicacion || '') || null;
-    estado.muebleId = String(contenedor.id);
-    estado.cajaId = null;
-  }
-
-  const habitacion = habitacionActual();
-  if (habitacion) estado.planta = String(filaDeUbicacionDe(habitacion));
-  irANivel(3);
-  return true;
+  // CONTENEDOR a CUALQUIER profundidad: la cadena de ancestros reales fija el
+  // nivel visible y la pieza queda en naranja entre sus hermanos. Ya NO existe
+  // el techo «mueble → caja» del recorrido viejo: un estante dentro de un
+  // espacio dentro de un ropero se restaura igual que una caja raíz.
+  return seleccionarContenedor(String(id), false, puente);
 }
 
 // =============================================================================

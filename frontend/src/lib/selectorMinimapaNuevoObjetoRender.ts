@@ -2,16 +2,12 @@
 // RENDER DEL SELECTOR DE UBICACIÓN POR MINIMAPAS INTERACTIVOS (Objetos)
 // -----------------------------------------------------------------------------
 // Capa PURA de dibujo del navegador espacial del alta y la edición de objetos.
-//
 // NO dibuja nada por su cuenta: reutiliza el MOTOR GLOBAL de minimapas
 // (lib/minimapa.ts → minimapaSectoresSvg con `responsive: true`) y el traductor
-// de geometría real (lib/sectoresMinimapa.ts → sectoresDeItems). El resalte
-// NARANJA (#f97316) del ambiente/contenedor ACTUAL es el mismo en toda la app.
-//
-// El estado del recorrido y las derivaciones de los espacios viven en
-// selectorMinimapaUbicacionEstado.ts; la navegación (fetch, clicks y escritura
-// de los inputs) en selectorMinimapaNuevoObjeto.ts. Dependencia en una sola
-// dirección, sin ciclos.
+// de geometría real (sectoresDeItems). El resalte NARANJA (#f97316) del
+// ambiente/contenedor ACTUAL es el mismo en toda la app. El estado vive en
+// selectorMinimapaUbicacionEstado.ts y la navegación en
+// selectorMinimapaNuevoObjeto.ts (dependencia en una sola dirección, sin ciclos).
 // =============================================================================
 
 import { ASPECTO_LIENZO, minimapaSectoresSvg } from './minimapa';
@@ -37,12 +33,18 @@ import {
   plantasDisponibles,
   filaActiva,
   habitacionesDePlanta,
-  mueblesDeHabitacion,
-  cajasDeMueble,
   habitacionActual,
-  muebleActual,
-  cajaActual,
+  contenedoresDeNivel,
+  contenedorAbierto,
+  contenedorActual,
+  contenedorPorId,
+  hermanosDeContenedor,
 } from './selectorMinimapaUbicacionEstado';
+// LISTA TÁCTIL DEL NIVEL: filas con «Seleccionar» + «▶ Abrir interior» para
+// tocar con precisión en el teléfono (profundidad libre, sin depender de la
+// silueta del plano). Vive en su propio módulo para respetar el límite de
+// modularidad de este archivo.
+import { contenedoresNivelHtml } from './selectorMinimapaNivelLista';
 
 export { estado, IDS } from './selectorMinimapaUbicacionEstado';
 export type { ContenedorMinimapa, EstadoSelector } from './selectorMinimapaUbicacionEstado';
@@ -53,6 +55,10 @@ export type { ContenedorMinimapa, EstadoSelector } from './selectorMinimapaUbica
 
 /**
  * Cadena de nodos de la ruta actual (la consume el motor global de minimapas).
+ *
+ * PROFUNDIDAD LIBRE: la barra dibuja UN nodo por contenedor del recorrido
+ * (mueble ➔ espacio ➔ estante ➔ caja…), así la miga refleja exactamente la
+ * jerarquía real sin importar cuántos niveles tenga.
  *
  * ESTOK DE UNA SOLA PLANTA: el minimapa naranja de la casita/planta es
  * REDUNDANTE (no existe otra planta a la que saltar y el plano de la planta
@@ -87,29 +93,30 @@ function nodosDeRuta(): NodoRuta[] {
     });
   }
 
-  const mueble = muebleActual();
-  if (mueble) {
+  // Un nodo por CONTENEDOR ABIERTO (raíz ➔ profundidad actual): cada miniatura
+  // dibuja el plano de sus hermanos con él en naranja.
+  estado.contenedoresAbiertos.forEach((id, indice) => {
+    const contenedor = contenedorPorId(id);
+    if (!contenedor) return;
     nodos.push({
-      tipo: 'mueble',
-      nombre: mueble.nombre || 'Mueble',
-      id: String(mueble.id),
-      sectores: sectoresDeItems(
-        mueblesDeHabitacion(estado.habitacionId),
-        String(mueble.id),
-        iconoContenedor,
-      ),
+      tipo: indice === 0 ? 'mueble' : 'caja',
+      nombre: contenedor.nombre || 'Contenedor',
+      id: String(contenedor.id),
+      sectores: sectoresDeItems(hermanosDeContenedor(String(contenedor.id)), String(contenedor.id), iconoContenedor),
       aspecto: ASPECTO_LIENZO,
-      filas: Math.max(1, Number(mueble.grid_filas) || 1),
+      filas: Math.max(1, Number(contenedor.grid_filas) || 1),
     });
-  }
+  });
 
-  const caja = cajaActual();
-  if (caja) {
+  // CONTENEDOR SELECCIONADO que todavía no se abrió (hoja del nivel o pieza
+  // restaurada del backend): su miniatura cierra la miga en naranja.
+  const seleccionado = contenedorActual();
+  if (seleccionado && !estado.contenedoresAbiertos.includes(String(seleccionado.id))) {
     nodos.push({
       tipo: 'caja',
-      nombre: caja.nombre || 'Caja',
-      id: String(caja.id),
-      sectores: sectoresDeItems(cajasDeMueble(estado.muebleId), String(caja.id), iconoContenedor),
+      nombre: seleccionado.nombre || 'Caja',
+      id: String(seleccionado.id),
+      sectores: sectoresDeItems(hermanosDeContenedor(String(seleccionado.id)), String(seleccionado.id), iconoContenedor),
       aspecto: ASPECTO_LIENZO,
     });
   }
@@ -127,12 +134,12 @@ function renderNiveles(): void {
  * SVG ELÁSTICO DEL PLANO (lo monta el componente global `MinimapaRuta.astro`).
  *
  * Devuelve SOLO el `<svg>` del motor (`responsive: true`), porque el host ya es
- * el contenedor canónico del componente (`.minimapa-ruta.minimapa-ruta-plano`):
- * fondo crema suave, borde negro de puntas redondeadas y el ambiente actual en
- * NARANJA (#f97316). Cada ambiente conserva su `ui_*` REAL, y las fusiones
- * («Pasillo Escalera») salen como UN solo contorno, sin divisorias internas.
- * Con `clicable` cada silueta viaja en `<g data-sector-id>`: el clic desciende
- * un nivel (lo resuelve selectorMinimapaNuevoObjeto.ts).
+ * el contenedor canónico del componente: fondo crema suave, borde negro de
+ * puntas redondeadas y el ambiente/contenedor actual en NARANJA (#f97316). Cada
+ * sector conserva su geometría REAL y las fusiones («Pasillo Escalera») salen
+ * como UN solo contorno, sin divisorias internas. Con `clicable` cada silueta
+ * viaja en `<g data-sector-id>`: el clic desciende un nivel (lo resuelve
+ * selectorMinimapaNuevoObjeto.ts).
  */
 function planoSvgHtml(
   sectores: SectorMinimapa[],
@@ -145,8 +152,8 @@ function planoSvgHtml(
     activoId: activoId || undefined,
     responsive: true,
     clicable,
-    // Etiquetas de lectura del componente global: icono + nombre de cada
-    // ambiente (y UNA sola para un espacio fusionado), sobre su silueta.
+    // Etiquetas de lectura: icono + nombre de cada sector sobre su silueta
+    // (UNA sola para un espacio fusionado).
     etiquetas: true,
   });
 }
@@ -157,13 +164,10 @@ function planoSvgHtml(
 // =============================================================================
 //
 // DEMOLICIÓN DEL SELECTOR RÍGIDO DE PLANTAS: ya NO existe el nivel 0 de
-// «elegí la planta» con una tarjeta/cajón por planta (los «1er piso» /
-// «Planta 2» amarillos que no representaban nada). El recorrido arranca
+// «elegí la planta» con una tarjeta/cajón por planta. El recorrido arranca
 // SIEMPRE en el PLANO REAL de la planta activa (nivel 1): cada ambiente es un
-// sector proporcional con su geometría real (ui_left/ui_top/ui_width/
-// ui_height persistidos en PostgreSQL) y el contenedor guardado se pinta en
-// NARANJA ESTRICTO (#f97316). Se toca directamente la habitación o el mueble
-// para fijar la ubicación del objeto.
+// sector proporcional con su geometría real y el contenedor guardado se pinta en
+// NARANJA ESTRICTO (#f97316). Desde ahí se baja nivel a nivel SIN TOPE.
 
 interface CuerpoNivel {
   /** `<svg>` elástico del plano (lo inyecta el host del componente global). */
@@ -173,9 +177,8 @@ interface CuerpoNivel {
 }
 
 /**
- * Nivel SIN ambientes: NUNCA se dibuja un diseño genérico falso (el cajón
- * amarillo vacío). El lienzo queda limpio, el motivo viaja como aviso explicativo
- * y se emite un log de error claramente identificable para diagnóstico.
+ * Nivel SIN sectores: NUNCA se dibuja un diseño genérico falso. El lienzo queda
+ * limpio, el motivo viaja como aviso y se emite un log identificable.
  */
 function sinSvg(aviso: string, contexto: string): CuerpoNivel {
   console.error(
@@ -217,62 +220,69 @@ function planoHabitaciones(): CuerpoNivel {
   };
 }
 
-/** Nivel 2: plano a escala de los muebles REALES de la habitación activa. */
-function planoMuebles(): CuerpoNivel {
-  const muebles = mueblesDeHabitacion(estado.habitacionId);
-  if (!muebles.length) {
+/**
+ * CONTENEDORES DEL NIVEL: plano a escala de las sub-divisiones REALES del
+ * contenedor abierto (estantes, cajones, espacios, cajas) o de los contenedores
+ * raíz del ambiente. PROFUNDIDAD LIBRE: la misma función dibuja el nivel 2 y el
+ * nivel N, sin tope.
+ */
+function planoContenedores(): CuerpoNivel {
+  const items = contenedoresDeNivel();
+  if (!items.length) {
+    const abierto = contenedorAbierto();
+    if (!abierto) {
+      return sinSvg(
+        `👉 «${escapeHtml(
+          habitacionActual()?.nombre || 'La habitación',
+        )}» no tiene muebles ni cajas. Podés guardar el objeto en la habitación completa (tocá el fondo del plano) o modelar sus muebles desde Almacenamiento.`,
+        'el plano de la habitación activa',
+      );
+    }
     return sinSvg(
       `👉 «${escapeHtml(
-        habitacionActual()?.nombre || 'La habitación',
-      )}» no tiene muebles ni cajas. Podés guardar el objeto en la habitación completa (tocá el fondo del plano) o modelar sus muebles desde Almacenamiento.`,
-      'el plano de la habitación activa',
+        abierto.nombre || 'Este espacio',
+      )}» no tiene divisiones internas. Podés guardar el objeto acá mismo (tocá el fondo del plano) o crear sus estantes desde Almacenamiento.`,
+      'el interior del contenedor abierto',
     );
   }
   return {
-    svg: planoSvgHtml(sectoresDeItems(muebles, estado.muebleId, iconoContenedor), estado.muebleId, true),
-    aviso: '',
-  };
-}
-
-/** Nivel 3: plano a escala de las cajas/estantes REALES del mueble activo. */
-function planoCajas(): CuerpoNivel {
-  const cajas = cajasDeMueble(estado.muebleId);
-  if (!cajas.length) {
-    return sinSvg(
-      `👉 «${escapeHtml(
-        muebleActual()?.nombre || 'El mueble',
-      )}» no tiene cajas internas. Podés guardar el objeto en el mueble completo (tocá el fondo del plano) o modelar sus cajas internas desde Almacenamiento.`,
-      'el plano del mueble activo',
-    );
-  }
-  return {
-    svg: planoSvgHtml(sectoresDeItems(cajas, estado.cajaId, iconoContenedor), estado.cajaId, true),
+    svg: planoSvgHtml(sectoresDeItems(items, estado.contenedorId, iconoContenedor), estado.contenedorId, true),
     aviso: '',
   };
 }
 
 /** Cuerpo del nivel visible (siempre un plano proporcional, nunca una grilla). */
 function cuerpoNivel(): CuerpoNivel {
-  if (estado.nivel === 2) return planoMuebles();
-  if (estado.nivel === 3) return planoCajas();
-  return planoHabitaciones();
+  if (estado.nivel <= 1) return planoHabitaciones();
+  return planoContenedores();
 }
 
 // =============================================================================
 // RENDER - ENSAMBLADO DEL NIVEL VISIBLE (cabecera + plano + pie)
 // =============================================================================
 
-const TITULO_NIVEL: Record<1 | 2 | 3, string> = {
-  1: 'Tocá la habitación en el plano de tu casa',
-  2: 'Tocá el mueble, o guardá en la habitación completa',
-  3: 'Tocá la caja / estante exacto',
-};
+/**
+ * TÍTULO del nivel visible. Sin tope de profundidad: a partir del nivel 3 el
+ * rótulo nombra el contenedor abierto, así el operador siempre sabe dónde está
+ * parado (útil cuando la ruta tiene 5 o 10 niveles).
+ */
+function tituloNivel(): string {
+  if (estado.nivel <= 1) return 'Tocá la habitación en el plano de tu casa';
+  const abierto = contenedorAbierto();
+  if (!abierto) return 'Tocá el mueble o la caja, o guardá en la habitación completa';
+  return `Tocá el estante / caja de «${escapeHtml(abierto.nombre || 'este espacio')}» · nivel ${estado.nivel}`;
+}
 
-const PIE_NIVEL: Record<1 | 2 | 3, string> = {
-  1: 'El plano es el dibujo a escala de tu casa: el ambiente naranja es la ubicación guardada.',
-  2: 'Tocá un mueble del plano para abrir sus cajas, o guardá el objeto en la habitación completa.',
-  3: 'Tocá la caja o estante exacto donde vive el objeto; el sector naranja es la ubicación guardada.',
-};
+/** PIE explicativo del nivel visible (mismo criterio de profundidad libre). */
+function pieNivel(): string {
+  if (estado.nivel <= 1) {
+    return 'El plano es el dibujo a escala de tu casa: el ambiente naranja es la ubicación guardada.';
+  }
+  if (estado.contenedoresAbiertos.length === 0) {
+    return 'Tocá un mueble del plano para abrir su interior, o guardá el objeto en la habitación completa.';
+  }
+  return 'Tocá la caja o estante exacto, o usá «▶ Abrir interior» para seguir bajando niveles. El sector naranja es la ubicación guardada.';
+}
 
 /**
  * Planta activa del plano: es un DATO de contexto, nunca un selector de mapas.
@@ -310,7 +320,7 @@ function cabeceraNivelHtml(): string {
     : '';
   return `
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <p class="text-sm font-semibold text-gray-700">${TITULO_NIVEL[estado.nivel]}</p>
+      <p class="text-sm font-semibold text-gray-700">${tituloNivel()}</p>
       <div class="flex items-center gap-2">${plantaEtiquetaHtml()}${volver}${limpiar}</div>
     </div>`;
 }
@@ -329,19 +339,23 @@ const SPINNER_CARGA = `
   </div>`;
 
 /**
- * Reparte el nivel visible en sus TRES hosts: cabecera (`IDS.texto`), plano
- * (`IDS.lienzo`, host del componente global) y pie (`IDS.pie`). Así el plano es
- * literalmente el componente `<MinimapaRuta />` y nada más.
+ * Reparte el nivel visible en sus CUATRO hosts: cabecera (`IDS.texto`), plano
+ * (`IDS.lienzo`, host del componente global), LISTA TÁCTIL del nivel
+ * (`IDS.lista`) y pie (`IDS.pie`). Así el plano es literalmente el componente
+ * `<MinimapaRuta />` y nada más, y la lista ofrece «Seleccionar» + «▶ Abrir
+ * interior» por cada sub-división (imprescindible en el teléfono).
  */
 function renderLienzo(): void {
   const plano = document.getElementById(IDS.lienzo);
   const texto = document.getElementById(IDS.texto);
+  const lista = document.getElementById(IDS.lista);
   const pie = document.getElementById(IDS.pie);
 
   // CARGA: spinner en el lienzo (nunca un plano o un cajón genérico inventado).
   if (estado.cargando) {
     if (plano) plano.innerHTML = SPINNER_CARGA;
     if (texto) texto.innerHTML = '';
+    if (lista) lista.innerHTML = '';
     if (pie) pie.innerHTML = '';
     return;
   }
@@ -353,6 +367,7 @@ function renderLienzo(): void {
     if (texto) {
       texto.innerHTML = `<p class="text-sm text-red-600 py-6 text-center">⚠️ ${escapeHtml(estado.error)}</p>`;
     }
+    if (lista) lista.innerHTML = '';
     if (pie) pie.innerHTML = '';
     return;
   }
@@ -366,9 +381,12 @@ function renderLienzo(): void {
       (cuerpo.aviso ? `<p class="text-sm text-gray-500 py-3 text-center">${cuerpo.aviso}</p>` : '');
   }
   if (plano) plano.innerHTML = cuerpo.svg;
+  // LISTA DEL NIVEL: alternativa TÁCTIL al toque sobre la silueta (móvil), con
+  // la profundidad que haga falta: cada fila selecciona o abre el interior.
+  if (lista) lista.innerHTML = contenedoresNivelHtml();
   if (pie) {
     pie.innerHTML = cuerpo.svg
-      ? `<p class="mt-2 text-[11px] text-gray-500 text-center">${PIE_NIVEL[estado.nivel]}</p>`
+      ? `<p class="mt-2 text-[11px] text-gray-500 text-center">${pieNivel()}</p>`
       : '';
   }
 }

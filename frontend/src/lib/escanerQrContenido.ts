@@ -9,9 +9,10 @@
 //   GET /api/objetos/?contenedor=<id>      → objetos contenidos (con su ficha)
 //   GET /api/objetos/<id>/                 → ficha de un objeto escaneado
 //
-// La ruta se arma subiendo por `parent_contenedor` (máximo 5 niveles) porque el
-// serializer sólo expone `procedencia_nombre` = padre inmediato. Cada ancestro
-// se memoriza para no repetir consultas sobre la misma sesión de escaneo.
+// La ruta se arma subiendo por `parent_contenedor` hasta la raíz (SIN tope de
+// profundidad, con guarda anti-ciclos) porque el serializer sólo expone
+// `procedencia_nombre` = padre inmediato. Cada ancestro se memoriza para no
+// repetir consultas sobre la misma sesión de escaneo.
 // Ninguna función lanza: devuelven `null` y el modal muestra el aviso.
 // =============================================================================
 
@@ -20,8 +21,13 @@ import { fetchQrConTimeout } from './qrComun';
 // DTOs de Contenedor/Objeto: contrato ÚNICO en src/types/dominio.ts.
 import type { ContenedorDTO, ObjetoDTO } from '../types/dominio';
 
-/** Tope de ancestros que se recorren para armar la ruta de ubicación. */
-const PROFUNDIDAD_MAXIMA = 5;
+/**
+ * Tope de seguridad CONTRA CICLOS del árbol (un contenedor nunca es padre de sí
+ * mismo). NO es un límite de profundidad de la jerarquía: la ruta se arma
+ * completa, sin importar cuántos niveles tenga (Casa ➔ Habitación ➔ Ropero ➔
+ * Espacio ➔ Estante ➔ Caja…).
+ */
+const MAX_ANCESTROS = 64;
 /** Filas por página al traer el contenido del contenedor escaneado. */
 const FILAS_POR_PAGINA = 50;
 
@@ -72,9 +78,16 @@ function filasDe<T>(data: { results?: T[] } | T[] | null): T[] {
 async function rutaCompletaContenedor(contenedor: ContenedorApi): Promise<string> {
   const nombres: string[] = [];
   let actual: ContenedorApi | null = contenedor;
+  const visitados = new Set<string>();
 
-  for (let nivel = 0; actual && nivel <= PROFUNDIDAD_MAXIMA; nivel += 1) {
+  for (let nivel = 0; actual && nivel < MAX_ANCESTROS; nivel += 1) {
     if (actual.nombre) nombres.unshift(actual.nombre);
+    const propioId = actual.id != null ? String(actual.id) : '';
+    if (propioId) {
+      // Guarda anti-ciclos: un nodo repetido corta la subida (nunca un bucle).
+      if (visitados.has(propioId)) break;
+      visitados.add(propioId);
+    }
     const padreId: string | null = actual.parent_contenedor ?? null;
     if (!padreId) break;
 

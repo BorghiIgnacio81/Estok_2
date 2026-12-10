@@ -42,6 +42,10 @@
 // =============================================================================
 
 import MinimapaRuta from '../MinimapaRuta.astro';
+// Hoja PROPIA de la lista táctica del nivel (filas «Seleccionar» / «▶ Abrir
+// interior») y del ajuste de las migas de pan en pantallas chicas. Es
+// autocontenida: el consumidor no importa ninguna clase.
+import '../../styles/selector-ubicacion-niveles.css';
 
 interface Props {
   ubicacionSeleccionada?: string;
@@ -77,6 +81,13 @@ const { ubicacionSeleccionada = '', contenedorSeleccionado = '' } = Astro.props;
        ambiente actual en NARANJA ESTRICTO (#f97316). Tocar un ambiente fija la
        ubicación del objeto (data-sector-id → selectorMinimapaNuevoObjeto.ts). -->
   <MinimapaRuta id="minimapaLienzo" plano class="w-full h-auto max-w-2xl mx-auto" />
+
+  <!-- 3-bis. LISTA TÁCTIL DEL NIVEL — ACCIÓN CLARA EN MÓVIL: una fila por
+       sub-división con «Seleccionar» + «▶ Abrir interior». Garantiza entrar a
+       un contenedor con divisiones internas (ej. «Espacio 4» → «Estante 1»)
+       sin depender de la precisión del toque sobre la silueta, a cualquier
+       profundidad. La pinta selectorMinimapaNivelLista.ts. -->
+  <div id="minimapaNivelLista" class="w-full min-w-0"></div>
 
   <!-- 4. PIE explicativo del nivel visible. -->
   <div id="minimapaPlanoPie" class="w-full min-w-0"></div>

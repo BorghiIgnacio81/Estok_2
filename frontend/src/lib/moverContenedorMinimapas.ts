@@ -89,7 +89,8 @@ export async function abrirMoverCajaMinimapas(
   const estado = {
     planta: estructura.planta,
     habitacionId: null as string | null,
-    muebleId: null as string | null,
+    // CONTENEDORES ABIERTOS (raíz ➔ profundo). Sin tope de profundidad.
+    abiertos: [] as string[],
     nivel: 0 as NivelRecorrido,
     destino: null as Destino | null,
     guardando: false,
@@ -118,7 +119,7 @@ export async function abrirMoverCajaMinimapas(
       nodos: nodosMigaMover(estructura, {
         planta: estado.planta,
         habitacionId: estado.habitacionId,
-        muebleId: estado.nivel === 2 ? estado.muebleId : null,
+        abiertos: estado.abiertos,
         contenedorId: contenedor.id,
       }),
       sectores,
@@ -142,12 +143,13 @@ export async function abrirMoverCajaMinimapas(
 
   /** «⬅ Volver»: el mapa vigente pasa a ser el del nivel padre (miga de pan). */
   function volverNivel(): void {
-    if (estado.nivel === 2) {
-      estado.muebleId = null;
-      estado.nivel = 1;
-      estado.destino = estado.habitacionId
-        ? destinoDeSector(estructura, estado, estado.habitacionId)
-        : null;
+    if (estado.abiertos.length > 0) {
+      // Sale del contenedor abierto: el mapa vuelve al de sus hermanos y él queda
+      // como destino elegido (nunca un lienzo sin referencia).
+      const salido = estado.abiertos[estado.abiertos.length - 1];
+      estado.abiertos = estado.abiertos.slice(0, -1);
+      estado.nivel = 1 + estado.abiertos.length;
+      estado.destino = destinoDeSector(estructura, estado, salido);
     } else if (estado.nivel === 1) {
       estado.habitacionId = null;
       estado.nivel = 0;
@@ -157,10 +159,14 @@ export async function abrirMoverCajaMinimapas(
   }
 
   /**
-   * CLIC en un sector: en el nivel de ambientes NAVEGA al ambiente elegido; en el
-   * nivel de contenedores NAVEGA (ABRE) cualquier MUEBLE —inmueble o móvil: el
-   * toque jamás lo mueve— y, si el sector es una hoja del inventario (caja/estante
-   * sin hijos) o un estante/casillero del mueble ya abierto, ejecuta el traslado.
+   * CLIC en un sector: en el nivel de ambientes NAVEGA al ambiente elegido; en los
+   * niveles de contenedores NAVEGA (ABRE) CUALQUIER pieza ingresable —mueble,
+   * inmueble o espacio con divisiones internas: el toque jamás la mueve— y, si el
+   * sector es una hoja del inventario (caja/estante sin hijos) o un
+   * estante/casillero del contenedor ya abierto, ejecuta el traslado.
+   *
+   * SIN TOPE DE PROFUNDIDAD: la apertura ya no está limitada al primer nivel de
+   * contenedores, así «Ropero ➔ Espacio 4 ➔ Estante 1» se recorre entero.
    */
   function seleccionarSector(sectorId: string): void {
     const destino = destinoDeSector(estructura, estado, sectorId);
@@ -168,24 +174,24 @@ export async function abrirMoverCajaMinimapas(
 
     if (destino.tipo === 'habitacion') {
       estado.habitacionId = destino.id;
-      estado.muebleId = null;
+      estado.abiertos = [];
       estado.nivel = 1;
       estado.destino = destino;
       render();
       return;
     }
 
-    // MUEBLE: se ABRE (Nivel 2 → Nivel 3 de la cascada). El lienzo central pasa a
-    // su interior y el mapa de la habitación sube a la miga del encabezado.
+    // PIEZA INGRESABLE: se ABRE un nivel más. El lienzo central pasa a su interior
+    // y el mapa anterior sube a la miga del encabezado.
     const destinoContenedor = contenedorPorId(estructura, destino.id);
-    if (estado.nivel === 1 && destinoContenedor && esMuebleIngresable(destinoContenedor)) {
-      estado.muebleId = destino.id;
-      estado.nivel = 2;
+    if (destinoContenedor && esMuebleIngresable(destinoContenedor)) {
+      estado.abiertos = [...estado.abiertos, destino.id];
+      estado.nivel = 1 + estado.abiertos.length;
       estado.destino = destino;
       render();
       return;
     }
-    // Destino FINAL (hoja del inventario o estante/casillero del mueble abierto).
+    // Destino FINAL (hoja del inventario o estante/casillero del contenedor abierto).
     void ejecutarMovimiento(destino);
   }
 
@@ -266,7 +272,7 @@ export async function abrirMoverCajaMinimapas(
     if (!objetivo || !objetivo.classList || !objetivo.classList.contains('js-mover-planta')) return;
     estado.planta = Math.max(1, Math.floor(Number((objetivo as HTMLSelectElement).value) || 1));
     estado.habitacionId = null;
-    estado.muebleId = null;
+    estado.abiertos = [];
     estado.nivel = 0;
     estado.destino = null;
     render();

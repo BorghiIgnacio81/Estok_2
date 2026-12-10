@@ -1,0 +1,160 @@
+/* =============================================================================
+   SELECTOR DE UBICACIÓN · LISTA TÁCTIL DEL NIVEL Y MIGAS EN PANTALLAS CHICAS
+   -----------------------------------------------------------------------------
+   Hoja PROPIA de components/objetos/SelectorMinimapaUbicacion.astro (el
+   selector de ubicación de Objetos: alta, edición y onboarding).
+
+   1. LISTA DEL NIVEL: una fila por sub-división con DOS acciones explícitas
+      —«Seleccionar» y «▶ Abrir interior»—. Nace del bug de móvil «me quedé en
+      Espacio 4 y no puedo entrar a Estante 1»: un contenedor con divisiones
+      internas siempre ofrece la acción de entrar, sin depender de la precisión
+      del toque sobre la silueta del plano. Profundidad libre (N niveles).
+   2. MIGAS DE PAN EN MÓVIL: la cadena de minimapas pasa a UNA sola fila con
+      scroll horizontal táctil. Nunca se envuelve en varias líneas (que era lo
+      que empujaba la lista de estantes fuera de la pantalla) ni desborda el
+      contenedor lateral.
+   Paleta canónica de la app: naranja #f97316 para el destino elegido, crema
+   #fff7ed para las acciones de navegación y zinc para el texto.
+   ============================================================================= */
+
+/* ---------------------------------------------------------------------------
+   1. LISTA TÁCTIL DEL NIVEL
+   --------------------------------------------------------------------------- */
+.selector-nivel-lista {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.5rem;
+}
+.selector-nivel-tit {
+  margin: 0 0 0.35rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.selector-nivel-filas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Lista larga (muchas subdivisiones): scrollea DENTRO de su caja, así el
+     formulario no se estira ni empuja el botón de guardar fuera de pantalla. */
+  max-height: 16rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.selector-nivel-fila {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Botón base: objetivo táctil cómodo (44px) incluso en teléfonos chicos. */
+.selector-nivel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.65rem;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.selector-nivel-btn:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+}
+
+/* ACCIÓN 1 · SELECCIONAR: ocupa el ancho restante con nombre + detalle. */
+.selector-nivel-btn-elegir {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: left;
+  gap: 2px;
+}
+.selector-nivel-btn-elegir:hover {
+  border-color: #f97316;
+  background: #fffbeb;
+}
+.selector-nivel-nombre {
+  display: block;
+  width: 100%;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selector-nivel-detalle {
+  display: block;
+  width: 100%;
+  font-size: 10px;
+  color: #6b7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ACCIÓN 2 · ▶ ABRIR INTERIOR: botón aparte, visible sólo si hay interior. */
+.selector-nivel-btn-abrir {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #9a3412;
+  font-weight: 700;
+}
+.selector-nivel-btn-abrir:hover {
+  background: #ffedd5;
+  border-color: #f97316;
+}
+
+/* Fila del contenedor YA elegido como destino: naranja estricto. */
+.selector-nivel-fila-elegida .selector-nivel-btn-elegir {
+  background: #fff7ed;
+  border-color: #f97316;
+  color: #9a3412;
+}
+
+/* ---------------------------------------------------------------------------
+   2. MIGAS DE PAN (CADENA DE MINIMAPAS) EN PANTALLAS CHICAS
+   ---------------------------------------------------------------------------
+   El host de la cadena es `#minimapaNiveles` (`.minimapa-ruta-cadena`). En
+   móvil la barra se mantiene en UNA fila con scroll horizontal: una ruta de 5+
+   niveles nunca rompe el layout ni tapa la lista de estantes de abajo.
+   --------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  #minimapaNiveles.minimapa-ruta-cadena > .mini-anidados-barra {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scroll-snap-type: x proximity;
+    padding: 6px 8px;
+  }
+  /* Las miniaturas conservan su tamaño (no se aplastan) y la barra scrollea. */
+  #minimapaNiveles.minimapa-ruta-cadena > .mini-anidados-barra > .mini-anidado {
+    flex: 0 0 auto;
+    max-width: 72px;
+    scroll-snap-align: start;
+  }
+  #minimapaNiveles.minimapa-ruta-cadena > .mini-anidados-barra > .mini-anidado-flecha {
+    flex: 0 0 auto;
+  }
+}

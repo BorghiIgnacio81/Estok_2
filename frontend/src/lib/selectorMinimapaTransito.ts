@@ -42,8 +42,8 @@ export function seleccionarTransito(
   if (!estado.limbo) return false;
   estado.enTransito = true;
   estado.habitacionId = null;
-  estado.muebleId = null;
-  estado.cajaId = null;
+  estado.contenedoresAbiertos = [];
+  estado.contenedorId = null;
   estado.nivel = 1;
   escribirSeleccion();
   render();

@@ -18,16 +18,20 @@ import type { SectorMinimapa } from './minimapa';
 import { sectoresDeItems } from './sectoresMinimapa';
 import {
   ambientesDePlanta,
-  cajasDelMueble,
   casilleroDeId,
   casillerosDelMueble,
   contenedorPorId,
   contenedoresDelAmbiente,
+  hijosDelContenedor,
 } from './moverContenedorMinimapasDatos';
 import type { EstructuraMover } from './moverContenedorMinimapasDatos';
 
-/** Nivel visible: 0 ambientes · 1 contenedores · 2 interior del mueble. */
-export type NivelRecorrido = 0 | 1 | 2;
+/**
+ * Nivel visible: 0 ambientes · 1 contenedores raíz del ambiente · 2+ interior
+ * del contenedor abierto. SIN TOPE: cada contenedor abierto agrega un nivel
+ * (`nivel = 1 + abiertos.length`), así se recorre la jerarquía completa.
+ */
+export type NivelRecorrido = number;
 
 /** Estado del recorrido que consumen las derivaciones. */
 export interface RecorridoNiveles {
@@ -35,8 +39,11 @@ export interface RecorridoNiveles {
   planta: number;
   /** Ambiente abierto (null en el nivel de ambientes). */
   habitacionId: string | null;
-  /** Mueble abierto (null fuera de su interior). */
-  muebleId: string | null;
+  /**
+   * CONTENEDORES ABIERTOS, de la raíz al más profundo (IDs reales). Su último
+   * elemento es el contenedor cuyo interior se está dibujando.
+   */
+  abiertos: string[];
   /** Nivel visible del recorrido. */
   nivel: NivelRecorrido;
 }
@@ -55,9 +62,10 @@ export interface Destino {
   casillero?: { fila: number; col: number } | null;
 }
 
-/** Mueble ABIERTO del recorrido (null en los niveles de ambiente/contenedores). */
-function muebleActual(estructura: EstructuraMover, recorrido: RecorridoNiveles) {
-  return contenedorPorId(estructura, recorrido.muebleId);
+/** CONTENEDOR ABIERTO del recorrido (el más profundo de la pila). */
+function abiertoActual(estructura: EstructuraMover, recorrido: RecorridoNiveles) {
+  const id = recorrido.abiertos[recorrido.abiertos.length - 1] ?? null;
+  return contenedorPorId(estructura, id);
 }
 
 /** Destino final al que apunta un sector del plano (ambiente, contenedor o casillero). */
@@ -67,12 +75,12 @@ export function destinoDeSector(
   sectorId: string,
 ): Destino | null {
   if (!sectorId) return null;
-  // CASILLERO INTERNO (`casillero:F:C`): el destino es el mueble ABIERTO con su
-  // coordenada de grilla, el mismo payload que persiste el arrastre del Visor de
-  // Contenedores. Solo existe mientras el mueble está abierto.
+  // CASILLERO INTERNO (`casillero:F:C`): el destino es el contenedor ABIERTO con
+  // su coordenada de grilla, el mismo payload que persiste el arrastre del Visor
+  // de Contenedores. Solo existe mientras ese contenedor está abierto.
   const casillero = casilleroDeId(sectorId);
   if (casillero) {
-    const mueble = muebleActual(estructura, recorrido);
+    const mueble = abiertoActual(estructura, recorrido);
     if (!mueble) return null;
     return {
       tipo: 'contenedor',
@@ -133,27 +141,33 @@ export function sectoresDelNivel(
     return { sectores: sectoresDeItems(items, null), aviso: '' };
   }
 
-  const cajas = cajasDelMueble(estructura, recorrido.muebleId, contenedorId);
+  // INTERIOR DEL CONTENEDOR ABIERTO, a CUALQUIER profundidad: primero sus
+  // sub-divisiones reales (espacios, estantes, cajones, cajas).
+  const abierto = recorrido.abiertos[recorrido.abiertos.length - 1] ?? null;
+  const cajas = hijosDelContenedor(estructura, abierto, contenedorId);
   if (cajas.length) {
     return {
       sectores: sectoresDeItems(cajas, null),
-      aviso: 'Estos son los estantes/divisiones internas del mueble: tocá el destino final o confirmá la ubicación.',
+      aviso:
+        recorrido.nivel === 2
+          ? 'Estos son los estantes/divisiones internas del mueble: tocá el destino final o confirmá la ubicación.'
+          : 'Estas son las sub-divisiones internas del espacio: tocá el destino final, entrá a una de ellas o confirmá la ubicación.',
     };
   }
-  // MUEBLE SIN ESTANTES CREADOS: se dibuja su CUADRÍCULA INTERNA real (filas ×
-  // columnas de su grilla) para elegir la división exacta (F·C). Nunca un lienzo
-  // vacío ni un plano inventado.
-  const mueble = muebleActual(estructura, recorrido);
+  // CONTENEDOR SIN ESTANTES CREADOS: se dibuja su CUADRÍCULA INTERNA real (filas
+  // × columnas de su grilla) para elegir la división exacta (F·C). Nunca un
+  // lienzo vacío ni un plano inventado.
+  const mueble = abiertoActual(estructura, recorrido);
   const casilleros = mueble ? casillerosDelMueble(mueble) : [];
   if (casilleros.length) {
     return {
       sectores: casilleros,
-      aviso: 'Este mueble todavía no tiene estantes: tocá el casillero de su cuadrícula interna, o confirmá para dejarlo dentro del mueble.',
+      aviso: 'Este contenedor todavía no tiene estantes: tocá el casillero de su cuadrícula interna, o confirmá para dejarlo dentro.',
     };
   }
   return {
     sectores: [],
-    aviso: 'Este mueble no tiene divisiones internas: tocá «💾 Confirmar ubicación aquí» para dejarlo dentro del mueble.',
+    aviso: 'Este contenedor no tiene divisiones internas: tocá «💾 Confirmar ubicación aquí» para dejarlo dentro.',
   };
 }
 
@@ -169,7 +183,10 @@ export function nombresRecorrido(
     );
     if (habitacion) nombres.push(habitacion.nombre);
   }
-  const mueble = muebleActual(estructura, recorrido);
-  if (mueble) nombres.push(mueble.nombre);
+  // Un nombre por contenedor ABIERTO, sin importar cuántos niveles tenga la ruta.
+  recorrido.abiertos.forEach((id) => {
+    const contenedor = contenedorPorId(estructura, id);
+    if (contenedor?.nombre) nombres.push(contenedor.nombre);
+  });
   return nombres;
 }

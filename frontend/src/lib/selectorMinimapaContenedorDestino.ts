@@ -164,8 +164,8 @@ export function contenedorDestinoHtml(): string {
   if (!todas.length) return '';
   const espacio = espacioActivoId();
   const cajas = espacio ? cajasDestinoDeHabitacion(espacio) : todas;
-  // Selección vigente: la caja elegida (o el mueble activo del recorrido).
-  const actual = String(estado.cajaId || estado.muebleId || '');
+  // Selección vigente: el contenedor elegido como destino (cualquier nivel).
+  const actual = String(estado.contenedorId || '');
   // La caja vigente SIEMPRE queda visible, aunque el filtro del espacio la deje
   // fuera: el desplegable nunca debe mentir sobre lo que está seleccionado.
   const vigenteFuera = Boolean(actual) && !cajas.some((caja) => caja.id === actual);
@@ -229,10 +229,9 @@ export function seleccionarCajaDestino(
   aplicar: AplicadorCajaDestino,
 ): boolean {
   if (!cajaId) {
-    // Opción vacía: se quita la caja y el mueble elegidos sin tocar la UBICACIÓN
+    // Opción vacía: se quita la caja/contenedor elegido sin tocar la UBICACIÓN
     // (el cuarto sigue seleccionado; el objeto queda suelto dentro de él).
-    estado.cajaId = null;
-    estado.muebleId = null;
+    estado.contenedorId = null;
     aplicar.sincronizar();
     return false;
   }

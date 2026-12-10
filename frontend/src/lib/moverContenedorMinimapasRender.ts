@@ -25,8 +25,8 @@ import { renderMinimapasAnidados } from './minimapasAnidados';
 import type { NodoRuta } from './minimapasAnidados';
 import type { PlantaDisponible } from './espaciosDePlanta';
 
-/** Nivel visible del recorrido: 0 ambientes · 1 contenedores · 2 cajas. */
-export type NivelMover = 0 | 1 | 2;
+/** Nivel visible del recorrido: 0 ambientes · 1 contenedores · 2+ interior. */
+export type NivelMover = number;
 
 /** Vista del nivel vigente, resuelta por el controlador. */
 export interface VistaMover {
@@ -53,11 +53,18 @@ export interface VistaMover {
   destinoNombre: string | null;
 }
 
-const TITULO_NIVEL: Record<NivelMover, string> = {
-  0: '1 · Tocá el ambiente',
-  1: '2 · Tocá el mueble (se abre) o la caja',
-  2: '3 · Tocá el estante / casillero o confirmá la ubicación',
-};
+/**
+ * Enunciado del nivel vigente. SIN TOPE: a partir del nivel 3 el texto nombra el
+ * contenedor abierto (`recorrido` = nombres de la ruta), así el operador sabe en
+ * qué profundidad está parado aunque la jerarquía tenga 5 o 10 niveles.
+ */
+function tituloNivel(vista: VistaMover): string {
+  if (vista.nivel <= 0) return '1 · Tocá el ambiente';
+  if (vista.nivel === 1) return '2 · Tocá el mueble (se abre) o la caja';
+  if (vista.nivel === 2) return '3 · Tocá el estante / casillero o confirmá la ubicación';
+  const abierto = vista.recorrido[vista.recorrido.length - 1] || 'este espacio';
+  return `${vista.nivel + 1} · Tocá la división de «${abierto}» o confirmá la ubicación`;
+}
 
 /** MIGA DE PAN del encabezado: planta activa + niveles recorridos + Volver. */
 function migasHtml(vista: VistaMover): string {
@@ -124,7 +131,7 @@ function fichaHtml(vista: VistaMover): string {
   return '<div class="flex items-center gap-2 mb-2">'
     + '<span class="js-mover-arrastrar inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-semibold cursor-grab select-none" draggable="true" title="Arrastrá esta ficha sobre el destino">📦 '
     + escapeHtml(vista.nombreContenedor) + '</span>'
-    + '<span class="text-[11px] text-gray-400">' + TITULO_NIVEL[vista.nivel] + '</span>'
+    + '<span class="text-[11px] text-gray-400">' + escapeHtml(tituloNivel(vista)) + '</span>'
     + '</div>';
 }
 
