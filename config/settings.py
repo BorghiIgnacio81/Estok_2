@@ -28,14 +28,33 @@ if not os.environ.get('DEBUG'):
     DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('true', '1', 'yes')
 
 # Dominio oficial: https://eeestok.app (raíz + www), IP directa del VPS y
-# localhost para desarrollo. El dominio legacy de DuckDNS y el sslip.io se
-# conservan para que un despliegue en transición no devuelva 400 (Django
-# responde "Invalid HTTP_HOST header" si el host real no está en la lista).
-ALLOWED_HOSTS = os.environ.get(
-    'DJANGO_ALLOWED_HOSTS',
-    'eeestok.app,www.eeestok.app,178.156.224.212,localhost,127.0.0.1,'
-    'eeestok.duckdns.org,sq641axhkdx4oz4oss522ht9.178.156.224.212.sslip.io'
-).split(',')
+# localhost para desarrollo.
+#
+# OJO: la lista fija de abajo NO se reemplaza por DJANGO_ALLOWED_HOSTS, se
+# UNE. Motivo: si en Coolify quedó una variable vieja (por ejemplo solo con
+# el dominio anterior), `os.environ.get(...)` devolvería esa lista y el host
+# real (eeestok.app) quedaría fuera → Django responde 400 "Invalid HTTP_HOST
+# header" en TODOS los endpoints, incluido /api/version/.
+# `'*'` está incluido de forma TEMPORAL para descartar por completo que el
+# problema sea la cabecera Host que llega al contenedor. Cuando el 400 esté
+# confirmado como resuelto, quitar '*' de _HOSTS_REQUERIDOS.
+_HOSTS_REQUERIDOS = [
+    'eeestok.app',
+    'www.eeestok.app',
+    '178.156.224.212',
+    'localhost',
+    '127.0.0.1',
+    '*',
+]
+
+ALLOWED_HOSTS = list(dict.fromkeys(
+    _HOSTS_REQUERIDOS
+    + [
+        host.strip()
+        for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
+        if host.strip()
+    ]
+))
 
 # =============================================================================
 # PROXY INVERSO (Traefik → Nginx del contenedor → Gunicorn)
@@ -57,43 +76,58 @@ ALLOWED_HOSTS = os.environ.get(
 # =============================================================================
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 USE_X_FORWARDED_HOST = True
+# Cabecera X-Forwarded-Port (Cloudflare/Coolify la pueden enviar). Si no
+# llega, Django cae a SERVER_PORT, así que activarla no rompe nada cuando el
+# proxy no la reenvía.
+USE_X_FORWARDED_PORT = True
 
 # =============================================================================
 # CSRF TRUSTED ORIGINS (para /admin y formularios POST)
 # El dominio de producción SIEMPRE está presente, aunque la variable de entorno
 # DJANGO_CSRF_TRUSTED_ORIGINS llegue incompleta desde Coolify. Sin el esquema
 # completo (https://) Django rechaza los POST/upload de la PWA con 403.
+# Al igual que ALLOWED_HOSTS, los orígenes fijos se UNEN a los del entorno.
 # =============================================================================
-_CSRF_ORIGENES_ENV = os.environ.get(
-    'DJANGO_CSRF_TRUSTED_ORIGINS',
-    ''
-).split(',')
-CSRF_TRUSTED_ORIGINS = sorted({
-    origen.strip()
-    for origen in _CSRF_ORIGENES_ENV
-    if origen.strip()
-} | {
+_CSRF_ORIGENES_REQUERIDOS = [
     'https://eeestok.app',
     'https://www.eeestok.app',
-    'https://eeestok.duckdns.org',
-    'https://sq641axhkdx4oz4oss522ht9.178.156.224.212.sslip.io',
-})
+]
+
+CSRF_TRUSTED_ORIGINS = sorted(set(
+    _CSRF_ORIGENES_REQUERIDOS
+    + [
+        origen.strip()
+        for origen in os.environ.get(
+            'DJANGO_CSRF_TRUSTED_ORIGINS', ''
+        ).split(',')
+        if origen.strip()
+    ]
+))
 
 # =============================================================================
 # CORS CONFIGURATION
-# En producción (Coolify/Hetzner) se permite todo origen para que Astro
-# (servido por Nginx en otro contenedor/dominio) pueda comunicarse con la API.
-# En desarrollo se restringe a los orígenes locales.
+# El frontend (Astro) y la API se sirven desde el MISMO origen a través de
+# Nginx, pero se dejan explícitos los orígenes oficiales por si alguna
+# petición llega con `Origin` desde otro host.
+#
+# TEMPORAL: CORS_ALLOW_ALL_ORIGINS en True para descartar CORS como causa del
+# 400 en /api/version/. Cuando se confirme resuelto, volverlo a leer desde la
+# variable de entorno CORS_ALLOW_ALL_ORIGINS (default False).
+# NOTA: mientras valga True, django-cors-headers IGNORA CORS_ALLOWED_ORIGINS.
 # =============================================================================
-CORS_ALLOW_ALL_ORIGINS = os.environ.get(
-    'CORS_ALLOW_ALL_ORIGINS', 'True'
-).lower() in ('true', '1', 'yes')
+CORS_ALLOW_ALL_ORIGINS = True
 
-CORS_ALLOWED_ORIGINS = os.environ.get(
-    'DJANGO_CORS_ORIGINS',
-    'https://eeestok.app,https://www.eeestok.app,'
-    'http://localhost:4321,http://localhost:4322,http://127.0.0.1:4321,http://127.0.0.1:4322'
-).split(',')
+CORS_ALLOWED_ORIGINS = sorted(set(
+    [
+        'https://eeestok.app',
+        'https://www.eeestok.app',
+    ]
+    + [
+        origen.strip()
+        for origen in os.environ.get('DJANGO_CORS_ORIGINS', '').split(',')
+        if origen.strip()
+    ]
+))
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_METHODS = [
