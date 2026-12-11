@@ -389,7 +389,13 @@ SUSCRIPCION_PRO_TITULO = os.environ.get(
 # formulario a mano (nunca se bloquea el alta).
 # =============================================================================
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
-GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-2.5-flash-lite')
+
+# Modelo primario. Default VERIFICADO con la key oficial del proyecto de Estok
+# (projects/391920430273): `gemini-2.5-flash-lite` devuelve HTTP 404
+# ("no longer available to new users") en proyectos NUEVOS de Google, mientras
+# que `gemini-3.5-flash-lite` responde 200 con texto E imágenes usando la misma
+# key. Si en Coolify se define GEMINI_MODEL, ese valor GANA sobre este default.
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 
 # Modelos Gemini alternativos con la MISMA API key. Lista separada por comas;
 # se prueban en el orden declarado (cuota diaria independiente por modelo).
@@ -397,7 +403,11 @@ GEMINI_FALLBACK_MODELS = [
     modelo.strip()
     for modelo in os.environ.get(
         'GEMINI_FALLBACK_MODELS',
-        'gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.5-flash',
+        # gemini-2.5-flash-lite al final: SOLO compatibilidad con claves
+        # antiguas que todavía conservan acceso al modelo legacy (las claves
+        # nuevas reciben 404 en ese modelo).
+        'gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.5-flash,'
+        'gemini-2.5-flash-lite',
     ).split(',')
     if modelo.strip()
 ]

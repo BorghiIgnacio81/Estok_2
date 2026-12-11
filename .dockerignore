@@ -25,3 +25,10 @@ frontend/dist/
 # Django
 staticfiles/
 db.sqlite3
+
+# Variables de entorno / SECRETOS
+# El Dockerfile hace `COPY . .`: sin esta exclusión un .env local (con la
+# GEMINI_API_KEY o la contraseña SMTP) quedaría cocinado DENTRO de la imagen.
+.env
+.env.local
+.env.production
