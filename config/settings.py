@@ -38,6 +38,27 @@ ALLOWED_HOSTS = os.environ.get(
 ).split(',')
 
 # =============================================================================
+# PROXY INVERSO (Traefik → Nginx del contenedor → Gunicorn)
+# -----------------------------------------------------------------------------
+# El contenedor NUNCA recibe TLS directo: Traefik termina el TLS y entrega la
+# petición por HTTP a Nginx (puerto ESTOK_PORT), que a su vez proxya a Gunicorn
+# (127.0.0.1:8001) con `X-Forwarded-Proto` y `X-Forwarded-Host`.
+#
+# SIN estas dos líneas Django cree que TODO llegó por http:// y entonces:
+#   · `request.build_absolute_uri()` arma URLs http:// (media, QR, correos) →
+#     Mixed Content y "HTTP 400 Bad Request" en los POST/PUT de la PWA.
+#   · La verificación de CSRF compara `Origin: https://eeestok.app` contra un
+#     request que se cree http → 403 "Origin checking failed".
+#   · `X-Forwarded-Host` se ignora y el host que ve Django es el interno de
+#     Docker, que no está en ALLOWED_HOSTS → 400 "Invalid HTTP_HOST header".
+#
+# Nginx (nginx-combined.conf, mapa $estok_proto) reenvía el valor ORIGINAL de
+# Traefik y usa `$scheme` como respaldo cuando la petición entra sin proxy.
+# =============================================================================
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+
+# =============================================================================
 # CSRF TRUSTED ORIGINS (para /admin y formularios POST)
 # El dominio de producción SIEMPRE está presente, aunque la variable de entorno
 # DJANGO_CSRF_TRUSTED_ORIGINS llegue incompleta desde Coolify. Sin el esquema

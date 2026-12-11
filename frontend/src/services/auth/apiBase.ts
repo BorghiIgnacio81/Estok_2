@@ -17,10 +17,16 @@
 //   1. Base absoluta del MISMO origen que la página → se reduce a ruta
 //      relativa (p.ej. 'http://eeestok.app/api' → '/api'). Mismo
 //      origen = cero Mixed Content y cero CORS.
-//   2. Base absoluta `http://` vista desde una página `https://` de OTRO
-//      origen → se fuerza `https://` (única vía legal desde una página HTTPS).
+//   2. Base absoluta hacia OTRO host en producción (p. ej. el dominio viejo
+//      https://eeestok.duckdns.org/api que quedó cocido en un bundle anterior)
+//      → se reduce a su ruta relativa ('/api'): el frontend y la API se sirven
+//      desde el mismo origen (Nginx del contenedor), así que el fetch debe
+//      salir SIEMPRE por el dominio actual. Los hosts de desarrollo
+//      (localhost / 127.0.0.1 / ::1) quedan exceptuados.
 //   3. Base relativa (`/api`), vacía o protocolo-relativa (`//host/api`) → se
 //      mantiene: hereda el esquema de la página y jamás genera Mixed Content.
+//   4. Página HTTPS llamando a un host de desarrollo por http:// → se fuerza
+//      `https://` (única vía legal desde una página HTTPS).
 // Fuera del navegador (SSR / build) se devuelve el valor configurado tal cual.
 // =============================================================================
 
@@ -36,9 +42,23 @@ function relativaSinTrailingSlash(ruta: string): string {
 }
 
 /**
+ * ¿Es un host de DESARROLLO local? (localhost, 127.0.0.0/8, ::1, 0.0.0.0)
+ * En desarrollo (`npm run dev` en :4321) el backend puede vivir en OTRO puerto
+ * (http://127.0.0.1:8000/api): ahí la base absoluta se respeta tal cual.
+ */
+function esHostDeDesarrollo(hostname: string): boolean {
+  return /^(localhost|127(\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])$/i.test(hostname);
+}
+
+/**
  * Normaliza una URL de la API (base o `next` de paginación de DRF) para que
  * NUNCA se dispare un fetch http:// desde una página https://.
  * - URL absoluta del mismo origen que la página → ruta relativa (path + query).
+ * - URL absoluta hacia OTRO host en producción → ruta relativa: frontend y API
+ *   se sirven desde el MISMO origen (Nginx del contenedor), así que una base
+ *   apuntando a otro dominio es un resto de la migración
+ *   (eeestok.duckdns.org → eeestok.app) o de un build viejo, y debe salir por
+ *   el dominio actual. Los hosts de desarrollo quedan exceptuados.
  * - URL http:// distinta de la página (https) → esquema https://.
  * - Ruta relativa / protocolo-relativa → se devuelve intacta.
  * - null/'' → null (para consumir data.next sin condicionales).
@@ -59,7 +79,16 @@ export function normalizarUrlApi(url: string | null | undefined): string | null 
       if (apiUrl.origin === window.location.origin) {
         return apiUrl.pathname + apiUrl.search + apiUrl.hash;
       }
-      // Página HTTPS nunca debe llamar por HTTP.
+      // Producción (ni la página ni el destino son hosts locales): la API vive
+      // en el mismo origen, así que cualquier host externo se colapsa a la
+      // ruta relativa. Nunca se llama a un dominio anterior.
+      if (
+        !esHostDeDesarrollo(window.location.hostname) &&
+        !esHostDeDesarrollo(apiUrl.hostname)
+      ) {
+        return apiUrl.pathname + apiUrl.search + apiUrl.hash;
+      }
+      // Página HTTPS nunca debe llamar por HTTP (dev con backend local).
       if (window.location.protocol === 'https:' && apiUrl.protocol === 'http:') {
         apiUrl.protocol = 'https:';
       }

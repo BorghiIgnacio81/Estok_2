@@ -16,6 +16,17 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.combined
+      # BUILD ARGS del frontend: Vite inlinea PUBLIC_* DENTRO del bundle final,
+      # así que lo que se pase acá queda grabado en el JavaScript que descarga
+      # el navegador. `/api` = ruta relativa al mismo origen (Nginx del
+      # contenedor). Nunca pasar una URL absoluta con un dominio anterior: el
+      # bundle seguiría llamando a ese host aunque el sitio ya sirva otro.
+      args:
+        # Valor LITERAL (no interpolado): aunque en Coolify quede una variable
+        # vieja con el dominio anterior, el build NO puede volver a cocinar una
+        # URL absoluta en el bundle.
+        PUBLIC_API_URL: /api
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://eeestok.app}
     container_name: estok-app
     restart: unless-stopped
     ports:

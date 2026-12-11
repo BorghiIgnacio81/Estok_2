@@ -14,7 +14,13 @@ FROM node:22-alpine AS frontend-builder
 
 ARG PUBLIC_API_URL
 ARG PUBLIC_SITE_URL
-ENV PUBLIC_API_URL=${PUBLIC_API_URL:-https://eeestok.app/api}
+# API SIEMPRE en ruta relativa: frontend y Django se sirven desde el MISMO
+# origen (Nginx del contenedor proxya /api → Gunicorn). Un valor absoluto acá
+# queda COCIDO en el bundle de producción (Vite inlinea PUBLIC_* en build) y,
+# si apunta a un dominio anterior, el JS del navegador sigue llamando al host
+# viejo (Mixed Content / CORS / 400). Solo se usa una URL absoluta si se pasa
+# explícitamente como build-arg (p. ej. frontend y API en hosts separados).
+ENV PUBLIC_API_URL=${PUBLIC_API_URL:-/api}
 ENV PUBLIC_SITE_URL=${PUBLIC_SITE_URL:-https://eeestok.app}
 
 WORKDIR /app
