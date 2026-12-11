@@ -9,6 +9,7 @@ correo del proyecto (`inventario/services/email_service.py`) para NO duplicar la
 captura de errores de Gmail/SMTP.
 """
 
+from django.conf import settings
 from django.utils.html import escape
 
 from . import email_service
@@ -18,11 +19,13 @@ TIPO_NOTIFICACION_DUENO = 'notificacion_dueno'
 
 ASUNTO = 'Tu decisión es necesaria en ESTOK'
 
+# Dominio oficial (fuente única: settings.SITE_URL) para las URLs absolutas del
+# correo: el pie de página y la foto de reemplazo que debe ser descargable.
+_SITIO = (getattr(settings, 'SITE_URL', '') or 'https://eeestok.app').rstrip('/')
+
 # Foto de reemplazo cuando el objeto no tiene imágenes (asset público WebP de
 # 128 px, el MISMO que usa el frontend vía src/lib/assetsUi.ts).
-FOTO_PLACEHOLDER = 'https://eeestok.duckdns.org/mueble.webp'
-
-_SITIO = 'https://eeestok.duckdns.org'
+FOTO_PLACEHOLDER = f'{_SITIO}/mueble.webp'
 
 
 def _texto_plano(objeto, urls, estok_nombre):

@@ -147,7 +147,7 @@ export function crearCamaraQr(
     if (!window.isSecureContext) {
       return {
         ok: false,
-        mensaje: 'La cámara requiere HTTPS. Abrí Estok desde https://eeestok.duckdns.org o escaneá desde una foto.',
+        mensaje: 'La cámara requiere HTTPS. Abrí Estok desde https://eeestok.app o escaneá desde una foto.',
       };
     }
     if (!navigator.mediaDevices?.getUserMedia) {

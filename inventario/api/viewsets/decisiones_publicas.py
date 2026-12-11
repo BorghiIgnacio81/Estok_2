@@ -15,6 +15,7 @@ una página HTML limpia (no JSON) porque la abre directamente el navegador del
 dueño desde el correo.
 """
 
+from django.conf import settings
 from django.http import HttpResponse
 from django.utils.html import escape
 from rest_framework.permissions import AllowAny
@@ -28,6 +29,8 @@ def _pagina(titulo, mensaje, destacado=None, ok=True):
     """Página HTML autocontenida (éxito/error) para el navegador del dueño."""
     color = '#16a34a' if ok else '#dc2626'
     icono = '✅' if ok else '⚠️'
+    # Dominio oficial (fuente única: settings.SITE_URL → https://eeestok.app).
+    sitio = (getattr(settings, 'SITE_URL', '') or 'https://eeestok.app').rstrip('/')
     bloque = (
         f'<p style="margin:0 0 8px;font-size:15px;font-weight:bold;color:{color};">'
         f'{escape(destacado)}</p>'
@@ -49,7 +52,7 @@ def _pagina(titulo, mensaje, destacado=None, ok=True):
       <p style="margin:0;font-size:14px;line-height:21px;color:#4b5563;">{escape(mensaje)}</p>
     </div>
     <p style="text-align:center;margin:16px 0 0;font-size:11px;color:#9ca3af;">
-      ESTOK · https://eeestok.duckdns.org
+      ESTOK · {sitio}
     </p>
   </div>
 </body>

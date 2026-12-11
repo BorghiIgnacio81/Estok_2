@@ -27,9 +27,14 @@ DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 'yes')
 if not os.environ.get('DEBUG'):
     DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('true', '1', 'yes')
 
+# Dominio oficial: https://eeestok.app (raíz + www), IP directa del VPS y
+# localhost para desarrollo. El dominio legacy de DuckDNS y el sslip.io se
+# conservan para que un despliegue en transición no devuelva 400 (Django
+# responde "Invalid HTTP_HOST header" si el host real no está en la lista).
 ALLOWED_HOSTS = os.environ.get(
     'DJANGO_ALLOWED_HOSTS',
-    '127.0.0.1,localhost,eeestok.duckdns.org,sq641axhkdx4oz4oss522ht9.178.156.224.212.sslip.io'
+    'eeestok.app,www.eeestok.app,178.156.224.212,localhost,127.0.0.1,'
+    'eeestok.duckdns.org,sq641axhkdx4oz4oss522ht9.178.156.224.212.sslip.io'
 ).split(',')
 
 # =============================================================================
@@ -47,6 +52,8 @@ CSRF_TRUSTED_ORIGINS = sorted({
     for origen in _CSRF_ORIGENES_ENV
     if origen.strip()
 } | {
+    'https://eeestok.app',
+    'https://www.eeestok.app',
     'https://eeestok.duckdns.org',
     'https://sq641axhkdx4oz4oss522ht9.178.156.224.212.sslip.io',
 })
@@ -63,6 +70,7 @@ CORS_ALLOW_ALL_ORIGINS = os.environ.get(
 
 CORS_ALLOWED_ORIGINS = os.environ.get(
     'DJANGO_CORS_ORIGINS',
+    'https://eeestok.app,https://www.eeestok.app,'
     'http://localhost:4321,http://localhost:4322,http://127.0.0.1:4321,http://127.0.0.1:4322'
 ).split(',')
 
@@ -233,9 +241,19 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 MEDIA_URL = os.environ.get('MEDIA_URL', '/media/')
 MEDIA_ROOT = os.environ.get('MEDIA_ROOT', str(BASE_DIR / 'media'))
 
-# URL pública del sitio (usada para construir URLs absolutas de media que
-# Mercado Libre pueda descargar, ej: https://eeestok.duckdns.org/media/...)
-SITE_URL = os.environ.get('SITE_URL', 'https://eeestok.duckdns.org')
+# =============================================================================
+# URLs BASE DEL SITIO (dominio oficial https://eeestok.app)
+# -----------------------------------------------------------------------------
+# En este proyecto el backend (Django/Gunicorn) y el frontend (Astro) se sirven
+# desde el MISMO origen a través de Nginx: por eso FRONTEND_URL y BACKEND_URL
+# apuntan al mismo host y el frontend usa rutas relativas (/api, ver
+# frontend/src/services/auth/apiBase.ts).
+# SITE_URL es la fuente única para construir URLs absolutas (media que descarga
+# Mercado Libre, enlaces de los correos, webhook de Mercado Pago, QR).
+# =============================================================================
+SITE_URL = os.environ.get('SITE_URL', 'https://eeestok.app').rstrip('/')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', SITE_URL).rstrip('/')
+BACKEND_URL = os.environ.get('BACKEND_URL', SITE_URL).rstrip('/')
 
 # Tipo de publicación con el que se crean los ítems en Mercado Libre
 # (POST /items → listing_type_id). Valores válidos de MLA:
@@ -248,7 +266,7 @@ MERCADOLIBRE_LISTING_TYPE_ID = os.environ.get(
 
 # Imagen pública por defecto para las publicaciones sin fotos válidas
 # (debe ser una URL absoluta HTTPS descargable por Mercado Libre, por ejemplo
-# https://eeestok.duckdns.org/media/objetos/default.jpg). Si queda vacía, la
+# https://eeestok.app/media/objetos/default.jpg). Si queda vacía, la
 # clave "pictures" simplemente NO se envía y Mercado Libre decide.
 MERCADOLIBRE_DEFAULT_PICTURE_URL = os.environ.get(
     'MERCADOLIBRE_DEFAULT_PICTURE_URL', ''

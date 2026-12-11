@@ -7,15 +7,15 @@
 // (regla de Auth centralizado del proyecto).
 //
 // POR QUÉ EXISTE LA NORMALIZACIÓN:
-// La página se sirve por HTTPS (https://eeestok.duckdns.org). Si la variable
+// La página se sirve por HTTPS (https://eeestok.app). Si la variable
 // PUBLIC_API_URL (env del build/deploy) quedara configurada como URL absoluta
-// `http://eeestok.duckdns.org/api`, cada fetch a /api/objetos/,
+// `http://eeestok.app/api`, cada fetch a /api/objetos/,
 // /api/contenedores/, etc. sería Mixed Content: el navegador lo BLOQUEA y la
 // bandeja de «elementos por ubicar» termina en 0.
 //
 // Regla aplicada en el navegador (window disponible):
 //   1. Base absoluta del MISMO origen que la página → se reduce a ruta
-//      relativa (p.ej. 'http://eeestok.duckdns.org/api' → '/api'). Mismo
+//      relativa (p.ej. 'http://eeestok.app/api' → '/api'). Mismo
 //      origen = cero Mixed Content y cero CORS.
 //   2. Base absoluta `http://` vista desde una página `https://` de OTRO
 //      origen → se fuerza `https://` (única vía legal desde una página HTTPS).

@@ -103,7 +103,7 @@ async function pedirStream(): Promise<MediaStream> {
 
 async function iniciarCamara(): Promise<void> {
   if (!window.isSecureContext) {
-    mostrarError('La cámara requiere HTTPS. Abrí Estok desde https://eeestok.duckdns.org o escaneá desde una foto.');
+    mostrarError('La cámara requiere HTTPS. Abrí Estok desde https://eeestok.app o escaneá desde una foto.');
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia) {

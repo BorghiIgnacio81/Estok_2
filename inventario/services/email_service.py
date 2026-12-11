@@ -88,7 +88,7 @@ def _cuerpo_email(tipo: str, nombre: str, username: str, password: Optional[str]
         else:
             # El panel admin no conoce la contraseña en claro (está hasheada).
             lineas.append(f'👤 Usuario: {username}')
-        lineas.append('Link de acceso: https://eeestok.duckdns.org/')
+        lineas.append(f'Link de acceso: {settings.SITE_URL}/')
         return '\n'.join(lineas)
 
     if tipo == TIPO_ACTUALIZACION:
@@ -250,7 +250,8 @@ def enviar_email_usuario(
 _EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$')
 
 # Página con el formulario "Unirme con código" (frontend /estoks).
-ENLACE_UNIRSE = 'https://eeestok.duckdns.org/estoks'
+# Dominio oficial tomado de settings.SITE_URL (https://eeestok.app).
+ENLACE_UNIRSE = f'{settings.SITE_URL}/estoks'
 
 # Mensaje ÚNICO que se devuelve cuando el campo unificado del modal no
 # corresponde a ninguna cuenta registrada. Vive acá (y no en la vista) porque

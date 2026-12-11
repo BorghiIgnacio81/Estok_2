@@ -34,7 +34,7 @@ def url_media_publica(imagen) -> Optional[str]:
     """
     URL absoluta pública de una imagen de media (settings.SITE_URL + su ruta).
 
-    Ej: https://eeestok.duckdns.org/media/objetos/foto.jpg
+    Ej: https://eeestok.app/media/objetos/foto.jpg
     Devuelve None si la imagen no tiene archivo asociado.
     """
     if imagen is None:

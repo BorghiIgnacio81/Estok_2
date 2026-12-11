@@ -5,7 +5,7 @@
 //
 // EMPAQUETADO MÓVIL (TWA / PWABuilder / Capacitor):
 //   El despliegue real es SSR (Django API + Astro Node detrás de Nginx), por lo
-//   que el paquete Android debe apuntar a https://eeestok.duckdns.org (TWA) o a
+//   que el paquete Android debe apuntar a https://eeestok.app (TWA) o a
 //   `server.url` en Capacitor. NO se requiere `output: 'static'`. Ver
 //   PWA_MOVIL_EMPAQUETADO.md.
 // =============================================================================
@@ -70,7 +70,7 @@ process.env.VITE_APP_BUILD_ID = BUILD_ID;
 
 // https://astro.build/config
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || 'https://eeestok.duckdns.org',
+  site: process.env.PUBLIC_SITE_URL || 'https://eeestok.app',
   output: 'server',
   adapter: node({
     mode: 'standalone',

@@ -1,10 +1,10 @@
 {
-  "id": "/",
+  "id": "https://eeestok.app/",
   "name": "Estok - Inventario Personal",
   "short_name": "Estok",
   "description": "Sistema de gestión de inventario personal con análisis por IA y herencia multi-tabla",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "https://eeestok.app/",
+  "scope": "https://eeestok.app/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",

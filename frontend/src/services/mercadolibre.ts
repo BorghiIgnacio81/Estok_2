@@ -7,7 +7,7 @@ export interface PublicarMLParams {
   descripcion: string;
   /**
    * Foto elegida en el modal. Debe ser una URL pública absoluta
-   * (https://eeestok.duckdns.org/media/...): Mercado Libre descarga la imagen.
+   * (https://eeestok.app/media/...): Mercado Libre descarga la imagen.
    * Si se omite, el backend usa las fotos guardadas del objeto.
    */
   fotoUrl?: string;

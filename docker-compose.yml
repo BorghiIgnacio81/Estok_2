@@ -23,7 +23,11 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.services.estok.loadbalancer.server.port=${ESTOK_PORT:-8000}"
-      - "traefik.http.routers.estok.rule=Host(`eeestok.duckdns.org`)"
+      # Dominio oficial: raíz + www. El dominio legacy de DuckDNS se mantiene en
+      # la regla durante la transición para no cortar el acceso existente.
+      # OJO: el campo "Domains" de Coolify debe incluir https://eeestok.app y
+      # https://www.eeestok.app (CON esquema) o Traefik genera Host(``) → 503.
+      - "traefik.http.routers.estok.rule=(Host(`eeestok.app`) || Host(`www.eeestok.app`) || Host(`eeestok.duckdns.org`)) && PathPrefix(`/`)"
       - "traefik.http.routers.estok.entrypoints=websecure"
       - "traefik.http.routers.estok.tls=true"
     environment:
@@ -33,9 +37,15 @@ services:
       # Django
       - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
       - DEBUG=${DEBUG:-False}
-      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,eeestok.duckdns.org}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-eeestok.app,www.eeestok.app,178.156.224.212,localhost,127.0.0.1,eeestok.duckdns.org}
+      - DJANGO_CORS_ORIGINS=${DJANGO_CORS_ORIGINS:-https://eeestok.app,https://www.eeestok.app,https://eeestok.duckdns.org}
+      - DJANGO_CSRF_TRUSTED_ORIGINS=${DJANGO_CSRF_TRUSTED_ORIGINS:-https://eeestok.app,https://www.eeestok.app}
       - CORS_ALLOW_ALL_ORIGINS=${CORS_ALLOW_ALL_ORIGINS:-True}
-      - DJANGO_CORS_ORIGINS=${DJANGO_CORS_ORIGINS:-https://eeestok.duckdns.org}
+
+      # URLs base del sitio (mismo origen: Nginx sirve frontend y /api)
+      - SITE_URL=${SITE_URL:-https://eeestok.app}
+      - FRONTEND_URL=${FRONTEND_URL:-https://eeestok.app}
+      - BACKEND_URL=${BACKEND_URL:-https://eeestok.app}
 
       # Base de datos PostgreSQL
       - DB_ENGINE=django.db.backends.postgresql
@@ -60,7 +70,7 @@ services:
 
       # Frontend (ruta relativa para que pase por Nginx interno, no por Traefik)
       - PUBLIC_API_URL=/api
-      - PUBLIC_SITE_URL=https://eeestok.duckdns.org
+      - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:-https://eeestok.app}
 
     networks:
       - default

@@ -59,7 +59,7 @@ def firmar_token_decision(objeto, dueno, action):
 def url_publica_decision(objeto, dueno, action):
     """URL absoluta del enlace firmado que viaja dentro del correo."""
     token = quote(firmar_token_decision(objeto, dueno, action), safe='')
-    base = (getattr(settings, 'SITE_URL', '') or 'https://eeestok.duckdns.org').rstrip('/')
+    base = (getattr(settings, 'SITE_URL', '') or 'https://eeestok.app').rstrip('/')
     return f'{base}/api/public/objeto-remoto-decision/?token={token}&action={action}'
 
 

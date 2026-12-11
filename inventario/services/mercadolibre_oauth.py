@@ -25,8 +25,12 @@ logger = logging.getLogger(__name__)
 ML_AUTH_URL = "https://auth.mercadolibre.com.ar/authorization"
 ML_TOKEN_URL = "https://api.mercadolibre.com/oauth/token"
 
-# URL de callback (debe coincidir con lo configurado en el DevCenter de ML)
-CALLBACK_URL = "https://eeestok.duckdns.org/ml-callback/"
+# URL de callback (debe coincidir EXACTAMENTE con lo configurado en el DevCenter
+# de Mercado Libre para la app). Dominio oficial: https://eeestok.app
+# Se puede sobreescribir por entorno (ej. sandbox local) sin tocar el código.
+CALLBACK_URL = os.environ.get(
+    "MERCADOLIBRE_CALLBACK_URL", "https://eeestok.app/ml-callback/"
+)
 
 # Margen de seguridad del access_token: si le queda menos que esto de vida se
 # refresca ANTES de usarlo. Evita que el token expire en medio de una llamada
