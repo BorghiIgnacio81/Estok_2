@@ -27,7 +27,7 @@ from rest_framework_simplejwt.views import (
     TokenVerifyView,
 )
 from inventario.api.viewsets.auth import TokenObtainPairViewConLoginCount
-from inventario import views_legales
+from inventario import views_assetlinks, views_legales
 
 # Personalización del Admin de Django
 admin.site.site_header = mark_safe('<span style="color: white; font-weight: bold;">Administración de Estok</span>')
@@ -71,6 +71,19 @@ urlpatterns = [
         'privacidad',
         RedirectView.as_view(pattern_name='privacidad', permanent=True),
         name='privacidad_sin_barra',
+    ),
+    # Digital Asset Links de la app Android (TWA) — /.well-known/assetlinks.json
+    # Público y sin autenticación: lo consulta el verificador de Android.
+    # DEBE declararse ANTES del catch-all del frontend Astro de abajo (igual
+    # que las páginas legales): ese patrón sirve index.html para cualquier ruta
+    # no reservada, así que si quedara después nunca llegaríamos a esta vista.
+    # En producción nginx-combined.conf resuelve /.well-known/ con el archivo
+    # estático de Astro; para que responda Django, ese location debe apuntar a
+    # Gunicorn (8001) en vez de a /app/frontend/dist/client.
+    path(
+        '.well-known/assetlinks.json',
+        views_assetlinks.assetlinks,
+        name='assetlinks',
     ),
     # Frontend Astro Static: servir el HTML correcto según la ruta
     # Astro genera HTMLs separados para cada página:
