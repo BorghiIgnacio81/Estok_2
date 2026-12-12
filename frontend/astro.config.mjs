@@ -30,7 +30,7 @@ import { execSync } from 'node:child_process';
 //
 // Lo consumen:
 //   · src/lib/layout/buildInfo.ts   → etiqueta «Versión 1.1.0 (Build …)»
-//   · src/lib/layout/redeploy.ts    → banner «Nueva versión desplegada»
+//   · src/lib/layout/redeploy.ts    → aviso «Nueva versión disponible» (singleton)
 //   · src/lib/layout/serviceWorker.ts → registra `/sw.js?v=<build>` para que el
 //     Service Worker invalide la caché de assets en CADA despliegue.
 // =============================================================================

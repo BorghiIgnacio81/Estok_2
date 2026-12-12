@@ -8,8 +8,9 @@
 //
 // Consumidores:
 //   · layout/serviceWorker.ts → registra `/sw.js?v=<build>` (invalida la caché
-//     de assets en cada despliegue) y muestra el build en el banner PWA.
-//   · layout/redeploy.ts      → banner «🚀 Nueva versión desplegada».
+//     de assets en cada despliegue) y avisa al cartel único de actualización.
+//   · layout/redeploy.ts      → aviso «Nueva versión disponible» (singleton)
+//     compartido con el Service Worker.
 //
 // Módulo PURO: sin DOM, sin red, sin estado.
 // =============================================================================
