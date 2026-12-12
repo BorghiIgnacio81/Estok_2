@@ -77,9 +77,10 @@ urlpatterns = [
     # DEBE declararse ANTES del catch-all del frontend Astro de abajo (igual
     # que las páginas legales): ese patrón sirve index.html para cualquier ruta
     # no reservada, así que si quedara después nunca llegaríamos a esta vista.
-    # En producción nginx-combined.conf resuelve /.well-known/ con el archivo
-    # estático de Astro; para que responda Django, ese location debe apuntar a
-    # Gunicorn (8001) en vez de a /app/frontend/dist/client.
+    # En producción nginx-combined.conf tiene un exact-match
+    # `location = /.well-known/assetlinks.json` que proxyfica a Gunicorn (8001),
+    # de modo que es esta vista (y no el archivo estático de Astro) la que
+    # responde con el package_name oficial de la TWA: app.eeestok.twa.
     path(
         '.well-known/assetlinks.json',
         views_assetlinks.assetlinks,

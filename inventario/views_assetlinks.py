@@ -8,10 +8,11 @@ certificado con el que se firmó la APK.
 La vista es PÚBLICA (sin JWT ni sesión): el verificador de Google la consulta
 sin credenciales. Ver frontend/PWA_MOVIL_EMPAQUETADO.md §3.3.
 
-Nota de despliegue: nginx-combined.conf tiene un `location /.well-known/` que
-sirve el archivo estático generado por Astro (frontend/public/.well-known/).
-Para que esta vista responda en producción, ese prefijo debe proxyficarse a
-Gunicorn (8001). Con la config actual, Nginx resuelve la ruta antes de Django.
+Nota de despliegue: en producción nginx-combined.conf tiene un exact-match
+`location = /.well-known/assetlinks.json` que proxyfica a Gunicorn (8001), así
+que ESTA vista es la que responde. El resto del prefijo `/.well-known/` sigue
+sirviéndose desde el build estático de Astro (frontend/public/.well-known/),
+cuyo `package_name` se mantiene alineado por consistencia.
 """
 
 from django.http import JsonResponse

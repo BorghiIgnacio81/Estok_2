@@ -22,7 +22,7 @@ móvil. **No requiere cambiar el despliegue**: la app sigue siendo SSR
 | Selector «📷 Tomar foto» (`capture="environment"`) / «🖼️ Elegir de la Galería» en edición de objeto | `frontend/src/pages/objetos/[id]/editar/index.astro` + `lib/editarObjetoFotos.ts` | ✅ |
 | Header `Permissions-Policy: camera=(self)` y `/.well-known/` | `nginx-combined.conf` | ✅ |
 | Targets de build para WebView (es2020/safari14) y host LAN en dev | `frontend/astro.config.mjs` | ✅ |
-| Digital Asset Links de la TWA (`org.eeestok.app`) | `frontend/public/.well-known/assetlinks.json` | ✅ (falta la huella SHA-256 real) |
+| Digital Asset Links de la TWA (`app.eeestok.twa`) | `inventario/views_assetlinks.py` (vista Django) + `frontend/public/.well-known/assetlinks.json` | ✅ (falta la huella SHA-256 real) |
 | Banner publicitario dinámico (se destruye si el plan es Pro) | `frontend/src/components/AdContainer.astro` + `src/lib/publicidad/estadoPublicidad.ts` | ✅ |
 | Páginas legales exigidas por Play Store | `/politica-privacidad` y `/terminos-servicio` (`src/pages/`, layout `LegalLayout.astro`) | ✅ |
 | Suscripción Pro (checkout + webhook) | `inventario/api/viewsets/suscripciones.py` + `inventario/services/suscripcion_pago.py` | ✅ (requiere `MERCADOPAGO_ACCESS_TOKEN`) |
@@ -53,9 +53,11 @@ Get-ChildItem .\dist\client\.well-known -Force
 
 > **Verificado en el build local:** Astro copia `public/.well-known/` a
 > `dist/client/.well-known/` (el ejemplo queda en
-> `/.well-known/assetlinks.example.json`). El archivo real
-> `assetlinks.json` se agrega en ese mismo directorio y Nginx ya lo sirve como
-> JSON con la location `/.well-known/`.
+> `/.well-known/assetlinks.example.json`). En producción la URL real
+> `/.well-known/assetlinks.json` **no** la sirve ese archivo: nginx-combined.conf
+> tiene un exact-match `location = /.well-known/assetlinks.json` que proxyfica a
+> Gunicorn (8001), y responde la vista `inventario/views_assetlinks.py` (fuente
+> única de verdad del `package_name`).
 
 ---
 
@@ -69,8 +71,9 @@ Get-ChildItem .\dist\client\.well-known -Force
 2. Entrar a <https://www.pwabuilder.com>, cargar
    `https://eeestok.duckdns.org` y revisar el score de PWA.
 3. *Package for stores* → **Android** → completar:
-   - **Package ID**: `org.eeestok.app` (o el que se elija; debe coincidir con
-     `assetlinks.json`).
+   - **Package ID**: `app.eeestok.twa` (obligatorio: debe coincidir con el
+     `package_name` de `assetlinks.json` y con `PACKAGE_NAME` en
+     `inventario/views_assetlinks.py`).
    - **App name**: `Estok` · **Short name**: `Estok`.
    - Iconos: PWABuilder toma los del manifest (192, 512 y maskable).
 4. Descargar el ZIP: incluye proyecto Android, `assetlinks.json` y el
@@ -98,7 +101,9 @@ keytool -list -v -keystore .\signing.keystore -alias androiddebugkey -storepass 
 ```
 
 Crear `frontend/public/.well-known/assetlinks.json` (partiendo de
-`assetlinks.example.json`) con:
+`assetlinks.example.json`) y actualizar `SHA256_CERT_FINGERPRINTS` en
+`inventario/views_assetlinks.py` (que es la vista que responde en producción)
+con:
 
 ```json
 [
@@ -106,7 +111,7 @@ Crear `frontend/public/.well-known/assetlinks.json` (partiendo de
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "org.eeestok.app",
+      "package_name": "app.eeestok.twa",
       "sha256_cert_fingerprints": ["AA:BB:CC:...:SHA256_REAL"]
     }
   }
@@ -119,13 +124,15 @@ Commit + push + Redeploy, y verificar:
 Invoke-WebRequest -Uri "https://eeestok.duckdns.org/.well-known/assetlinks.json" -UseBasicParsing | Select-Object StatusCode, Content
 ```
 
-> **Estado en el repo (oct 2026):** `frontend/public/.well-known/assetlinks.json`
-> ya existe con el `package_name` de la TWA (`org.eeestok.app`) y
-> `sha256_cert_fingerprints: []`. La ruta responde 200/JSON, pero **la
-> verificación de Digital Asset Links NO queda activa hasta cargar la huella
-> SHA-256 real del keystore que firma la APK** (paso `keytool` de arriba):
-> pegar cada huella como string dentro del array y volver a desplegar. Una lista
-> vacía equivale a "sin huellas declaradas": Chrome sigue abriendo con barra.
+> **Estado en el repo (nov 2026):** `inventario/views_assetlinks.py` publica el
+> `package_name` oficial (`app.eeestok.twa`) y un placeholder de huella
+> SHA-256; `frontend/public/.well-known/assetlinks.json` queda alineado con el
+> mismo package_name como respaldo estático. La ruta responde 200/JSON en
+> producción, pero **la verificación de Digital Asset Links NO queda activa
+> hasta cargar la huella SHA-256 real del keystore que firma la APK** (paso
+> `keytool` de arriba): reemplazar el placeholder en `SHA256_CERT_FINGERPRINTS`
+> y volver a desplegar. Una lista vacía o un placeholder equivale a "sin huellas
+> declaradas": Chrome sigue abriendo con barra.
 
 > Si se publica en Google Play con **Play App Signing**, la huella válida es la
 > que muestra Play Console (App integrity), no la del keystore local.
@@ -148,7 +155,7 @@ servidor de producción.
 ```powershell
 cd frontend
 npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app
-npx cap init Estok org.eeestok.app --web-dir=dist/client
+npx cap init Estok app.eeestok.twa --web-dir=dist/client
 npx cap add android
 ```
 
@@ -158,7 +165,7 @@ npx cap add android
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'org.eeestok.app',
+  appId: 'app.eeestok.twa',
   appName: 'Estok',
   webDir: 'dist/client',
   server: {
