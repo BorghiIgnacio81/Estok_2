@@ -7,6 +7,8 @@ Configuración preparada para Coolify con variables de entorno.
 Soporta PostgreSQL 17, JWT, CORS dinámico, IA híbrida y herencia multi-tabla.
 """
 
+import hashlib
+import logging
 import os
 from pathlib import Path
 from datetime import timedelta
@@ -17,15 +19,43 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # =============================================================================
 # SEGURIDAD - Variables de Entorno
 # =============================================================================
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-g4r3kqe=*am$y!rk@63wj3)ctpw28ui-4zrg)419q0ky=9*9+9'
-)
-
 DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 'yes')
 # Compatibilidad con variable anterior
 if not os.environ.get('DEBUG'):
     DEBUG = os.environ.get('DJANGO_DEBUG', 'False').lower() in ('true', '1', 'yes')
+
+# SECRET_KEY — SIEMPRE desde el entorno (Coolify → DJANGO_SECRET_KEY, 50+ chars;
+# verificado en el contenedor de producción). Firma las sesiones, los tokens
+# CSRF y los JWT de SimpleJWT (SIMPLE_JWT no define SIGNING_KEY → hereda esta).
+#
+#   · Variable definida (caso normal en producción) → se usa tal cual.
+#   · DEBUG=True sin variable (desarrollo local)     → clave de juguete.
+#   · DEBUG=False sin variable → NUNCA se cae a la clave "django-insecure-…"
+#     del repositorio: es PÚBLICA, así que cualquiera podría forjar sesiones,
+#     tokens CSRF y JWT. Se deriva una clave ESTABLE a partir de material que
+#     ya es secreto en el entorno (DB_PASSWORD): al ser determinística, los 4
+#     workers de Gunicorn y los reinicios comparten la MISMA firma (una clave
+#     aleatoria por proceso rompería el login entre workers o tras un
+#     redeploy). Se registra un aviso para corregir la variable en Coolify.
+_SECRET_KEY_ENTORNO = (os.environ.get('DJANGO_SECRET_KEY') or '').strip()
+
+if _SECRET_KEY_ENTORNO:
+    SECRET_KEY = _SECRET_KEY_ENTORNO
+elif DEBUG:
+    SECRET_KEY = 'django-insecure-desarrollo-local-estok-sin-valor-en-produccion'
+else:
+    SECRET_KEY = hashlib.sha256(
+        'estok-fallback|{pwd}|{host}|{name}'.format(
+            pwd=os.environ.get('DB_PASSWORD', ''),
+            host=os.environ.get('DB_HOST', ''),
+            name=os.environ.get('DB_NAME', ''),
+        ).encode('utf-8')
+    ).hexdigest()
+    logging.getLogger('django.security').critical(
+        'DJANGO_SECRET_KEY no está definida: se usa una clave derivada del '
+        'entorno. Definila en Coolify (Environment Variables) con 50+ '
+        'caracteres para recuperar el comportamiento normal.'
+    )
 
 # Dominio oficial: https://eeestok.app (raíz + www), IP directa del VPS y
 # localhost para desarrollo.
@@ -35,16 +65,24 @@ if not os.environ.get('DEBUG'):
 # el dominio anterior), `os.environ.get(...)` devolvería esa lista y el host
 # real (eeestok.app) quedaría fuera → Django responde 400 "Invalid HTTP_HOST
 # header" en TODOS los endpoints, incluido /api/version/.
-# `'*'` está incluido de forma TEMPORAL para descartar por completo que el
-# problema sea la cabecera Host que llega al contenedor. Cuando el 400 esté
-# confirmado como resuelto, quitar '*' de _HOSTS_REQUERIDOS.
+# HARDENING (2026-12): se quitó el comodín '*' que había quedado de forma
+# TEMPORAL para descartar problemas de cabecera Host. El 400 quedó resuelto y
+# el dominio oficial llega por Traefik; aceptar CUALQUIER Host solo habilitaba
+# "Host header poisoning" (URLs absolutas y enlaces de recuperación de
+# contraseña apuntando al host del atacante).
+# Si tras un redeploy apareciera un 400 "Invalid HTTP_HOST header", agregar el
+# host faltante a DJANGO_ALLOWED_HOSTS en Coolify SIN volver a usar '*'.
+# OJO: en Coolify esa variable sigue con la lista vieja
+# ("localhost,127.0.0.1,eeestok.duckdns.org,frontend"), por eso la lista fija
+# de abajo es la que GARANTIZA eeestok.app y www.eeestok.app.
 _HOSTS_REQUERIDOS = [
     'eeestok.app',
     'www.eeestok.app',
     '178.156.224.212',
     'localhost',
     '127.0.0.1',
-    '*',
+    # Host interno del servicio (healthchecks y pruebas dentro de la red Docker)
+    'frontend',
 ]
 
 ALLOWED_HOSTS = list(dict.fromkeys(
@@ -110,12 +148,16 @@ CSRF_TRUSTED_ORIGINS = sorted(set(
 # Nginx, pero se dejan explícitos los orígenes oficiales por si alguna
 # petición llega con `Origin` desde otro host.
 #
-# TEMPORAL: CORS_ALLOW_ALL_ORIGINS en True para descartar CORS como causa del
-# 400 en /api/version/. Cuando se confirme resuelto, volverlo a leer desde la
-# variable de entorno CORS_ALLOW_ALL_ORIGINS (default False).
+# Se LEE del entorno (CORS_ALLOW_ALL_ORIGINS, default True para no cambiar el
+# comportamiento actual): el frontend y la API viven en el MISMO origen
+# (https://eeestok.app → /api), así que CORS no interviene en el uso normal.
+# HARDENING PENDIENTE: cuando se confirme que NO hay consumidores externos,
+# poner CORS_ALLOW_ALL_ORIGINS=False en Coolify (se aplica sin rebuild).
 # NOTA: mientras valga True, django-cors-headers IGNORA CORS_ALLOWED_ORIGINS.
 # =============================================================================
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = (
+    os.environ.get('CORS_ALLOW_ALL_ORIGINS') or 'True'
+).strip().lower() in ('true', '1', 'yes', 'on')
 
 CORS_ALLOWED_ORIGINS = sorted(set(
     [
@@ -147,6 +189,87 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
     'x-requested-with',
 ]
+
+# =============================================================================
+# SECURITY HARDENING · HTTPS (dominio oficial https://eeestok.app)
+# -----------------------------------------------------------------------------
+# Cadena real: navegador → Cloudflare → Traefik (termina TLS) → Nginx del
+# contenedor → Gunicorn. El contenedor NUNCA recibe TLS, así que toda decisión
+# de "esto llegó por HTTPS" depende de SECURE_PROXY_SSL_HEADER
+# (HTTP_X_FORWARDED_PROTO), definido más arriba junto a USE_X_FORWARDED_HOST:
+# sin esa cabecera Django creería que TODO llegó por http:// y estos redirects
+# producirían un LOOP infinito.
+#
+# Todas las banderas derivan de DEBUG: en desarrollo (DEBUG=True,
+# http://localhost) quedan apagadas para no romper el navegador; en producción
+# (DEBUG=False, que es el default) quedan SIEMPRE activas.
+#
+# Rollback SIN tocar código (variables de entorno en Coolify):
+#   DJANGO_SECURE_SSL_REDIRECT=False  → desactiva el redirect a HTTPS
+#   SECURE_HSTS_SECONDS=0            → deja de emitir HSTS
+# =============================================================================
+_ES_PRODUCCION = not DEBUG
+
+
+def _flag_entorno(nombre, default):
+    """Lee un booleano del entorno tolerando 'True/1/yes/on' y valores vacíos."""
+    crudo = (os.environ.get(nombre) or '').strip().lower()
+    if not crudo:
+        return default
+    return crudo in ('true', '1', 'yes', 'on')
+
+
+# --- 1. Forzar HTTPS ---------------------------------------------------------
+# Responde 301 a https:// cuando la petición NO es segura. Con
+# SECURE_PROXY_SSL_HEADER activo, la petición que Traefik ya marcó como https
+# NO se redirige (por eso no hay loop aunque Cloudflare hable http con el VPS
+# en el futuro).
+SECURE_SSL_REDIRECT = _flag_entorno('DJANGO_SECURE_SSL_REDIRECT', _ES_PRODUCCION)
+
+# Rutas exentas del redirect (regex). Vacío = ninguna.
+# El contenedor no expone healthchecks HTTP (verificado en producción:
+# `docker inspect --format '{{.Config.Healthcheck}}'` = <nil>), así que no hace
+# falta eximir /api/version/ ni ninguna otra ruta.
+SECURE_REDIRECT_EXEMPT = []
+
+# --- 2. Cookies SOLO por HTTPS ----------------------------------------------
+# SESSION_COOKIE_SECURE / CSRF_COOKIE_SECURE = not DEBUG (requisito de este
+# hardening): la cookie no viaja nunca por una conexión http://.
+SESSION_COOKIE_SECURE = _ES_PRODUCCION
+CSRF_COOKIE_SECURE = _ES_PRODUCCION
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+
+# CSRF_COOKIE_HTTPONLY se deja en False A PROPÓSITO: el frontend LEE la cookie
+# `csrftoken` con document.cookie (frontend/src/services/auth/session.ts →
+# getCsrfToken) para mandar X-CSRFToken en los POST. Con HttpOnly el admin
+# seguiría funcionando, pero las subidas de la PWA fallarían con 403.
+
+# --- 3. HSTS (HTTP Strict Transport Security) -------------------------------
+# 1 año por defecto, configurable por entorno. En desarrollo (max-age=0) el
+# navegador no recuerda nada.
+# ⚠️ HSTS es DIFÍCIL de revertir: los navegadores que ya lo cachearon seguirán
+#    forzando HTTPS hasta que expire el max-age. Para volver atrás:
+#    SECURE_HSTS_SECONDS=0 y esperar la expiración en cada cliente.
+try:
+    SECURE_HSTS_SECONDS = int(
+        os.environ.get('SECURE_HSTS_SECONDS') or (31536000 if _ES_PRODUCCION else 0)
+    )
+except ValueError:
+    SECURE_HSTS_SECONDS = 31536000 if _ES_PRODUCCION else 0
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _ES_PRODUCCION
+SECURE_HSTS_PRELOAD = _ES_PRODUCCION
+
+# --- 4. Resto de cabeceras de seguridad -------------------------------------
+# nosniff ya viene en True por defecto en Django; se declara explícito para
+# dejar constancia en el hardening.
+SECURE_CONTENT_TYPE_NOSNIFF = True
+# X_FRAME_OPTIONS y SECURE_REFERRER_POLICY se dejan en sus defaults de Django
+# ('DENY' y 'same-origin'): nginx-combined.conf agrega además SAMEORIGIN y
+# 'strict-origin-when-cross-origin' a las respuestas que pasan por él, y el
+# navegador aplica siempre la política MÁS restrictiva de las dos.
 
 # =============================================================================
 # APPS

@@ -53,6 +53,14 @@ services:
       - DJANGO_CSRF_TRUSTED_ORIGINS=${DJANGO_CSRF_TRUSTED_ORIGINS:-https://eeestok.app,https://www.eeestok.app}
       - CORS_ALLOW_ALL_ORIGINS=${CORS_ALLOW_ALL_ORIGINS:-True}
 
+      # Security hardening HTTPS (ver bloque "SECURITY HARDENING" en
+      # config/settings.py). settings.py ya los deriva de DEBUG; se exponen acá
+      # para poder revertirlos en Coolify SIN reconstruir la imagen.
+      #   · DJANGO_SECURE_SSL_REDIRECT=False → desactiva el 301 a https
+      #   · SECURE_HSTS_SECONDS=0           → deja de emitir HSTS
+      - DJANGO_SECURE_SSL_REDIRECT=${DJANGO_SECURE_SSL_REDIRECT:-True}
+      - SECURE_HSTS_SECONDS=${SECURE_HSTS_SECONDS:-31536000}
+
       # URLs base del sitio (mismo origen: Nginx sirve frontend y /api)
       - SITE_URL=${SITE_URL:-https://eeestok.app}
       - FRONTEND_URL=${FRONTEND_URL:-https://eeestok.app}
