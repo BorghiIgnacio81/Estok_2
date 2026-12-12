@@ -328,14 +328,15 @@ const { title = 'Estok - Sistema de Inventario', description = 'Sistema de gesti
           <p class="text-sm text-gray-500">
             &copy; {new Date().getFullYear()} Estok - Sistema de Inventario Personal
           </p>
-          <!-- Páginas legales: Google Play Store exige que estén accesibles desde
-               la app, además de en la ficha de la tienda. -->
+          <!-- Páginas legales: Google Play Store exige que estén accesibles
+               desde la app, además de en la ficha de la tienda. Las sirve
+               Django (views_legales.py) y nginx las proxyfica a Gunicorn. -->
           <nav class="flex items-center gap-4 text-sm">
-            <a href="/politica-privacidad" class="text-gray-500 hover:text-[#8B4513] transition-base">
-              Privacidad
-            </a>
-            <a href="/terminos-servicio" class="text-gray-500 hover:text-[#8B4513] transition-base">
+            <a href="/terminos/" class="text-gray-500 hover:text-[#8B4513] transition-base">
               Términos
+            </a>
+            <a href="/privacidad/" class="text-gray-500 hover:text-[#8B4513] transition-base">
+              Privacidad
             </a>
           </nav>
         </div>

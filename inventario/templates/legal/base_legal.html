@@ -1,0 +1,269 @@
+{% comment %}
+PLANTILLA BASE DE LAS PÁGINAS LEGALES (Django)
+-----------------------------------------------------------------------------
+La usan las vistas `terminos` y `privacidad` (inventario/views_legales.py).
+
+Estilos: el proyecto compila Tailwind dentro de Astro, así que Django no
+dispone de esas utilidades. Para que estas dos páginas sean autosuficientes
+(no dependen de los CSS con hash que cambian en cada build de Astro) llevan un
+<style> propio que replica los tokens de marca de la app (marrón #8B4513,
+tarjetas blancas, tipografía Inter).
+{% endcomment %}<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="{{ descripcion }}" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#8B4513" />
+
+    <link rel="icon" type="image/png" href="/favicon.png?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <title>{{ titulo }} · Estok</title>
+
+    <style>
+      :root {
+        --marca: #8b4513;
+        --marca-oscura: #6b3410;
+        --texto: #374151;
+        --titulo: #111827;
+        --fondo: #f7f6f3;
+        --borde: #e5e7eb;
+        --card: #ffffff;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--fondo);
+        color: var(--texto);
+        font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          Helvetica, Arial, sans-serif;
+        font-size: 1rem;
+        line-height: 1.65;
+      }
+
+      .shell {
+        width: 100%;
+        max-width: 48rem;
+        margin: 0 auto;
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+
+      .topbar {
+        background: var(--card);
+        border-bottom: 1px solid var(--borde);
+      }
+
+      .topbar-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-top: 0.85rem;
+        padding-bottom: 0.85rem;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--marca);
+        font-size: 1.15rem;
+        font-weight: 800;
+        text-decoration: none;
+      }
+
+      .brand img {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.5rem;
+      }
+
+      .back {
+        color: #4b5563;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .back:hover {
+        color: var(--marca);
+      }
+
+      main {
+        flex: 1 0 auto;
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--borde);
+        border-radius: 1rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+        padding: 1.5rem;
+      }
+
+      @media (min-width: 640px) {
+        .card {
+          padding: 2rem;
+        }
+      }
+
+      h1 {
+        margin: 0 0 0.35rem;
+        color: var(--titulo);
+        font-size: 1.75rem;
+        font-weight: 800;
+        line-height: 1.25;
+      }
+
+      .meta {
+        margin: 0 0 1.5rem;
+        color: #6b7280;
+        font-size: 0.75rem;
+      }
+
+      .legal-prose h2 {
+        margin: 1.75rem 0 0.5rem;
+        color: var(--titulo);
+        font-size: 1.0625rem;
+        font-weight: 700;
+      }
+
+      .legal-prose h3 {
+        margin: 1rem 0 0.35rem;
+        color: #1f2937;
+        font-size: 0.9375rem;
+        font-weight: 600;
+      }
+
+      .legal-prose p {
+        margin: 0 0 0.85rem;
+      }
+
+      .legal-prose ul {
+        margin: 0 0 0.9rem;
+        padding-left: 1.25rem;
+      }
+
+      .legal-prose li {
+        margin-bottom: 0.4rem;
+      }
+
+      .legal-prose a {
+        color: var(--marca);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .legal-prose a:hover {
+        color: var(--marca-oscura);
+      }
+
+      .legal-prose strong {
+        color: var(--titulo);
+      }
+
+      .doc-nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+        font-size: 0.875rem;
+      }
+
+      .doc-nav a {
+        color: var(--marca);
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .doc-nav a:hover {
+        text-decoration: underline;
+      }
+
+      .doc-nav a[aria-current='page'] {
+        color: #6b7280;
+        pointer-events: none;
+      }
+
+      .site-footer {
+        flex-shrink: 0;
+        background: var(--card);
+        border-top: 1px solid var(--borde);
+      }
+
+      .site-footer .shell {
+        padding-top: 1.25rem;
+        padding-bottom: 1.25rem;
+        text-align: center;
+        color: #6b7280;
+        font-size: 0.75rem;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <a class="brand" href="/">
+          <img src="/icons/icon-192x192.png" alt="Estok" width="32" height="32" />
+          <span>Estok</span>
+        </a>
+        <a class="back" href="/">← Volver a la app</a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <article class="card">
+        <h1>{{ titulo }}</h1>
+        <p class="meta">Última actualización: {{ actualizado|date:"d/m/Y" }}</p>
+
+        <div class="legal-prose">
+          {% block contenido %}{% endblock %}
+        </div>
+      </article>
+
+      <nav class="doc-nav" aria-label="Documentos legales">
+        <a href="{% url 'terminos' %}"{% if seccion == 'terminos' %} aria-current="page"{% endif %}>
+          Términos del Servicio
+        </a>
+        <span aria-hidden="true">·</span>
+        <a href="{% url 'privacidad' %}"{% if seccion == 'privacidad' %} aria-current="page"{% endif %}>
+          Política de Privacidad
+        </a>
+      </nav>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell">© {% now "Y" %} Estok · Sistema de Inventario Personal · Argentina</div>
+    </footer>
+  </body>
+</html>

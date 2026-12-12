@@ -21,11 +21,13 @@ from django.conf.urls.static import static
 from django.utils.safestring import mark_safe
 from django.http import FileResponse
 from django.views.static import serve
+from django.views.generic import RedirectView
 from rest_framework_simplejwt.views import (
     TokenRefreshView,
     TokenVerifyView,
 )
 from inventario.api.viewsets.auth import TokenObtainPairViewConLoginCount
+from inventario import views_legales
 
 # Personalización del Admin de Django
 admin.site.site_header = mark_safe('<span style="color: white; font-weight: bold;">Administración de Estok</span>')
@@ -51,6 +53,25 @@ urlpatterns = [
     # Favicon: servir directamente desde Django
     re_path(r'^favicon\.ico$', lambda request: FileResponse(open(FAVICON_PATH, 'rb'), content_type='image/x-icon')),
     re_path(r'^favicon\.png$', lambda request: FileResponse(open(FAVICON_PATH, 'rb'), content_type='image/png')),
+    # Páginas legales (públicas, sin autenticación).
+    # DEBEN declararse ANTES del catch-all del frontend Astro de abajo: ese
+    # patrón sirve index.html para cualquier ruta no reservada, así que si
+    # quedaran después nunca llegarían a Django.
+    # En producción nginx-combined.conf proxyfica /terminos/ y /privacidad/ a
+    # Gunicorn (el resto de las rutas va a Astro).
+    path('terminos/', views_legales.terminos, name='terminos'),
+    path('privacidad/', views_legales.privacidad, name='privacidad'),
+    # Sin barra final: redirige a la versión canónica (con barra).
+    path(
+        'terminos',
+        RedirectView.as_view(pattern_name='terminos', permanent=True),
+        name='terminos_sin_barra',
+    ),
+    path(
+        'privacidad',
+        RedirectView.as_view(pattern_name='privacidad', permanent=True),
+        name='privacidad_sin_barra',
+    ),
     # Frontend Astro Static: servir el HTML correcto según la ruta
     # Astro genera HTMLs separados para cada página:
     #   /login  -> login/index.html
