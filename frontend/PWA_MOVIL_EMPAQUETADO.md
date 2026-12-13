@@ -22,7 +22,7 @@ móvil. **No requiere cambiar el despliegue**: la app sigue siendo SSR
 | Selector «📷 Tomar foto» (`capture="environment"`) / «🖼️ Elegir de la Galería» en edición de objeto | `frontend/src/pages/objetos/[id]/editar/index.astro` + `lib/editarObjetoFotos.ts` | ✅ |
 | Header `Permissions-Policy: camera=(self)` y `/.well-known/` | `nginx-combined.conf` | ✅ |
 | Targets de build para WebView (es2020/safari14) y host LAN en dev | `frontend/astro.config.mjs` | ✅ |
-| Digital Asset Links de la TWA (`app.eeestok.twa`) | `inventario/views_assetlinks.py` (vista Django) + `frontend/public/.well-known/assetlinks.json` | ✅ (falta la huella SHA-256 real) |
+| Digital Asset Links de la TWA (`app.eeestok.twa`) | `inventario/views_assetlinks.py` (vista Django) + `frontend/public/.well-known/assetlinks.json` | ✅ (huella SHA-256 real cargada) |
 | Banner publicitario dinámico (se destruye si el plan es Pro) | `frontend/src/components/AdContainer.astro` + `src/lib/publicidad/estadoPublicidad.ts` | ✅ |
 | Páginas legales exigidas por Play Store | `/politica-privacidad` y `/terminos-servicio` (`src/pages/`, layout `LegalLayout.astro`) | ✅ |
 | Suscripción Pro (checkout + webhook) | `inventario/api/viewsets/suscripciones.py` + `inventario/services/suscripcion_pago.py` | ✅ (requiere `MERCADOPAGO_ACCESS_TOKEN`) |
@@ -112,7 +112,9 @@ con:
     "target": {
       "namespace": "android_app",
       "package_name": "app.eeestok.twa",
-      "sha256_cert_fingerprints": ["AA:BB:CC:...:SHA256_REAL"]
+      "sha256_cert_fingerprints": [
+        "78:66:85:A8:75:44:E2:A2:67:98:2C:15:B0:FE:AC:8E:27:D9:BB:C4:01:FA:C2:56:5C:F5:1B:79:93:97:DF:EC"
+      ]
     }
   }
 ]
@@ -124,18 +126,16 @@ Commit + push + Redeploy, y verificar:
 Invoke-WebRequest -Uri "https://eeestok.duckdns.org/.well-known/assetlinks.json" -UseBasicParsing | Select-Object StatusCode, Content
 ```
 
-> **Estado en el repo (nov 2026):** `inventario/views_assetlinks.py` publica el
-> `package_name` oficial (`app.eeestok.twa`) y un placeholder de huella
-> SHA-256; `frontend/public/.well-known/assetlinks.json` queda alineado con el
-> mismo package_name como respaldo estático. La ruta responde 200/JSON en
-> producción, pero **la verificación de Digital Asset Links NO queda activa
-> hasta cargar la huella SHA-256 real del keystore que firma la APK** (paso
-> `keytool` de arriba): reemplazar el placeholder en `SHA256_CERT_FINGERPRINTS`
-> y volver a desplegar. Una lista vacía o un placeholder equivale a "sin huellas
-> declaradas": Chrome sigue abriendo con barra.
-
-> Si se publica en Google Play con **Play App Signing**, la huella válida es la
-> que muestra Play Console (App integrity), no la del keystore local.
+> **Estado en el repo (dic 2026):** `inventario/views_assetlinks.py` publica el
+> `package_name` oficial (`app.eeestok.twa`) y la **huella SHA-256 real**
+> devuelta por PWABuilder:
+> `78:66:85:A8:75:44:E2:A2:67:98:2C:15:B0:FE:AC:8E:27:D9:BB:C4:01:FA:C2:56:5C:F5:1B:79:93:97:DF:EC`;
+> `frontend/public/.well-known/assetlinks.json` queda alineado con la misma
+> huella como respaldo estático. La verificación de Digital Asset Links queda
+> activa una vez desplegado. Si se publica en Google Play con **Play App
+> Signing**, hay que **agregar** (no reemplazar) la huella de "App signing" que
+> muestra Play Console → Integridad de la app → Certificado de firma de la app:
+> Play re-firma la APK, así que esa huella es distinta de la de PWABuilder.
 
 ### 3.4 Probar la TWA
 
@@ -323,7 +323,8 @@ Se enlazan desde el footer de la app y deben declararse en Play Console
 
 - [ ] `manifest.json` con `display: standalone`, `orientation: portrait`,
       iconos 512 + maskable y `theme_color` `#8B4513`.
-- [ ] `/.well-known/assetlinks.json` respondiendo 200 con la huella SHA-256 real.
+- [x] `/.well-known/assetlinks.json` respondiendo 200 con la huella SHA-256 real
+      (`78:66:85:A8:...:97:DF:EC`, la de PWABuilder).
 - [ ] Política de privacidad y términos publicados y accesibles.
 - [ ] `MERCADOPAGO_ACCESS_TOKEN` cargado (o publicidad de casa como fallback).
 - [ ] `npm run build` sin errores y `python manage.py check` sin issues.

@@ -4,7 +4,9 @@
     "target": {
       "namespace": "android_app",
       "package_name": "app.eeestok.twa",
-      "sha256_cert_fingerprints": []
+      "sha256_cert_fingerprints": [
+        "78:66:85:A8:75:44:E2:A2:67:98:2C:15:B0:FE:AC:8E:27:D9:BB:C4:01:FA:C2:56:5C:F5:1B:79:93:97:DF:EC"
+      ]
     }
   }
 ]

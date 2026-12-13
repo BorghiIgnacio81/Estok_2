@@ -24,12 +24,13 @@ PACKAGE_NAME = 'app.eeestok.twa'
 # Huellas SHA-256 de los certificados de firma (una por cada keystore usado:
 # el de PWABuilder y, si Play firma por su cuenta, el de "App signing" de Play
 # Console).
-# PENDIENTE: reemplazar el placeholder por la huella real una vez generado el
-# signing.keystore en PWABuilder. Se obtiene con:
+# ACTUALIZADO: huella real devuelta por PWABuilder para la TWA
+# `app.eeestok.twa` (keystore de firma del paquete). Si Play re-firma con
+# "App signing", agregar aquí también la huella que muestra Play Console →
+# Integridad de la app → Certificado de firma de la app. Se obtiene con:
 #   keytool -list -v -keystore signing.keystore -alias <alias>
-# o desde Play Console → Integridad de la app → Certificado de firma de la app.
 SHA256_CERT_FINGERPRINTS = [
-    '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00',
+    '78:66:85:A8:75:44:E2:A2:67:98:2C:15:B0:FE:AC:8E:27:D9:BB:C4:01:FA:C2:56:5C:F5:1B:79:93:97:DF:EC',
 ]
 
 
