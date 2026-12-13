@@ -145,13 +145,13 @@ import type { DecisionPorUsuario } from './tipos';
         const count = cat.objetos_count ?? 0;
         return `
           <a href="/objetos?categoria_id=${encodeURIComponent(cat.id)}"
-             class="block bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 hover:shadow-md transition-base hover:scale-[1.02] transition-transform cursor-pointer"
+             class="flex flex-col items-center justify-center sm:block aspect-square sm:aspect-auto min-w-0 overflow-hidden bg-white rounded-lg sm:rounded-xl shadow-sm border border-gray-200 p-1.5 sm:p-6 text-center sm:text-left hover:shadow-md hover:scale-[1.02] transition-transform cursor-pointer"
              aria-label="Ver objetos de la categoría ${cat.nombre}">
-            <div class="w-10 h-10 ${color.bg} rounded-lg flex items-center justify-center mb-3">
-              <span class="text-xl">${icono}</span>
+            <div class="w-7 h-7 sm:w-10 sm:h-10 ${color.bg} rounded-md sm:rounded-lg flex items-center justify-center mb-1 sm:mb-3 shrink-0">
+              <span class="text-sm sm:text-xl leading-none">${icono}</span>
             </div>
-            <h3 class="font-semibold text-gray-900 text-sm line-clamp-2">${cat.nombre}</h3>
-            <p class="text-xs ${color.text} font-medium mt-2">${count} objeto${count === 1 ? '' : 's'}</p>
+            <h3 class="w-full font-semibold text-gray-900 text-[10px] sm:text-sm leading-tight sm:leading-5 line-clamp-2">${cat.nombre}</h3>
+            <p class="text-[9px] sm:text-xs ${color.text} font-medium mt-0.5 sm:mt-2">${count} objeto${count === 1 ? '' : 's'}</p>
           </a>
         `;
       }).join('');
