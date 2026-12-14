@@ -171,6 +171,22 @@ def actualizar_perfil(user, data):
             setattr(user, campo, valor)
             cambios = True
 
+    # --- 1b) Moneda preferida (preferencia de visualización) ---
+    if 'moneda_preferida' in data:
+        moneda = str(data.get('moneda_preferida') or '').strip().upper()
+        monedas_validas = {
+            clave for clave, _ in CustomUser._meta.get_field('moneda_preferida').choices
+        }
+        if moneda not in monedas_validas:
+            raise DRFValidationError({
+                'error': (
+                    'Moneda inválida. Opciones: '
+                    + ', '.join(sorted(monedas_validas)) + '.'
+                )
+            })
+        user.moneda_preferida = moneda
+        cambios = True
+
     # Validar unicidad de username/email (evita colisiones con otros usuarios)
     if cambios:
         try:

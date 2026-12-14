@@ -20,6 +20,7 @@
 import { refOpcional } from '../dom';
 import { mensajeSinPrecio } from '../precioReferencia';
 import { showToast } from '../toast';
+import { formatearMoneda } from '../formatoMoneda';
 import {
   activarAperturaTarjetaPrecio,
   consultarPrecioReferencia,
@@ -105,8 +106,7 @@ async function buscarPrecio(): Promise<void> {
       panelResultado.innerHTML = tarjetaPrecioReferenciaHtml(data);
       panelResultado.classList.remove('hidden');
       activarAperturaTarjetaPrecio(panelResultado);
-      const precio = Number(data.precio_ajustado ?? 0).toFixed(2);
-      showToast(`💰 Precio de referencia: $${precio}`, 'success');
+      showToast(`💰 Precio de referencia: ${formatearMoneda(data.precio_ajustado)}`, 'success');
     } else {
       // Error CONTROLADO del backend (sin_coincidencia / error_red): nunca se
       // inyecta el precio de un producto que no coincide con la búsqueda.

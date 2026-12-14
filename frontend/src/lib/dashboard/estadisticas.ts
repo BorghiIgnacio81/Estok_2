@@ -16,6 +16,8 @@ import {
   ESTADO_LABELS,
 } from './graficos';
 import type { EstadisticasDashboard } from './tipos';
+// MONEDA: helper ÚNICO del frontend (convierte/formatea según la preferencia).
+import { formatearMoneda } from '../formatoMoneda';
 // Iconografía de interfaz: rutas canónicas (WebP optimizados) en UN solo módulo.
 import { ASSET_MUDANZA } from '../assetsUi';
 
@@ -73,12 +75,12 @@ import { ASSET_MUDANZA } from '../assetsUi';
       const data = (await response.json()) as EstadisticasDashboard;
 
       // === Mosaicos de totales ===
-      // El «Valor Estimado Total» NO se pinta en el Dashboard (privacidad y
-      // seguridad): la cifra acumulada se consulta en Informes, en el Panel de
-      // Decisiones de Venta y en la exportación de Reportes/Tablas.
+      // El «Valor estimado total» se muestra en la MONEDA PREFERIDA del usuario
+      // (el backend lo envía en ARS; lib/formatoMoneda lo convierte/formatea).
       document.getElementById('kpiTotalObjetos')!.textContent = data.total_objetos.toString();
       document.getElementById('kpiUbicaciones')!.textContent = data.total_ubicaciones.toString();
       document.getElementById('kpiContenedores')!.textContent = (data.total_contenedores ?? 0).toString();
+      document.getElementById('kpiValorTotal')!.textContent = formatearMoneda(data.valor_total_inventario ?? 0);
 
       // === Analíticas nativas (sin librerías externas) ===
       renderBarrasApiladas(data.decisiones_por_usuario || []);

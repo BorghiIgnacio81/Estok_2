@@ -18,6 +18,7 @@
 import { refOpcional } from '../dom';
 import { mensajeSinPrecio } from '../precioReferencia';
 import { showToast } from '../toast';
+import { formatearMoneda } from '../formatoMoneda';
 import { categoriaSeleccionadaParaBusqueda } from './categoriaSeleccionada';
 import { isbnYAutorParaBusqueda } from './datosBusquedaPrecio';
 import {
@@ -81,8 +82,7 @@ export function initObjetoMercadoLibre(): void {
         // Click en la tarjeta abre el link
         activarAperturaTarjetaPrecio(precioReferencia);
 
-        const precio = Number(data.precio_ajustado ?? 0).toFixed(2);
-        showToast(`💰 Precio de referencia: $${precio}`, 'success');
+        showToast(`💰 Precio de referencia: ${formatearMoneda(data.precio_ajustado)}`, 'success');
       } else {
         // Error CONTROLADO del backend (sin_coincidencia / error_red): nunca se
         // inyecta el precio de un producto que no coincide con la búsqueda.

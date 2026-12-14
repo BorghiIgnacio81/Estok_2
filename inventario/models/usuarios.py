@@ -65,6 +65,23 @@ class CustomUser(AbstractUser):
         help_text="Rol o parentesco dentro del sistema (ej: 'Hijo', 'Socio', 'Encargado de galpón')"
     )
     phone = models.CharField(max_length=20, blank=True, verbose_name="Teléfono")
+    moneda_preferida = models.CharField(
+        max_length=3,
+        choices=[
+            ('ARS', 'Peso argentino ($)'),
+            ('USD', 'Dólar estadounidense (US$)'),
+            ('EUR', 'Euro (€)'),
+            ('BRL', 'Real brasileño (R$)'),
+            ('CLP', 'Peso chileno ($)'),
+        ],
+        default='ARS',
+        verbose_name="Moneda preferida",
+        help_text=(
+            "Moneda en la que se muestran los precios y totales patrimoniales "
+            "de la interfaz. Los valores del inventario se guardan en ARS y se "
+            "convierten para mostrar."
+        ),
+    )
     alias_por_estok = models.JSONField(
         default=dict, blank=True,
         verbose_name="Alias por Estok",

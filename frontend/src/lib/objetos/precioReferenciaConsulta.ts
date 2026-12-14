@@ -26,6 +26,8 @@ import { API_BASE_URL, getAuthHeaders } from '../../services/auth';
 import { esFuenteMercadoLibre } from '../precioReferencia';
 // ESCAPADO HTML: helper ÚNICO del frontend (lib/escapeHtml).
 import { escapeHtml } from '../escapeHtml';
+// MONEDA: helper ÚNICO del frontend (moneda preferida del usuario).
+import { formatearMoneda } from '../formatoMoneda';
 
 /** Respuesta de GET /api/objetos/buscar_precio_referencia/. */
 export interface ResultadoPrecioReferencia {
@@ -115,8 +117,8 @@ export function tarjetaPrecioReferenciaHtml(data: ResultadoPrecioReferencia): st
   const esML = esFuenteMercadoLibre(data.fuente);
   const link = String(data.link || '').trim();
   const tieneLink = link.length > 0;
-  const precioOriginal = Number(data.precio_original ?? 0).toFixed(2);
-  const precioAjustado = Number(data.precio_ajustado ?? 0).toFixed(2);
+  const precioOriginal = formatearMoneda(data.precio_original);
+  const precioAjustado = formatearMoneda(data.precio_ajustado);
   const estado = etiquetaEstadoPrecio(String(data.estado_aplicado || ''));
   const descuento = etiquetaDescuentoPrecio(Number(data.porcentaje_aplicado ?? 100));
   const claseCaja = esML
@@ -137,8 +139,8 @@ export function tarjetaPrecioReferenciaHtml(data: ResultadoPrecioReferencia): st
         <div class="flex-1 min-w-0">
           <p class="text-sm font-medium text-gray-900 truncate">${escapeHtml(data.titulo)}</p>
           <div class="mt-1 space-y-0.5">
-            <p class="text-xs text-gray-500">Precio original: <span class="font-semibold text-gray-700">$${precioOriginal}</span></p>
-            <p class="text-xs text-gray-500">Ajuste por estado (${estado} ${descuento}): <span class="font-semibold text-blue-700">$${precioAjustado}</span></p>
+            <p class="text-xs text-gray-500">Precio original: <span class="font-semibold text-gray-700">${precioOriginal}</span></p>
+            <p class="text-xs text-gray-500">Ajuste por estado (${estado} ${descuento}): <span class="font-semibold text-blue-700">${precioAjustado}</span></p>
             ${pie}
           </div>
         </div>

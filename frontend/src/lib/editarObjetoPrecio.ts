@@ -14,6 +14,7 @@
 import { mensajeSinPrecio } from './precioReferencia';
 import { ref } from './dom';
 import { showToast } from './toast';
+import { formatearMoneda } from './formatoMoneda';
 import { categoriaSeleccionadaParaBusqueda } from './objetos/categoriaSeleccionada';
 import { isbnYAutorParaBusqueda } from './objetos/datosBusquedaPrecio';
 // Consulta y tarjeta del resultado: módulo COMPARTIDO con el alta de objetos y
@@ -80,8 +81,7 @@ async function buscarPrecio(): Promise<void> {
       // Click en la tarjeta abre el link del resultado
       activarAperturaTarjetaPrecio(precioReferencia);
 
-      const precio = Number(data.precio_ajustado ?? 0).toFixed(2);
-      showToast(`💰 Precio de referencia: $${precio}`, 'success');
+      showToast(`💰 Precio de referencia: ${formatearMoneda(data.precio_ajustado)}`, 'success');
     } else {
       // Error CONTROLADO del backend (sin_coincidencia / error_red): nunca se
       // inyecta el precio de un producto que no coincide con la búsqueda.

@@ -29,7 +29,7 @@ class UserSerializer(serializers.ModelSerializer):
         model = CustomUser
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
-            'description', 'phone', 'display_name',
+            'description', 'phone', 'moneda_preferida', 'display_name',
             'is_active', 'date_joined', 'membresias',
             'tiene_clave_temporal',
         ]

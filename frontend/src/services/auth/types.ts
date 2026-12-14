@@ -30,6 +30,8 @@ export interface AuthUser {
   estoks: EstokInfo[];
   ultimo_estok_activo_id: string | null;
   tiene_clave_temporal: boolean;
+  /** Moneda preferida para mostrar precios y totales (CustomUser). */
+  moneda_preferida?: 'ARS' | 'USD' | 'EUR' | 'BRL' | 'CLP';
   // Estado de monetización (lo agrega GET /api/usuarios/me/ desde
   // plan_acceso.estado_plan_usuario): el frontend lo usa para destruir el
   // espacio publicitario. Opcionales para no romper la caché vieja de

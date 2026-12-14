@@ -33,7 +33,7 @@ import { el } from './dom';
 // FECHAS: helper ÚNICO del frontend (src/utils/formatoFecha.ts).
 import { fechaCorta } from '../utils/formatoFecha';
 import { escapeHtml as escapar } from './escapeHtml';
-import { formatearMoneda } from './formatoMoneda';
+import { formatearMoneda, formatearMontoEnMoneda } from './formatoMoneda';
 import { EVENTO_DECISION_CAMBIADA } from './eventosDecisiones';
 import { EVENTO_CAMBIO_DESCARTE } from './descarteGracia';
 import { atributosFiltroObjeto } from './filtrosDecisiones';
@@ -166,7 +166,7 @@ function filaVentaHtml(venta: VentaHistorico): string {
         <div class="mt-0.5">${vendedor}</div>
       </div>
       <div class="shrink-0 text-right">
-        <p class="text-sm font-bold text-emerald-700">${formatearMoneda(venta.precio_venta)}</p>
+        <p class="text-sm font-bold text-emerald-700">${formatearMontoEnMoneda(venta.precio_venta, venta.moneda)}</p>
         <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">${escapar(venta.moneda || 'USD')}</p>
       </div>
     </article>`;
