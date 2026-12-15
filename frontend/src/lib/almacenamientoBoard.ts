@@ -46,6 +46,9 @@ import { ASSET_CAJA, ASSET_CONTENEDOR_GRANDE } from './assetsUi';
 import { minifotoObjetoHtml } from './objetos/minifotoObjeto';
 // ESCAPADO HTML: helper ÚNICO del frontend (lib/escapeHtml).
 import { escapeHtml } from './escapeHtml';
+// GEOMETRÍA GUARDADA EN SILENCIO: evento liviano para parchear las copias en
+// memoria (minimapas y drag&drop) sin re-lectura ni re-render del tablero.
+import { aplicarGeometriaEnObjeto, type DetalleGeometriaGuardada } from './geometriaGuardada';
 // BADGE DE ESTADO de la caja (llena / con espacio / vacío): fuente ÚNICA
 // compartida con el listado de /objetos (lib/cajaEstadoBadge.ts).
 import { badgeEstadoCajaHtml } from './cajaEstadoBadge';
@@ -255,6 +258,12 @@ export class AlmacenamientoBoard {
     // de un arrastre/resizing, no reemplaza el nodo bajo el dedo y conserva el
     // scroll (anti-salto en iOS Safari).
     window.addEventListener('estok:espacios-cambiados', () => { this.programarRecarga(); });
+    // Autoguardado silencioso del plano: NO re-renderiza el canvas. El tablero
+    // sólo parchea sus copias en memoria para que sus minimapas no queden
+    // desactualizados en el próximo repintado.
+    window.addEventListener('estok:geometria-guardada', (e) => {
+      this.aplicarGeometriaGuardada(e);
+    });
     // Edición en caliente pedida desde el Visor (✏️ junto a cada mueble).
     window.addEventListener('estok:editar-contenedor', (e) => {
       const id = (e as CustomEvent<{ id: string }>).detail?.id;
@@ -295,6 +304,28 @@ export class AlmacenamientoBoard {
       }
       void conservarViewportAsync(() => this.cargar({ silencioso: true }));
     }, espera);
+  }
+
+  /** Aplica una geometría guardada en silencio sobre las copias en memoria. */
+  private aplicarGeometriaGuardada(ev: Event): void {
+    const detalle = (ev as CustomEvent<DetalleGeometriaGuardada>).detail;
+    if (!detalle?.items?.length) return;
+    const comoRecord = (obj: unknown): Record<string, unknown> | undefined =>
+      obj ? (obj as Record<string, unknown>) : undefined;
+    if (detalle.recurso === 'ubicaciones') {
+      const porId = new Map<string, unknown>();
+      this.ubicaciones.forEach((u) => porId.set(String(u.id), u));
+      this.divisionesPorId.forEach((u, id) => porId.set(String(id), u));
+      for (const { id, valores } of detalle.items) {
+        aplicarGeometriaEnObjeto(comoRecord(porId.get(String(id))), valores);
+      }
+      return;
+    }
+    for (const { id, valores } of detalle.items) {
+      aplicarGeometriaEnObjeto(comoRecord(this.contenedoresPorId.get(String(id))), valores);
+      const directo = this.contenedores.find((c) => String(c.id) === String(id));
+      if (directo) aplicarGeometriaEnObjeto(comoRecord(directo), valores);
+    }
   }
 
   // ---------------------------------------------------------------------------

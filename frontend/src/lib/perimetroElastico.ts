@@ -10,6 +10,7 @@
 import type { AdaptadorEspacios } from './lienzoElastico';
 import { toast } from './mapaJerarquico';
 import { guardadoEditor } from './debounceGuardado';
+import { notificarGeometriaGuardada, type ItemGeometriaGuardada } from './geometriaGuardada';
 import { iniciarBloqueoResize } from './bloqueoScrollGesto';
 import { preservarScrollAsync } from './scrollPreservado';
 import {
@@ -108,7 +109,9 @@ export interface OpcionesPerimetro {
   adaptador?: AdaptadorEspacios;
   /** Persistencia alternativa para lienzos sin Ubicación propia. */
   guardar?: (id: string, medida: MedidaPerimetro) => Promise<boolean>;
-  /** Callback posterior al guardado (refresco de la pantalla). */
+  /** Recurso REST del dueño de la medida (para la caché en memoria). */
+  recursoDuenio?: string;
+  /** Callback posterior al guardado (opcional; el guardado es silencioso). */
   alGuardar?: () => void;
 }
 
@@ -274,9 +277,10 @@ function esBloqueFusionado(card: HTMLElement): boolean {
 async function persistirHijosRebasados(
   opts: OpcionesPerimetro,
   tarjetas: Array<{ card: HTMLElement; caja: CajaPct }>,
-): Promise<void> {
+): Promise<ItemGeometriaGuardada[]> {
   const adaptador = opts.adaptador;
-  if (!adaptador || !tarjetas.length) return;
+  if (!adaptador || !tarjetas.length) return [];
+  const items: ItemGeometriaGuardada[] = [];
   await Promise.all(
     tarjetas.map(async ({ card, caja }) => {
       const id = card.dataset.id ?? '';
@@ -291,17 +295,23 @@ async function persistirHijosRebasados(
             ui_height: `${t.dataset.tileHeight ?? '0'}%`,
           }))
           .filter((p) => p.id);
-        if (partes.length) await adaptador.guardarGrupo(id, { partes });
+        if (partes.length) {
+          await adaptador.guardarGrupo(id, { partes });
+          partes.forEach((parte) => items.push({ id: parte.id, valores: { ...parte } }));
+        }
         return;
       }
-      await adaptador.guardarItem(id, {
+      const valores = {
         ui_left: `${caja.left}%`,
         ui_top: `${caja.top}%`,
         ui_width: `${caja.width}%`,
         ui_height: `${caja.height}%`,
-      });
+      };
+      await adaptador.guardarItem(id, valores);
+      items.push({ id, valores });
     }),
   );
+  return items;
 }
 
 /**
@@ -395,13 +405,13 @@ export function conectarPerimetroElastico(opts: OpcionesPerimetro): void {
       };
 
       /**
-       * Persistencia DIFERIDA del gesto (900 ms después de soltar). El marco y el
-       * rebase de las tarjetas YA quedaron aplicados localmente, así que la red
-       * no viaja en el mismo frame del pointerup: si el operador encadena otro
-       * gesto, el lote se reprograma y se envía una sola vez.
+       * Persistencia DIFERIDA del gesto (3 s de inactividad + User Interaction
+       * Lock). El marco y el rebase de las tarjetas YA quedaron aplicados
+       * localmente, así que la red no viaja en el mismo frame del pointerup.
        *
-       * VIEWPORT CONGELADO: la respuesta del backend (toast + refresco diferido)
-       * no debe mover el scroll de la página.
+       * GUARDADO SILENCIOSO: la respuesta NO re-renderiza el lienzo. Sólo se
+       * refrescan las cachés en memoria (evento liviano) y la vista congelada
+       * reafirma el scroll de ventana + contenedores del plano.
        */
       const guardarGesto = (): Promise<void> =>
         preservarScrollAsync(async () => {
@@ -412,10 +422,21 @@ export function conectarPerimetroElastico(opts: OpcionesPerimetro): void {
             toast('❌ No se pudo guardar el tamaño del plano. Volvió al anterior.');
             return;
           }
-          // La geometría rebasada se persiste para que el re-render de la pantalla
-          // (que relee del backend) conserve EXACTAMENTE lo modelado, sin deformar.
-          await persistirHijosRebasados(opts, resultado);
-          toast(`📐 Plano redimensionado a ${medida.ancho} × ${medida.alto} px.`);
+          // La geometría rebasada se persiste para que el próximo render (que
+          // relee del backend/caché) conserve EXACTAMENTE lo modelado.
+          const hijosItems = await persistirHijosRebasados(opts, resultado);
+          if (opts.adaptador) {
+            const idDuenio = opts.id?.() ?? null;
+            if (idDuenio && opts.recursoDuenio) {
+              notificarGeometriaGuardada(opts.recursoDuenio, [
+                {
+                  id: idDuenio,
+                  valores: { ui_width: `${medida.ancho}px`, ui_height: `${medida.alto}px` },
+                },
+              ]);
+            }
+            notificarGeometriaGuardada(opts.adaptador.recurso, hijosItems);
+          }
           opts.alGuardar?.();
         });
 

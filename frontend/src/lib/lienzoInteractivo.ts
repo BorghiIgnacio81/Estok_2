@@ -19,7 +19,7 @@ import { iniciarBloqueoResize } from './bloqueoScrollGesto';
 // Bloqueo EXPLÍCITO de edición de espacio: mientras el nombre/tamaño viaja por
 // la red, ningún panel puede repintarse y destruir el campo enfocado.
 import { iniciarEdicionEspacio } from './edicionEspacioActiva';
-import { reafirmarScroll } from './scrollPreservado';
+import { capturarVistaScroll, reafirmarVistaScroll } from './scrollPreservado';
 // «Enter» silencioso: anula el submit nativo y desenfoca el campo (el `blur`
 // confirma). Fuente ÚNICA de la tecla para todos los campos de nombre.
 import { conectarEnterSilencioso } from './entradaSilenciosa';
@@ -99,10 +99,9 @@ export function conectarRenombradoEnVivo(
           return;
         }
         // VIEWPORT CONGELADO: el PUT emite `estok:espacios-cambiados` y el lienzo
-        // se repinta. Se captura el scroll ANTES de la petición y se reafirma al
-        // resolver, para que el refresco no mueva la pantalla ni un píxel.
-        const scrollX = window.scrollX;
-        const scrollY = window.scrollY;
+        // se repinta. Se captura la vista (ventana + scroll interno de los
+        // contenedores del plano) ANTES de la petición y se reafirma al resolver.
+        const vista = capturarVistaScroll();
         let ok = false;
         try {
           // GUARDADO SILENCIOSO: el estado «Guardando… → Guardado ✓» vive en la
@@ -122,7 +121,7 @@ export function conectarRenombradoEnVivo(
           ok = false;
         } finally {
           confirmando = false;
-          reafirmarScroll(scrollX, scrollY);
+          reafirmarVistaScroll(vista);
         }
         if (!ok) {
           restaurar();
@@ -242,10 +241,10 @@ export function conectarResizeElastico(
         ultimaDim = calcular(ev);
         const dimFinal = ultimaDim;
         aplicarEstilo(carta, dimFinal);
-        // VIEWPORT CONGELADO tras la respuesta de la API: el toast de éxito y
-        // el refresco que dispara no deben mover la página ni un píxel.
-        const scrollX = window.scrollX;
-        const scrollY = window.scrollY;
+        // VIEWPORT CONGELADO tras la respuesta de la API: se captura la vista
+        // completa (ventana + scroll de contenedores del plano) para que el
+        // guardado no mueva la pantalla, el scrollTop/scrollLeft ni el pan/zoom.
+        const vista = capturarVistaScroll();
         void (async () => {
           try {
             // GUARDADO SILENCIOSO del tamaño: la señal vive en la capa flotante
@@ -260,7 +259,7 @@ export function conectarResizeElastico(
               (guardado) => guardado === true,
             );
           } finally {
-            reafirmarScroll(scrollX, scrollY);
+            reafirmarVistaScroll(vista);
             // PUT resuelto (éxito o fallo): se reabre la puerta de los refrescos.
             liberarEdicion();
           }

@@ -37,6 +37,9 @@ import { preservarScroll } from './scrollPreservado';
 // (gesto, nombre a medio escribir o PUT diferido todavía en vuelo).
 import { hayEdicionEspacioActiva } from './edicionEspacioActiva';
 import { estado } from './mapaCasita/estadoCasita';
+// GEOMETRÍA GUARDADA EN SILENCIO: mantiene el estado en memoria al día sin
+// re-renderizar el lienzo (el autoguardado ya no emite `estok:espacios-cambiados`).
+import { aplicarGeometriaEnObjeto, type DetalleGeometriaGuardada } from './geometriaGuardada';
 // Host DOM EXCLUSIVO del Panel Derecho (fuente única de los ids de panel).
 import { HOSTS } from './mapa/portales/panelesPortales';
 import {
@@ -364,6 +367,23 @@ export function initMapaCasita(opts: {
   estado.refs = { mapa: opts.mapa ?? null, badge: opts.badge ?? null };
   estado.primeraCarga = true;
   if (!estado.refs.mapa) return;
+
+  // GEOMETRÍA GUARDADA EN SILENCIO: el autoguardado no repinta el canvas; sólo
+  // se actualizan las referencias en memoria para el próximo render/navegación.
+  window.addEventListener('estok:geometria-guardada', (ev) => {
+    const detalle = (ev as CustomEvent<DetalleGeometriaGuardada>).detail;
+    if (detalle?.recurso !== 'ubicaciones' || !detalle.items?.length) return;
+    const porId = new Map<string, Record<string, unknown>>();
+    estado.divisiones.forEach((u) =>
+      porId.set(String(u.id), u as unknown as Record<string, unknown>),
+    );
+    estado.habitaciones.forEach((u) =>
+      porId.set(String(u.id), u as unknown as Record<string, unknown>),
+    );
+    for (const { id, valores } of detalle.items) {
+      aplicarGeometriaEnObjeto(porId.get(String(id)), valores);
+    }
+  });
 
   // SELECCIÓN DE PLANTA DESDE EL PANEL DERECHO (estado de espera): la tarjeta de
   // planta fija la planta activa (NARANJA en el plano general de la izquierda) y

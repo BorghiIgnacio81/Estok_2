@@ -30,6 +30,13 @@ import { fotoRealObjeto } from '../../objetos/minifotoObjeto';
 // DTOs de Contenedor/Objeto: contrato ÚNICO en src/types/dominio.ts (acá sólo se
 // declaran los campos que este padrón exige OBLIGATORIOS).
 import type { ContenedorDTO, ObjetoDTO } from '../../../types/dominio';
+// CACHÉ VIVA DE GEOMETRÍA: el autoguardado del lienzo es silencioso (no emite
+// `estok:espacios-cambiados`). Este evento liviano mantiene el padrón en
+// memoria al día SIN tocar el DOM ni re-renderizar el canvas.
+import {
+  aplicarGeometriaEnObjeto,
+  type DetalleGeometriaGuardada,
+} from '../../geometriaGuardada';
 
 /** Contenedor del padrón, normalizado para la cascada (contrato: src/types/dominio.ts). */
 export interface ContenedorDto extends ContenedorDTO {
@@ -191,6 +198,31 @@ let cacheObjetos: ObjetoDto[] | null = null;
  * el UUID del espacio padre. Evita repetir el GET en cada repintado del nivel.
  */
 const cacheHijosPorEspacio = new Map<string, ContenedorDto[]>();
+
+// GEOMETRÍA GUARDADA EN SILENCIO: parchea las cachés en memoria (ubicaciones,
+// contenedores y sub-espacios) sin invalidar ni re-renderizar. Si el operador
+// navega a otro nivel y vuelve, encuentra las formas/dimensiones exactas que
+// acaba de guardar.
+if (typeof window !== 'undefined') {
+  window.addEventListener('estok:geometria-guardada', (ev) => {
+    const detalle = (ev as CustomEvent<DetalleGeometriaGuardada>).detail;
+    if (!detalle?.items?.length) return;
+    const comoRecord = (obj: unknown): Record<string, unknown> | undefined =>
+      obj ? (obj as Record<string, unknown>) : undefined;
+    for (const { id, valores } of detalle.items) {
+      if (detalle.recurso === 'ubicaciones') {
+        const ubi = cacheUbicaciones?.find((u) => String(u.id) === id);
+        aplicarGeometriaEnObjeto(comoRecord(ubi), valores);
+        continue;
+      }
+      const cont = cacheContenedores?.find((c) => c.id === id);
+      aplicarGeometriaEnObjeto(comoRecord(cont), valores);
+      cacheHijosPorEspacio.forEach((lista) => {
+        aplicarGeometriaEnObjeto(comoRecord(lista.find((c) => c.id === id)), valores);
+      });
+    }
+  });
+}
 
 function normalizarContenedor(c: Record<string, unknown>): ContenedorDto {
   const config = Array.isArray(c.grid_filas_config) ? (c.grid_filas_config as unknown[]) : null;

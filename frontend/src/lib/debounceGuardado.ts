@@ -1,28 +1,33 @@
 // =============================================================================
-// DEBOUNCE DE GUARDADO (anti-lag de arrastre y resizing) — helper reutilizable
+// DEBOUNCE DE GUARDADO (autoguardado silencioso tras 3 s de inactividad)
 // -----------------------------------------------------------------------------
 // El movimiento del puntero corre a 60 FPS 100% en el CLIENTE (sólo transforma el
 // DOM). La persistencia NO puede viajar en cada píxel: durante el gesto NO se
 // dispara ninguna petición; al SOLTAR el elemento la geometría final se agenda
-// con `MS_GUARDADO_FINAL` (1000 ms) y cualquier gesto nuevo REINICIA el reloj.
+// con `MS_GUARDADO_FINAL` (3000 ms) y cualquier gesto nuevo REINICIA el reloj.
 // Así una ráfaga de arrastres encadenados termina en UN ÚNICO lote de PUTs.
 //
-// Módulo de temporización: no conoce HTTP ni el DOM del lienzo. Su ÚNICO freno
-// externo es la edición de texto en caliente (lib/edicionTextoActiva.ts): el reloj
-// no puede vencer mientras el operador está escribiendo un nombre.
+// Módulo de temporización: no conoce HTTP ni el DOM del lienzo. Sus frenos
+// externos son:
+//   1. USER INTERACTION LOCK (lib/bloqueoInteraccionCanvas.ts): mientras hay un
+//      gesto activo (drag/resize/dibujado/toque) el reloj queda EN PAUSA y sólo
+//      se reprograma al detectar pointerup/touchend.
+//   2. La edición de texto en caliente (lib/edicionTextoActiva.ts): el reloj no
+//      puede vencer mientras el operador está escribiendo un nombre.
 // =============================================================================
 
 import { hayEdicionTextoActiva } from './edicionTextoActiva';
-
-/** Ventana del notificador diferido de refrescos (ms). */
-export const MS_DEBOUNCE_GUARDADO = 500;
+import {
+  hayInteraccionCanvasActiva,
+  observarInteraccionCanvas,
+} from './bloqueoInteraccionCanvas';
 
 /**
- * Ventana del guardado posterior al gesto (ms): margen anti-salto en iOS.
- * Mínimo estricto de 1000 ms desde que el dedo se levanta (pointerup/touchend):
- * si el operador encadena otro arrastre, el reloj vuelve a cero.
+ * Ventana del guardado posterior al gesto (ms): 3 segundos continuos de
+ * inactividad del operador en el lienzo. El reloj recién arranca al soltar
+ * (pointerup/touchend); si el operador encadena otro gesto, vuelve a cero.
  */
-export const MS_GUARDADO_FINAL = 1000;
+export const MS_GUARDADO_FINAL = 3000;
 
 /** Agendador de guardado DIFERIDO posterior al gesto (arrastre / resizing). */
 export interface AgendadorGuardado {
@@ -34,7 +39,7 @@ export interface AgendadorGuardado {
   programar(clave: string, ejecutar: () => void | Promise<void>): void;
   /**
    * Reinicia el reloj sin encolar nada. Lo llama el editor al iniciar un gesto
-   * nuevo: si el operador vuelve a mover algo antes de los 1000 ms, la espera
+   * nuevo: si el operador vuelve a mover algo antes de los 3 s, la espera
    * arranca de cero.
    */
   posponer(): void;
@@ -79,6 +84,11 @@ export function crearAgendadorGuardado(ms: number = MS_GUARDADO_FINAL): Agendado
 
   const armar = (): void => {
     limpiar();
+    if (tareas.size === 0) return;
+    // USER INTERACTION LOCK: con un gesto activo (drag/resize/dibujado/toque) el
+    // reloj queda EN PAUSA. La liberación (pointerup/touchend) vuelve a llamar a
+    // `armar()` y recién ahí arranca la cuenta de 3 s.
+    if (hayInteraccionCanvasActiva()) return;
     temporizador = window.setTimeout(() => {
       temporizador = null;
       // FRENO DE EDICIÓN DE TEXTO: si el operador está escribiendo el nombre de un
@@ -90,9 +100,22 @@ export function crearAgendadorGuardado(ms: number = MS_GUARDADO_FINAL): Agendado
         armar();
         return;
       }
+      // Re-chequeo de gesto activo: si el dedo volvió a bajar durante la espera,
+      // el guardado espera al pointerup/touchend que re-arma el reloj.
+      if (hayInteraccionCanvasActiva()) return;
       void ejecutarPendientes();
     }, ms);
   };
+
+  // El lock avisa las transiciones: al iniciar un gesto se PAUSA el reloj y al
+  // soltar (pointerup/touchend) se reprograma la espera completa.
+  observarInteraccionCanvas((interaccionActiva) => {
+    if (interaccionActiva) {
+      limpiar();
+      return;
+    }
+    if (tareas.size > 0 && temporizador === null) armar();
+  });
 
   return {
     programar(clave: string, ejecutar: () => void | Promise<void>): void {
@@ -136,24 +159,4 @@ if (typeof window !== 'undefined') {
   });
 }
 
-/**
- * Notificador DEBOUNCED: agrupa ráfagas de avisos en UNA sola ejecución. Lo usa el
- * motor elástico para que varios gestos encadenados (mover + estirar + mover)
- * refresquen la pantalla UNA vez en vez de recargar en cada PUT.
- */
-export function crearNotificadorDebounced(
-  ms: number = MS_DEBOUNCE_GUARDADO,
-): (ejecutar: () => void) => void {
-  let temporizador: number | null = null;
-  let pendiente: (() => void) | null = null;
-  return (ejecutar: () => void): void => {
-    pendiente = ejecutar;
-    if (temporizador !== null) window.clearTimeout(temporizador);
-    temporizador = window.setTimeout(() => {
-      temporizador = null;
-      const accion = pendiente;
-      pendiente = null;
-      accion?.();
-    }, ms);
-  };
-}
+

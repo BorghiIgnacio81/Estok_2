@@ -20,7 +20,6 @@ import { conectarPerimetroElastico } from './perimetroElastico';
 import { guardadoEditor } from './debounceGuardado';
 import {
   adaptadorDe,
-  avisarCambios,
   conectarArrastreLibre,
   conectarResizeLibre,
 } from './plantaUnicaArrastre';
@@ -95,9 +94,9 @@ function conectarPerimetro(opts: OpcionesPlantaUnica): void {
     id: opts.apartamentoId,
     asegurar: opts.asegurarApartamento,
     adaptador: adaptadorDe(opts),
-    // Refresco diferido: el perímetro ya se aplicó localmente y el operador
-    // puede estar por tomar otra pieza; el fetch completo espera la calma.
-    alGuardar: () => avisarCambios(opts),
+    recursoDuenio: adaptadorDe(opts).recurso,
+    // SIN `alGuardar`: el autoguardado del perímetro es 100% silencioso y no
+    // re-renderiza el lienzo ni reemplaza su nodo DOM.
   });
 }
 

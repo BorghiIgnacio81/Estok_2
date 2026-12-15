@@ -461,6 +461,8 @@ export function pintarEditorDivisiones(
     id: () => nodo.id,
     guardar: guardarMedidaCon(adaptadorDelNodo(nodo)),
     adaptador: adaptadorContenedores(),
-    alGuardar: () => window.dispatchEvent(new CustomEvent('estok:espacios-cambiados')),
+    recursoDuenio: adaptadorDelNodo(nodo).recurso,
+    // SIN `alGuardar`: el autoguardado del perímetro es silencioso y no
+    // re-renderiza los paneles por `innerHTML` ni reemplaza el nodo del lienzo.
   });
 }

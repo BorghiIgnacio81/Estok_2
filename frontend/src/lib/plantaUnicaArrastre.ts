@@ -28,15 +28,14 @@ import {
   pct,
 } from './lienzoCajas';
 import { adaptadorUbicaciones, type AdaptadorEspacios, type ItemElastico, type ItemNuevoEspacial } from './lienzoElastico';
-import { crearNotificadorDebounced, guardadoEditor } from './debounceGuardado';
+import { guardadoEditor } from './debounceGuardado';
 import { iniciarBloqueoResize } from './bloqueoScrollGesto';
 import { preservarScrollAsync } from './scrollPreservado';
+import { notificarGeometriaGuardada } from './geometriaGuardada';
 import {
   blindarTiradorTactil,
   contenerGestoTactil,
   crearPintorFrame,
-  hayGestoActivo,
-  hayInteraccionReciente,
   marcarInteraccionEditor,
 } from './pintorFrame';
 
@@ -129,37 +128,10 @@ function rebotar(card: HTMLElement, cajaValida: Caja): void {
 }
 
 /**
- * NOTIFICACIÓN DE CAMBIOS DEBOUNCED (500 ms): el re-render pesado de la cascada
- * —releer el padrón, repintar los dos paneles y re-enlazar TODOS los controles— es
- * el verdadero cuello de botella, no el PUT. Agrupando ráfagas, varios gestos
- * encadenados (mover + estirar + mover) recargan la pantalla UNA sola vez.
+ * Agenda el PUT del gesto en el reloj ÚNICO del editor (3 s de inactividad +
+ * User Interaction Lock). La respuesta viaja en segundo plano y NO notifica
+ * `estok:espacios-cambiados`: el lienzo no se re-renderiza ni pierde su DOM.
  */
-const notificarDebounced = crearNotificadorDebounced();
-
-/**
- * Avisa del cambio al consumidor agrupando ráfagas de gestos.
- *
- * OPTIMISTIC UI: la geometría ya está aplicada en el DOM y en el estado en
- * memoria (`opts.rooms()`), así que este aviso NO es urgente. Se difiere hasta
- * que se cumplan las TRES condiciones:
- *   1. no hay un gesto activo (dedo en pantalla),
- *   2. no quedan guardados diferidos esperando su debounce,
- *   3. pasó la ventana de calma desde la última interacción.
- * Recién ahí se permite el fetch completo del estado del espacio. Si el operador
- * vuelve a tocar algo antes, el refresco se reprograma (nunca se pierde).
- */
-export function avisarCambios(opts: OpcionesPlantaUnica): void {
-  const avisar = (): void => {
-    if (hayGestoActivo() || guardadoEditor.pendiente() || hayInteraccionReciente()) {
-      notificarDebounced(avisar);
-      return;
-    }
-    opts.notificarCambios();
-  };
-  notificarDebounced(avisar);
-}
-
-/** Agenda el PUT del gesto en el reloj ÚNICO del editor (900 ms). */
 function programarGuardado(id: string, ejecutar: () => Promise<void>): void {
   if (!id) return;
   guardadoEditor.programar(id, ejecutar);
@@ -193,7 +165,7 @@ export function conectarArrastreLibre(opts: OpcionesPlantaUnica): void {
       let dL = 0;
       let dT = 0;
       // Un gesto nuevo reinicia la espera del guardado anterior: si el operador
-      // vuelve a mover algo antes de los 900 ms, el PUT se reprograma.
+      // vuelve a mover algo antes de los 3 s, el PUT se reprograma.
       marcarInteraccionEditor();
       guardadoEditor.posponer();
       card.classList.add('pu-arrastrando');
@@ -258,7 +230,7 @@ export function conectarArrastreLibre(opts: OpcionesPlantaUnica): void {
         if (!movido) return;
         // CONSOLIDACIÓN LOCAL (una sola escritura): el transform del gesto se
         // convierte en la posición definitiva left/top. Esto es todo lo que ve
-        // el operador; el backend recibe el valor 900 ms después de soltar.
+        // el operador; el backend recibe el valor 3 s después de soltar.
         limpiarDesplazamientoVisual(card);
         aplicarCaja(card, cajaActual());
         programarGuardado(id, () => persistirMovimiento(card, base, opts));
@@ -294,17 +266,25 @@ async function persistirMovimientoAhora(
   const dT = nueva.top - base.top;
   if (!id || (!dL && !dT)) return;
 
+  const adaptador = adaptadorDe(opts);
   if (esGrupo(card)) {
-    const ok = await adaptadorDe(opts).guardarGrupo(id, { partes: partesTrasMover(card, dL, dT) });
+    const partes = partesTrasMover(card, dL, dT);
+    const ok = await adaptador.guardarGrupo(id, { partes });
     if (!ok) {
       rebotar(card, base);
       toast('❌ No se pudo mover el espacio fusionado.');
       return;
     }
-    toast('🔗 Bloque fusionado reubicado: todas sus partes en un solo PUT.');
+    // GUARDADO SILENCIOSO: sólo se actualiza la caché en memoria. NO se emite
+    // `estok:espacios-cambiados` ni se re-renderiza el canvas (formas, tamaño,
+    // scroll y zoom/pan quedan intactos).
+    notificarGeometriaGuardada(
+      adaptador.recurso,
+      partes.map((parte) => ({ id: parte.id, valores: { ...parte } })),
+    );
   } else {
     const valores = { ui_left: pct(nueva.left), ui_top: pct(nueva.top) };
-    const ok = await adaptadorDe(opts).guardarItem(id, valores);
+    const ok = await adaptador.guardarItem(id, valores);
     if (!ok) {
       rebotar(card, base);
       toast('❌ No se pudo guardar la posición del espacio.');
@@ -312,10 +292,8 @@ async function persistirMovimientoAhora(
     }
     const room = opts.rooms().find((r) => r.id === id);
     if (room) Object.assign(room, valores);
-    toast('✅ Espacio reubicado.');
+    notificarGeometriaGuardada(adaptador.recurso, [{ id, valores }]);
   }
-  // Refresco diferido (sólo cuando el operador dejó de interactuar).
-  avisarCambios(opts);
 }
 
 // =============================================================================
@@ -403,7 +381,7 @@ export function conectarResizeLibre(opts: OpcionesPlantaUnica): void {
           }
           marcarInteraccionEditor();
           if (!cambio) return;
-          // Consolidación LOCAL; el PUT viaja 1000 ms después del arrastre.
+          // Consolidación LOCAL; el PUT viaja 3 s después del arrastre.
           aplicarFinal();
           programarGuardado(id, () => persistirTamano(card, base, opts));
         });
@@ -432,6 +410,7 @@ async function persistirTamanoAhora(
   if (!id) return;
   const nueva = leerCaja(card);
 
+  const adaptador = adaptadorDe(opts);
   if (esGrupo(card)) {
     // Escalado proporcional de cada parte respecto del origen del bloque.
     const escala = {
@@ -439,16 +418,20 @@ async function persistirTamanoAhora(
       y: nueva.height / Math.max(1, base.height),
     };
     const partes = partesTrasEscalar(card, { left: base.left, top: base.top }, escala);
-    const ok = await adaptadorDe(opts).guardarGrupo(id, { partes });
+    const ok = await adaptador.guardarGrupo(id, { partes });
     if (!ok) {
       rebotar(card, base);
       toast('❌ No se pudo redimensionar el bloque fusionado.');
       return;
     }
-    toast('🔗 Bloque fusionado redimensionado: todas sus partes en un solo PUT.');
+    // GUARDADO SILENCIOSO: la caché en memoria se actualiza sin tocar el DOM.
+    notificarGeometriaGuardada(
+      adaptador.recurso,
+      partes.map((parte) => ({ id: parte.id, valores: { ...parte } })),
+    );
   } else {
     const valores = { ui_width: pct(nueva.width), ui_height: pct(nueva.height) };
-    const ok = await adaptadorDe(opts).guardarItem(id, valores);
+    const ok = await adaptador.guardarItem(id, valores);
     if (!ok) {
       rebotar(card, base);
       toast('❌ No se pudo guardar el nuevo tamaño.');
@@ -456,8 +439,6 @@ async function persistirTamanoAhora(
     }
     const room = opts.rooms().find((r) => r.id === id);
     if (room) Object.assign(room, valores);
-    toast(`✅ Tamaño actualizado (${pct(nueva.width)} × ${pct(nueva.height)}).`);
+    notificarGeometriaGuardada(adaptador.recurso, [{ id, valores }]);
   }
-  // Refresco diferido (sólo cuando el operador dejó de interactuar).
-  avisarCambios(opts);
 }
