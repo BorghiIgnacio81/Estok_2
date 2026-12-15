@@ -8,14 +8,22 @@
 // cachés viejas. Resultado: la caché de assets se invalida sola en cada deploy,
 // sin subir CACHE_VERSION a mano.
 //
-// El aviso visual NO se dibuja acá: lo centraliza `actualizacionDisponible.ts`
-// (singleton), compartido con `redeploy.ts`, para que un redeploy muestre UN
-// ÚNICO cartel y no varios apilados.
+// EL AVISO VISUAL NO SE DIBUJA ACÁ: lo centraliza `actualizacionDisponible.ts`
+// (singleton), compartido con `redeploy.ts`. Acá sólo se decide SI corresponde
+// avisar, evitando el bucle de actualización:
+//   · si la página ya está controlada por el SW actualizado → no se avisa;
+//   · si el bundle de la página ya es el del SW waiting → se activa en
+//     silencio (sin cartel ni recarga);
+//   · si el usuario ya aplicó ese build en esta pestaña → no se vuelve a avisar;
+//   · al pulsar «Actualizar ahora» se envía SKIP_WAITING al worker en espera y
+//     se recarga UNA sola vez cuando llega `controllerchange`.
 // =============================================================================
 
 import { APP_BUILD_ID, buildIdDeServiceWorker } from './buildInfo';
 import {
   actualizacionAceptada,
+  actualizacionYaAplicada,
+  limpiarBuildAplicada,
   mostrarBannerActualizacion,
   recargarPagina,
 } from './actualizacionDisponible';
@@ -24,21 +32,61 @@ import {
 const INTERVALO_VERIFICACION_SW = 60_000;
 
 /**
- * Si el Service Worker nuevo quedó en `waiting`, avisa al cartel ÚNICO.
- * Lo llaman los tres puntos de detección (updatefound, carga inicial y chequeo
- * periódico); el singleton se encarga de que se muestre una sola vez.
+ * Si el Service Worker nuevo quedó en `waiting`, decide si corresponde mostrar
+ * el cartel ÚNICO o activarlo en silencio. Lo llaman los tres puntos de
+ * detección (updatefound, carga inicial y chequeo periódico).
  */
 function avisarActualizacionDisponible(registro: ServiceWorkerRegistration): void {
-  if (!registro.waiting || !navigator.serviceWorker.controller) return;
-  const buildNuevo =
-    buildIdDeServiceWorker(registro.waiting.scriptURL) ??
-    buildIdDeServiceWorker(registro.active?.scriptURL) ??
-    APP_BUILD_ID;
+  const waiting = registro.waiting;
+
+  if (!waiting) {
+    // Ya no hay actualización pendiente (se activó o nunca hubo): nada que
+    // avisar y se descarta el recuerdo de una aplicación anterior.
+    limpiarBuildAplicada();
+    return;
+  }
+
+  const controlador = navigator.serviceWorker.controller;
+  // Primera instalación del SW: no hay versión anterior que actualizar.
+  if (!controlador) return;
+
+  const buildNuevo = buildIdDeServiceWorker(waiting.scriptURL) ?? APP_BUILD_ID;
+  const buildControlador = buildIdDeServiceWorker(controlador.scriptURL);
+
+  // La página YA está bajo el control del SW actualizado: no volver a alertar.
+  if (buildControlador && buildControlador === buildNuevo) {
+    limpiarBuildAplicada();
+    return;
+  }
+
+  // La página ya corre esta misma compilación: sólo falta que el SW tome el
+  // control. Se activa en silencio (sin cartel ni recarga) para no ciclar.
+  if (buildNuevo === APP_BUILD_ID) {
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+    return;
+  }
+
+  // El usuario ya aceptó este build en esta pestaña (sessionStorage sobrevive
+  // la recarga): no se lo vuelve a interrumpir.
+  if (actualizacionYaAplicada(buildNuevo)) {
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+    return;
+  }
+
   mostrarBannerActualizacion({
     build: buildNuevo,
     // El botón «Actualizar ahora» pide al SW nuevo que tome el control; la
-    // recarga la coordina el singleton (controllerchange + respaldo).
-    aplicar: () => registro.waiting?.postMessage({ type: 'SKIP_WAITING' }),
+    // recarga la coordina el singleton (controllerchange + respaldo seguro).
+    aplicar: () => {
+      const objetivo = registro.waiting || registro.installing;
+      if (!objetivo) {
+        // El SW ya no está esperando (p. ej. otro cliente lo activó): recargar
+        // es suficiente para quedar en la versión nueva.
+        recargarPagina();
+        return;
+      }
+      objetivo.postMessage({ type: 'SKIP_WAITING' });
+    },
   });
 }
 
@@ -48,16 +96,21 @@ function avisarActualizacionDisponible(registro: ServiceWorkerRegistration): voi
 // =============================================================================
 
 if ('serviceWorker' in navigator) {
-  // El SW nuevo tomó el control (después de `SKIP_WAITING`): recargamos para
-  // que el usuario vea la versión nueva. Sólo si el usuario aceptó, para no
-  // recargar por sorpresa cuando la activación la dispara otro cliente.
+  // El SW nuevo tomó el control (después de `SKIP_WAITING`): recargamos UNA
+  // sola vez para que el usuario vea la versión nueva. Sólo si el usuario
+  // aceptó, para no recargar por sorpresa cuando la activación la dispara otro
+  // cliente o en la primera instalación.
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (actualizacionAceptada()) recargarPagina();
   });
 
   // Registrar CON el build ID en la URL: cada despliegue estrena script y caché.
+  // `updateViaCache: 'none'` evita que el navegador sirva sw.js desde su caché
+  // HTTP en móviles/PWA instaladas.
   navigator.serviceWorker
-    .register(`/sw.js?v=${encodeURIComponent(APP_BUILD_ID)}`)
+    .register(`/sw.js?v=${encodeURIComponent(APP_BUILD_ID)}`, {
+      updateViaCache: 'none',
+    })
     .then((registration) => {
       // Cuando el navegador detecta que sw.js cambió (URL `?v=` distinta),
       // instala el nuevo SW y lo deja en `waiting`: ahí se avisa al usuario.

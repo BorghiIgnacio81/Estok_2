@@ -1,22 +1,24 @@
 // =============================================================================
 // AVISO ÚNICO DE «NUEVA VERSIÓN DISPONIBLE» (SINGLETON)
 // -----------------------------------------------------------------------------
-// Un mismo redeploy dispara DOS detectores independientes dentro del layout:
-//   · layout/serviceWorker.ts → el Service Worker nuevo queda en `waiting`;
-//   · layout/redeploy.ts      → `/api/version/` cambia su `deploy_timestamp`.
-// Antes cada detector creaba su propio cartel (azul + verde) y, además, el aviso
-// del SW se recreaba en CADA `updatefound` / `statechange` / `registration.update()`
-// (el guard por `id` dejaba de valer en cuanto el usuario tocaba «Ahora no»,
-// porque el nodo se eliminaba del DOM y el siguiente chequeo lo volvía a crear).
-// Resultado: 1 cartel azul del redeploy seguido de varios carteles verdes
-// idénticos del Service Worker apilados sobre la interfaz.
+// ÚNICA fábrica del cartel VERDE de actualización del sistema. Ningún otro
+// módulo ni layout dibuja su propio aviso:
+//   · layout/serviceWorker.ts → avisa cuando el SW nuevo quedó en `waiting`;
+//   · layout/redeploy.ts      → avisa cuando cambia `/api/version/`;
+//   · AuthLayout ya NO tiene banner propio (se eliminó el DeployBanner viejo).
 //
-// Este módulo es la ÚNICA fábrica del aviso. Garantiza:
-//   1. un solo nodo en el DOM (`[data-estok-update-banner]`) como máximo;
+// Garantías:
+//   1. un solo nodo en el DOM (`[data-estok-update-banner]`) como máximo; al
+//      mostrarlo se purgan duplicados y banners legacy (#redeployBanner,
+//      #updateBanner);
 //   2. estado compartido en `window`, así dos copias del bundle tampoco
 //      duplican el cartel;
 //   3. si el usuario elige «Ahora no», no se lo vuelve a interrumpir;
-//   4. una sola recarga aunque la disparen el botón y `controllerchange`.
+//   4. una sola recarga aunque la disparen el botón y `controllerchange`;
+//   5. la recarga de respaldo NUNCA se ejecuta mientras el SW nuevo siga en
+//      `waiting`: recargar ahí reabría el cartel en cada vuelta (bucle
+//      infinito). Se espera a que el SW tome el control y, si no lo hace, se
+//      reintenta `SKIP_WAITING` sin recargar.
 // =============================================================================
 
 import { APP_BUILD_ID, etiquetaVersionBuild } from './buildInfo';
@@ -24,13 +26,19 @@ import { APP_BUILD_ID, etiquetaVersionBuild } from './buildInfo';
 /** Clave del estado compartido (sobrevive a bundles duplicados). */
 const CLAVE_ESTADO = '__estokActualizacionDisponible';
 
+/** Clave de sessionStorage: build que el usuario ya mandó a aplicar. */
+const CLAVE_BUILD_APLICADA = 'estok_update_aplicada';
+
 /** Selector estable del cartel: única fuente de verdad para el guard. */
 const SELECTOR_BANNER = '[data-estok-update-banner]';
 
 /** Id del nodo (documental/debug; el guard usa el selector de arriba). */
 const ID_BANNER = 'estokUpdateBanner';
 
-/** Milisegundos de espera al `controllerchange` antes de recargar igual. */
+/** Banners de versiones anteriores del código que deben desaparecer del DOM. */
+const SELECTORES_LEGACY = '#redeployBanner, #updateBanner';
+
+/** Milisegundos de espera al `controllerchange` antes de evaluar el respaldo. */
 const MS_ESPERA_CONTROL_SW = 1500;
 
 /** Datos del despliegue nuevo que anuncia el cartel. */
@@ -56,6 +64,10 @@ interface EstadoAvisoActualizacion {
   aceptada: boolean;
   /** Recarga ya disparada: evita recargas dobles. */
   recargando: boolean;
+  /** Build pendiente que se está anunciando (se recuerda al aceptar). */
+  buildPendiente?: string;
+  /** Controlador del SW al momento del clic: sirve para detectar si cambió. */
+  controladorAlAceptar?: ServiceWorker | null;
   /** Acción pendiente para aplicar la actualización (la última informada). */
   aplicar?: () => void;
 }
@@ -73,6 +85,40 @@ function estado(): EstadoAvisoActualizacion {
 
 /** Identificador de recarga diferida (respaldo del `controllerchange`). */
 let temporizadorRecarga: number | null = null;
+
+/** Build que el usuario ya aceptó aplicar en esta pestaña (sobrevive reload). */
+export function buildAplicada(): string | null {
+  try {
+    return sessionStorage.getItem(CLAVE_BUILD_APLICADA);
+  } catch {
+    return null;
+  }
+}
+
+/** ¿El usuario ya aceptó aplicar exactamente este build en esta pestaña? */
+export function actualizacionYaAplicada(build: string | null | undefined): boolean {
+  if (!build) return false;
+  return buildAplicada() === build;
+}
+
+/** Recuerda el build aceptado (evita volver a alertar tras la recarga). */
+export function marcarBuildAplicada(build: string | null | undefined): void {
+  if (!build) return;
+  try {
+    sessionStorage.setItem(CLAVE_BUILD_APLICADA, build);
+  } catch {
+    // Modo privado sin storage: el estado en memoria sigue funcionando.
+  }
+}
+
+/** Limpia el build aceptado (ya no hay actualización pendiente). */
+export function limpiarBuildAplicada(): void {
+  try {
+    sessionStorage.removeItem(CLAVE_BUILD_APLICADA);
+  } catch {
+    // Sin storage: nada que limpiar.
+  }
+}
 
 /** Texto del detalle: «Versión 1.1.0 (Build 261204.1530-da8ef2f) — recargá…». */
 function detalleHtml(detalle: DetalleActualizacion): string {
@@ -113,11 +159,55 @@ export function actualizacionAceptada(): boolean {
   return estado().aceptada;
 }
 
+/**
+ * Respaldo del `controllerchange`: comprueba que el SW nuevo REALMENTE tomó
+ * el control antes de recargar. Nunca recarga mientras el SW siga en
+ * `waiting` (eso reabriría el cartel en la página recargada → bucle infinito);
+ * en ese caso sólo reintenta `SKIP_WAITING`.
+ */
+function programarRespaldoRecarga(): void {
+  const est = estado();
+  if (temporizadorRecarga !== null) {
+    window.clearTimeout(temporizadorRecarga);
+  }
+
+  temporizadorRecarga = window.setTimeout(() => {
+    temporizadorRecarga = null;
+    const controlador = navigator.serviceWorker?.controller ?? null;
+
+    // El control cambió (el evento pudo perderse): recargar ya.
+    if (controlador && controlador !== est.controladorAlAceptar) {
+      recargarPagina();
+      return;
+    }
+
+    // El SW nuevo todavía no tomó el control: reenviar SKIP_WAITING y
+    // esperar. Recargar acá es justamente lo que provocaba el bucle.
+    try {
+      est.aplicar?.();
+    } catch {
+      // Sin SW disponible: se evaluará en la segunda espera.
+    }
+
+    temporizadorRecarga = window.setTimeout(() => {
+      temporizadorRecarga = null;
+      const controladorFinal = navigator.serviceWorker?.controller ?? null;
+      if (controladorFinal && controladorFinal !== est.controladorAlAceptar) {
+        recargarPagina();
+      }
+    }, MS_ESPERA_CONTROL_SW * 2);
+  }, MS_ESPERA_CONTROL_SW);
+}
+
 /** Aplica la actualización pendiente (si la hay) y recarga la página. */
 function aplicarYRecargar(): void {
   const est = estado();
   if (est.recargando) return;
   est.aceptada = true;
+  marcarBuildAplicada(est.buildPendiente);
+
+  const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+  est.controladorAlAceptar = sw?.controller ?? null;
 
   if (!est.aplicar) {
     // Sin Service Worker pendiente (p. ej. sólo cambió /api/version/).
@@ -131,9 +221,12 @@ function aplicarYRecargar(): void {
     // Si el SW ya no está disponible, la recarga de abajo igual actualiza.
   }
 
-  // `controllerchange` debería recargar antes; este timeout es el respaldo
-  // para navegadores que no emiten el evento al activar el nuevo SW.
-  temporizadorRecarga = window.setTimeout(recargarPagina, MS_ESPERA_CONTROL_SW);
+  // `aplicar` pudo recargar de inmediato (p. ej. si ya no había SW waiting).
+  if (est.recargando) return;
+
+  // `controllerchange` debería recargar antes; este respaldo verifica que el
+  // control haya cambiado de verdad antes de recargar.
+  programarRespaldoRecarga();
 }
 
 /**
@@ -149,15 +242,26 @@ export function mostrarBannerActualizacion(detalle: DetalleActualizacion = {}): 
   // La acción del SW es la más completa (además de recargar, activa el SW):
   // sólo se reemplaza cuando llega una nueva, nunca se borra con `undefined`.
   if (detalle.aplicar) est.aplicar = detalle.aplicar;
+  if (detalle.build) est.buildPendiente = detalle.build;
 
   // El usuario pidió que no se lo interrumpa más en esta página.
   if (est.descartado) return false;
 
-  const existente = document.querySelector<HTMLElement>(SELECTOR_BANNER);
+  // Restricción SINGLETON: si por cualquier motivo hay más de un banner en el
+  // DOM (bundle duplicado, banner legacy), se conserva uno y se eliminan el
+  // resto ANTES de decidir si hay que crear uno nuevo.
+  const existentes = Array.from(document.querySelectorAll<HTMLElement>(SELECTOR_BANNER));
+  if (existentes.length > 1) {
+    existentes.slice(1).forEach((nodo) => nodo.remove());
+  }
+  const existente = existentes[0] ?? null;
   if (existente) {
     pintarDetalle(existente, detalle);
     return false;
   }
+
+  // Cualquier banner de versiones anteriores del código deja de existir.
+  document.querySelectorAll<HTMLElement>(SELECTORES_LEGACY).forEach((nodo) => nodo.remove());
 
   // Ya se mostró antes (lo retiró el usuario o el DOM): no se recrea.
   if (est.notificado || !document.body) return false;

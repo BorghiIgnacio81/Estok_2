@@ -111,6 +111,9 @@ self.addEventListener('install', (event) => {
 // =============================================================================
 self.addEventListener('activate', (event) => {
   event.waitUntil(
+    // 1) Borrar TODAS las cachés viejas ANTES de reclamar el control. Así,
+    //    cuando el cliente recargue tras `controllerchange`, lee la versión
+    //    recién desplegada y no vuelve a dispararse el aviso en bucle.
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
@@ -121,8 +124,8 @@ self.addEventListener('activate', (event) => {
           })
       );
     }).then(() => {
-      // Tomar control de todas las pestañas abiertas inmediatamente
-      // para que el nuevo SW empiece a interceptar requests
+      // 2) Recién ahora tomar control de todas las pestañas abiertas
+      //    para que el nuevo SW empiece a interceptar requests
       return self.clients.claim();
     }).then(() => {
       // Notificar a todas las pestañas que el SW se actualizó
@@ -160,9 +163,10 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() => {
-        // Si la red falla, intentar servir la página principal desde caché
-        // como fallback de emergencia (offline total)
-        return caches.match('/').then((cachedResponse) => {
+        // Si la red falla, intentar servir la página principal desde la caché
+        // ACTUAL como fallback de emergencia (offline total). Se abre sólo
+        // CACHE_NAME para no rescatar HTML de una caché vieja.
+        return caches.open(CACHE_NAME).then((cache) => cache.match('/')).then((cachedResponse) => {
           if (cachedResponse) {
             return cachedResponse;
           }
@@ -242,11 +246,13 @@ self.addEventListener('fetch', (event) => {
 // =============================================================================
 // MENSAJES DESDE LA PÁGINA (cliente)
 // =============================================================================
-// Escuchar mensajes del frontend (BaseLayout.astro) para:
-// - SKIP_WAITING: el usuario hizo clic en "Actualizar ahora" en el banner.
-//   El SW salta del estado "waiting" a "activating", toma control y
-//   dispara controllerchange, que recarga la página.
-// - SW_UPDATED: el frontend puede reaccionar si lo desea
+// Escuchar mensajes del frontend (lib/layout/serviceWorker.ts) para:
+// - SKIP_WAITING: el usuario hizo clic en "Actualizar ahora" en el cartel.
+//   El SW salta del estado "waiting" a "activating"; en `activate` borra las
+//   cachés viejas y recién entonces hace `clients.claim()`. Eso dispara
+//   `controllerchange` en la página, que recarga UNA sola vez.
+// - SW_UPDATED: notificación informativa para los clientes (no dispara
+//   recargas por sí sola; el aviso/recarga lo coordina el frontend).
 // =============================================================================
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
