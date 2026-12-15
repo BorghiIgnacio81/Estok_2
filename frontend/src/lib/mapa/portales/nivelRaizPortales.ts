@@ -19,6 +19,10 @@ import type { PanelIzquierdo } from './panelesPortales';
 // dibuja el mismo plano que el cuadrante activo (mismo `mapa_id`).
 import { puedeDibujarSecundario, ROL_ANCLA_ATTR } from './antiDuplicadoMapas';
 import { listaHabitacionesHtml, listaPlantasHtml } from './tarjetasHabitaciones';
+// EDITOR ELÁSTICO DE HABITACIONES: el panel «Habitaciones de la planta elegida»
+// debe montar SIEMPRE el lienzo editable (checkboxes de selección múltiple +
+// botón «🔗 Fusionar Espacios»), nunca el mini-mapa de lectura sin controles.
+import { montarEditorHabitacionesDerecha } from '../../mapaCasitaNavegable';
 import type { UbicacionPlano } from '../../mapaJerarquico';
 
 /** Caché local de ubicaciones del último nivel raíz resuelto. */
@@ -101,14 +105,19 @@ export async function renderNivelRaiz(): Promise<void> {
     return;
   }
   // CON PLANTA FIJADA el Panel Derecho es el EDITOR ELÁSTICO de habitaciones
-  // («➕ Habitación», arrastre/fusión, «Espacio Único»): lo monta el orquestador
-  // del Mapa Estok (mapaCasitaNavegable → montarEditorHabitacionesDerecha) en el
-  // host `listaHabitacionesPanel`. La cascada sólo CONFIRMA que el host tenga
-  // contenido y, si por cualquier motivo todavía está vacío, cae al mini-mapa de
-  // lectura para que el panel NUNCA quede mudo.
+  // («➕ Habitación», checkboxes de selección múltiple, «🔗 Fusionar Espacios»,
+  // «Espacio Único»): lo monta el orquestador del Mapa Estok
+  // (mapaCasitaNavegable → montarEditorHabitacionesDerecha) en el host
+  // `listaHabitacionesPanel`. Si el host todavía está vacío (p. ej. la cascada
+  // llegó antes que el estado del Mapa Estok), se monta acá el MISMO editor
+  // elástico para que los checkboxes y la fusión JAMÁS desaparezcan de este
+  // panel; recién si el editor no pudo pintarse queda el mini-mapa de lectura.
   const hostDerecho = el(HOSTS.habitacionesEnEspera);
   if (hostDerecho && !hostDerecho.hasChildNodes()) {
-    await pintarHabitacionesEn(HOSTS.habitacionesEnEspera, plantaId, null);
+    montarEditorHabitacionesDerecha(estadoPortales.planta?.fila ?? null);
+    if (!hostDerecho.hasChildNodes()) {
+      await pintarHabitacionesEn(HOSTS.habitacionesEnEspera, plantaId, null);
+    }
   }
 }
 

@@ -224,8 +224,11 @@ export function abrirGeneradorPlanta(
  * minimapa. Reutiliza el MISMO motor 2D de las plantas (`conectarPlantaUnica`).
  * Idempotente: cada refresco re-inyecta el marcado y re-enlaza sus controles.
  */
-function montarEditorHabitacionesDerecha(): void {
+export function montarEditorHabitacionesDerecha(filaForzada?: number | null): void {
   const host = document.getElementById(HOSTS.habitacionesEnEspera);
+  // Si la cascada de portales ya conoce la planta activa, se sincroniza acá para
+  // que el editor (y el flujo de fusión) use SIEMPRE la fila correcta.
+  if (filaForzada && filaForzada !== estado.filaActiva) estado.filaActiva = filaForzada;
   const fila = estado.filaActiva;
   const div = fila ? estado.divisiones.find((d) => d.parent_grid_row === fila) ?? null : null;
   if (!host || !div || fila === null) return;
