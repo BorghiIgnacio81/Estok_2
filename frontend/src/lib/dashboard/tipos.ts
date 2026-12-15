@@ -21,18 +21,14 @@
     id: string;
     nombre: string;
     tipo: string | null;
-    valor_estimado: number | null;
     fecha_registro: string;
   }
 
   export interface EstadisticasDashboard {
     total_objetos: number;
-    valor_total_inventario: number;
-    valor_promedio: number;
     total_ubicaciones: number;
     total_contenedores: number;
     objetos_por_categoria: Record<string, number>;
-    valor_por_categoria: Record<string, number>;
     objetos_por_estado: Record<string, number>;
     objetos_por_carga: Record<string, number>;
     decisiones_por_usuario: DecisionPorUsuario[];

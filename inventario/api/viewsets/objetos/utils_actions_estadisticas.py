@@ -8,7 +8,6 @@ import os
 
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.db.models import Sum
 from django.core.cache import cache
 
 from ....models import Objeto, Ubicacion, Contenedor
@@ -26,10 +25,6 @@ class UtilsEstadisticasMixin:
         objetos = self.get_queryset()
 
         total_objetos = objetos.count()
-        valor_total = (
-            objetos.aggregate(total=Sum('valor_estimado'))['total'] or 0
-        )
-        valor_promedio = valor_total / total_objetos if total_objetos > 0 else 0
 
         # Taxonomía unificada: la clasificación es EXCLUSIVAMENTE por la FK
         # `categoria` (las 11 categorías oficiales de Mercado Libre).
@@ -41,7 +36,6 @@ class UtilsEstadisticasMixin:
             'Herramientas', 'Materiales',
         ]
         objetos_por_categoria = {c: 0 for c in categorias_nombre}
-        valor_por_categoria = {c: 0.0 for c in categorias_nombre}
 
         # Decisiones por usuario (dueño original) para el gráfico de barras
         # horizontales apiladas del dashboard: Vender (Publicado / No
@@ -53,11 +47,6 @@ class UtilsEstadisticasMixin:
             objetos_por_categoria[cat] = (
                 objetos_por_categoria.get(cat, 0) + 1
             )
-            if obj.valor_estimado:
-                valor_por_categoria[cat] = (
-                    valor_por_categoria.get(cat, 0.0)
-                    + float(obj.valor_estimado)
-                )
 
             # Solo los objetos con dueño original asignado participan del
             # gráfico de decisiones por usuario.
@@ -127,9 +116,6 @@ class UtilsEstadisticasMixin:
                 "id": str(o.id),
                 "nombre": o.nombre,
                 "tipo": self._get_tipo(o),
-                "valor_estimado": (
-                    float(o.valor_estimado) if o.valor_estimado else None
-                ),
                 "fecha_registro": o.fecha_registro.isoformat(),
             }
             for o in ultimos
@@ -152,10 +138,7 @@ class UtilsEstadisticasMixin:
 
         return Response({
             "total_objetos": total_objetos,
-            "valor_total_inventario": float(valor_total),
-            "valor_promedio": float(valor_promedio),
             "objetos_por_categoria": objetos_por_categoria,
-            "valor_por_categoria": valor_por_categoria,
             "objetos_por_estado": estados,
             "objetos_por_carga": carga,
             "decisiones_por_usuario": decisiones_por_usuario,

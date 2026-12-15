@@ -51,6 +51,24 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+/* =============================================================================
+   MODO HORIZONTAL (LANDSCAPE) EN CELULARES
+   -----------------------------------------------------------------------------
+   El manifest declara `orientation: any`, así que el operador puede girar el
+   teléfono: la pantalla debe ocupar SIEMPRE el alto real del viewport (100dvh
+   con fallback 100vh) para adaptarse sin solapar menús ni romper el lienzo.
+   Se usa `min-height` (no `height`): el dashboard scrollea y un alto fijo
+   recortaría las tarjetas. El editor de planos tiene su contrato propio de una
+   sola pantalla en styles/almacenamiento-landscape.css.
+   ============================================================================= */
+@media (orientation: landscape) {
+  html,
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+}
+
 /* Transiciones suaves */
 .transition-base {
   @apply transition-all duration-200 ease-in-out;
