@@ -88,6 +88,11 @@ import '../styles/almacenamiento-contenedor-rigido.css';
 // LADO. Scope: `@media (orientation: landscape) and (max-height: 600px)` +
 // `html:has(#seccionCascada)` → sólo esta página, sólo teléfonos en horizontal.
 import '../styles/almacenamiento-landscape.css';
+// BARRA LATERAL COLAPSABLE EN MÓVIL + SCROLL TÁCTIL: botón de minimizar en la
+// cabecera de la canasta (panel lateral ≥768px y canasta del pie <768px),
+// botón flotante de reapertura y `touch-action: pan-y` en las áreas de scroll.
+// Se importa ÚLTIMA para ganarle a landscape/portales por orden de fuente.
+import '../styles/almacenamiento-bandeja-colapsable.css';
 ---
 
 <AuthGuard />
@@ -336,6 +341,17 @@ import '../styles/almacenamiento-landscape.css';
       <div class="bandeja-lateral-cab">
         <span class="bandeja-titulo">🧺 Elementos por ubicar</span>
         <span id="contadorBandeja" data-contador-bandeja class="bandeja-contador">0</span>
+        <!-- BOTÓN PARA MINIMIZAR LA BARRA LATERAL: alterna `bandeja-colapsada`
+             en <html> (lib/bandejaColapsable.ts). En ≥768px desliza el panel
+             fuera de pantalla y el lienzo ocupa el 100% del ancho. -->
+        <button type="button" data-bandeja-toggle class="bandeja-toggle"
+          aria-controls="bandejaSinUbicar" aria-expanded="true"
+          title="Minimizar la bandeja de elementos por ubicar"
+          aria-label="Minimizar la bandeja de elementos por ubicar">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M7.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 1 1-1.06-1.06L10.94 10 7.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+          </svg>
+        </button>
       </div>
       <p class="bandeja-hint">Arrastrá cada elemento hacia un contenedor, un casillero del Visor o el bloque de la izquierda. Soltá uno de un casillero acá para extraerlo. Los checkboxes de cada columna muestran también lo que ya está guardado dentro de otra caja o mueble.</p>
       <div id="bandejaContenido" class="bandeja-contenido"></div>
@@ -359,9 +375,34 @@ import '../styles/almacenamiento-landscape.css';
       <div class="bandeja-movil-cab">
         <span class="bandeja-titulo">🧺 Elementos por ubicar</span>
         <span data-contador-bandeja class="bandeja-contador">0</span>
+        <!-- BOTÓN PARA MINIMIZAR LA CANASTA EN VERTICAL (<768px): pliega la
+             canasta del pie y libera la pantalla para el lienzo. -->
+        <button type="button" data-bandeja-toggle class="bandeja-toggle"
+          aria-controls="bandejaSinUbicarMovil" aria-expanded="true"
+          title="Minimizar la bandeja de elementos por ubicar"
+          aria-label="Minimizar la bandeja de elementos por ubicar">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+          </svg>
+        </button>
       </div>
       <div id="bandejaContenidoMovil" class="bandeja-contenido bandeja-contenido-movil"></div>
     </aside>
+
+    <!-- BOTÓN FLOTANTE DE REAPERTURA (sólo visible con `bandeja-colapsada`):
+         queda fijo en el borde derecho, visible en vertical y en landscape,
+         para volver a desplegar la barra lateral cuando el usuario lo pida.
+         La lógica es la misma de lib/bandejaColapsable.ts (mismo atributo
+         data-bandeja-toggle). -->
+    <button type="button" id="bandejaReabrir" data-bandeja-toggle class="bandeja-reabrir"
+      aria-controls="bandejaSinUbicar bandejaSinUbicarMovil" aria-expanded="false"
+      title="Mostrar la bandeja de elementos por ubicar"
+      aria-label="Mostrar la bandeja de elementos por ubicar">
+      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M12.78 5.22a.75.75 0 0 1 0 1.06L9.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" />
+      </svg>
+      <span aria-hidden="true">🧺</span>
+    </button>
   </div>
 
     <!-- Modal: Editar entidad (Ubicación / Contenedor) -->

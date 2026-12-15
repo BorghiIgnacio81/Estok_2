@@ -34,9 +34,14 @@
      1. DOCUMENTO: UNA SOLA PANTALLA (sin scroll de página)
      =========================================================================== */
   html:has(#seccionCascada) {
-    height: 100%;
-    overflow: hidden;
-    /* global.css reserva el canal del scroll; acá ya no hay scroll vertical. */
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto;
+    /* SCROLL DE RESPALDO: la pantalla sigue siendo de una sola vista, pero si
+       un formulario o control no entra en el alto reducido el gesto vertical
+       NO queda bloqueado (antes `overflow: hidden` lo recortaba). */
+    overflow-x: hidden;
+    overflow-y: auto;
     scrollbar-gutter: auto;
   }
 
@@ -45,7 +50,8 @@
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   /* 1.a Cabecera, barras y banner: conservan su lugar (no se encogen ni se
@@ -99,7 +105,11 @@
   html:has(#seccionCascada) main {
     flex: 1 1 auto;
     min-height: 0;
-    overflow: hidden;
+    /* `auto` (antes `hidden`): el contenido que no entra en el alto horizontal
+       se puede desplazar en lugar de quedar recortado. */
+    overflow-x: hidden;
+    overflow-y: auto;
+    touch-action: pan-y;
   }
 
   html:has(#seccionCascada) [data-estok-panel] {

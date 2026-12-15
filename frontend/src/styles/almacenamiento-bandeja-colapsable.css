@@ -1,0 +1,200 @@
+/* =============================================================================
+   ALMACENAMIENTO · BARRA LATERAL COLAPSABLE (MÓVIL) + SCROLL TÁCTIL
+   -----------------------------------------------------------------------------
+   Hoja dedicada: se importa ÚLTIMA en pages/almacenamiento.astro (gana por
+   orden de fuente) y va SIN @layer (las utilidades de Tailwind viven en
+   @layer utilities y el CSS sin capa les gana, igual que portales-recursivos).
+
+   1. BARRA LATERAL COLAPSABLE
+      Un único estado —clase `bandeja-colapsada` en <html>, la alterna
+      lib/bandejaColapsable.ts— retrae los DOS hosts de la canasta:
+        · ≥768px → `.bandeja-lateral` (#bandejaSinUbicar) se desliza fuera de
+          pantalla y `[data-estok-panel]` recupera el padding derecho reservado
+          (md:pr-96 / 17rem en landscape) → el lienzo ocupa el 100% del ancho.
+        · <768px → `#bandejaSinUbicarMovil` se pliega (max-height 0) y el
+          lienzo queda solo en pantalla.
+      La animación es 100% CSS (transform/opacity/max-height + padding) y NO
+      toca el DOM del lienzo, su scroll ni su zoom.
+
+   2. SCROLL TÁCTIL (VERTICAL)
+      Las áreas de scroll de la pantalla responden al gesto vertical en toda su
+      superficie con `touch-action: pan-y` + `overflow-y: auto`. El ajuste de
+      landscape (min-height 100dvh + overflow-y auto) vive en
+      styles/almacenamiento-landscape.css.
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   1.a BOTÓN DE ALTERNANCIA (cabecera de ambos hosts)
+   -------------------------------------------------------------------------- */
+.bandeja-lateral-cab,
+.bandeja-movil-cab {
+  justify-content: flex-start;
+}
+
+.bandeja-lateral-cab > .bandeja-titulo,
+.bandeja-movil-cab > .bandeja-titulo {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bandeja-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #b45309;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.bandeja-toggle:hover,
+.bandeja-toggle:focus-visible {
+  background: #ffedd5;
+  border-color: #fdba74;
+  color: #92400e;
+}
+
+.bandeja-toggle svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.3s ease;
+}
+
+/* Colapsado: el chevron invierte su dirección (indica «volver a mostrar»). */
+html.bandeja-colapsada .bandeja-toggle svg {
+  transform: rotate(180deg);
+}
+
+/* -----------------------------------------------------------------------------
+   1.b PANEL LATERAL (≥768px: tablet y teléfono en horizontal)
+   -------------------------------------------------------------------------- */
+.bandeja-lateral {
+  transition: transform 0.3s ease, width 0.3s ease, opacity 0.3s ease,
+    visibility 0s linear 0s;
+}
+
+html.bandeja-colapsada .bandeja-lateral {
+  transform: translateX(110%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.3s ease, width 0.3s ease, opacity 0.3s ease,
+    visibility 0s linear 0.3s;
+}
+
+/* El lienzo recupera TODO el ancho que reservaba el panel flotante. */
+html:has(#seccionCascada) [data-estok-panel] {
+  transition: padding-right 0.3s ease;
+}
+
+@media (min-width: 768px) {
+  html.bandeja-colapsada:has(#seccionCascada) [data-estok-panel] {
+    padding-right: 0 !important;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   1.c CANASTA DEL PIE (<768px: teléfono en vertical / landscape angosto)
+   -------------------------------------------------------------------------- */
+#bandejaSinUbicarMovil {
+  max-height: 150vh;
+  transition: max-height 0.3s ease, opacity 0.3s ease, margin-top 0.3s ease,
+    padding 0.3s ease, transform 0.3s ease;
+}
+
+/* Especificidad con :has(#seccionCascada) para pisar también el
+   `max-height: 40%` que fija almacenamiento-landscape.css en landscape. */
+html.bandeja-colapsada:has(#seccionCascada) #bandejaSinUbicarMovil {
+  max-height: 0;
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateY(12px);
+}
+
+/* -----------------------------------------------------------------------------
+   1.d BOTÓN FLOTANTE DE REAPERTURA (visible SÓLO con el panel colapsado)
+   -------------------------------------------------------------------------- */
+.bandeja-reabrir {
+  display: none;
+  position: fixed;
+  top: 50%;
+  right: env(safe-area-inset-right, 0px);
+  transform: translateY(-50%);
+  z-index: 45;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 8px 12px 12px;
+  border: 1px solid #fed7aa;
+  border-right: 0;
+  border-radius: 999px 0 0 999px;
+  background: #fff7ed;
+  color: #b45309;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: -4px 0 14px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bandeja-reabrir:hover,
+.bandeja-reabrir:focus-visible {
+  background: #ffedd5;
+  color: #92400e;
+}
+
+.bandeja-reabrir svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+html.bandeja-colapsada .bandeja-reabrir {
+  display: inline-flex;
+}
+
+/* Cuando la canasta se reubica en el cuadrante derecho (fin de cadena) no hay
+   panel lateral que colapsar: el botón flotante no debe ofrecerse. */
+html.portales-canasta-cuadrante .bandeja-reabrir {
+  display: none;
+}
+
+/* -----------------------------------------------------------------------------
+   2. FIX DE SCROLL TÁCTIL (VERTICAL)
+   -----------------------------------------------------------------------------
+   Las áreas de scroll de la pantalla responden al gesto vertical en TODA su
+   superficie (`touch-action: pan-y` + `overflow-y: auto` + inercia). No se
+   cambia el `touch-action` global de html/body para no perder el pinch-zoom
+   de accesibilidad. */
+html:has(#seccionCascada) #contenidoPanelIzquierdo,
+html:has(#seccionCascada) #contenidoPanelDerecho,
+html:has(#seccionCascada) #bandejaSinUbicar .bandeja-contenido,
+html:has(#seccionCascada) #bandejaSinUbicarMovil .bandeja-contenido-movil,
+html:has(#seccionCascada) #bandejaCajaHost .bandeja-contenido,
+html:has(#seccionCascada) #canastaCuadranteContenido {
+  touch-action: pan-y;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}

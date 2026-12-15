@@ -24,6 +24,9 @@ import { initMapaCasita } from './mapaCasitaNavegable';
 import { initVisor } from './visorHabitacion';
 import { initVisorContenedorGrande } from './visorContenedorGrande';
 import { initBandeja } from './bandejaSinUbicar';
+// BOTÓN PARA MINIMIZAR / DESPLEGAR LA BARRA LATERAL (móvil): alterna la clase
+// `bandeja-colapsada` en <html>; no toca el lienzo ni el estado del tablero.
+import { initBandejaColapsable } from './bandejaColapsable';
 import { initBandejaCargaFina } from './bandejaCargaFina';
 import { iniciarPortalesAlmacenamiento } from './portalesAlmacenamiento';
 import { iniciarModoLienzo } from './modoLienzo';
@@ -69,6 +72,9 @@ export function iniciarAlmacenamiento(): void {
     void tablero.init();
     // La canasta lateral flotante arranca SIEMPRE debajo de la barra de nav.
     initOffsetHeaderBandeja();
+    // Botón de colapso de la barra lateral de almacenamiento (móvil): sólo
+    // alterna la clase CSS `bandeja-colapsada` en <html>.
+    initBandejaColapsable();
 
     initBandeja({
       contenedor: document.getElementById('bandejaContenido'),
