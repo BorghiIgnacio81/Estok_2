@@ -80,6 +80,14 @@ import { ASSET_CAJA, ASSET_QR_IMPRESORA } from '../lib/assetsUi';
 // scroll y desactiva el anclaje automático en los hosts que se repintan en
 // caliente, para que guardar o presionar «Enter» no mueva la pantalla.
 import '../styles/almacenamiento-contenedor-rigido.css';
+// MODO HORIZONTAL (LANDSCAPE) EN CELULARES: el manifest declara
+// `orientation: any`, así que el editor de planos se puede rotar. Esta hoja
+// (última del import para ganarle al resto por orden de fuente) fija el
+// documento en UNA pantalla, compacta las barras de navegación y estira el
+// panel + el lienzo al 100% del alto/ancho restante, con lienzo y visor LADO A
+// LADO. Scope: `@media (orientation: landscape) and (max-height: 600px)` +
+// `html:has(#seccionCascada)` → sólo esta página, sólo teléfonos en horizontal.
+import '../styles/almacenamiento-landscape.css';
 ---
 
 <AuthGuard />

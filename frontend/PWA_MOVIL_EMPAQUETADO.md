@@ -260,9 +260,11 @@ npx cap open android   # compilar y ejecutar en el móvil
 - El formulario de edición de objetos mantiene el botón *Subir foto(s)*
   deshabilitado (la subida arranca al elegir el archivo). Es el comportamiento
   previo; no se modificó para no ampliar el alcance.
-- La orientación del manifest es `portrait` (layout móvil ya validado en
-  vertical). Si se quiere permitir landscape para los mapas, cambiarla a `any`
-  y volver a validar el layout en horizontal.
+- La orientación del manifest es `any`: el editor de planos (`/almacenamiento`)
+  se puede rotar a horizontal. El layout de esa pantalla en landscape está
+  resuelto en `src/styles/almacenamiento-landscape.css` (documento de una sola
+  pantalla, barras compactas, lienzo + visor lado a lado al 100% del alto útil);
+  el resto de las pantallas sigue con su layout móvil vertical.
 - Botón ATRÁS del hardware: vuelve de pantalla; en la raíz minimiza la app
   (requiere `@capacitor/app` solo si se usa Capacitor; en TWA lo maneja Chrome).
 - `/escanear`: debe pedir permiso de cámara y mostrar el feed.
@@ -321,7 +323,7 @@ Se enlazan desde el footer de la app y deben declararse en Play Console
 
 ### 8.4 Checklist antes de subir el AAB
 
-- [ ] `manifest.json` con `display: standalone`, `orientation: portrait`,
+- [ ] `manifest.json` con `display: standalone`, `orientation: any`,
       iconos 512 + maskable y `theme_color` `#8B4513`.
 - [x] `/.well-known/assetlinks.json` respondiendo 200 con la huella SHA-256 real
       (`78:66:85:A8:...:97:DF:EC`, la de PWABuilder).

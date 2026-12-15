@@ -7,7 +7,7 @@
   "scope": "https://eeestok.app/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#F3DFBD",
   "theme_color": "#8B4513",
   "lang": "es-AR",
