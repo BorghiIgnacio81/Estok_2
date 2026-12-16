@@ -12,10 +12,10 @@
 
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AuthGuard from '../components/AuthGuard.astro';
-// CORTINA DE CARGA INICIAL (overlay opaco + folklore circular animado):
-// exclusiva de esta vista. Desmontaje y fallback de 3 s en
-// lib/almacenamientoCortinaCarga.ts; estilos en styles/almacenamiento-cortina-carga.css.
-import CortinaCargaAlmacenamiento from '../components/CortinaCargaAlmacenamiento.astro';
+// La CORTINA DE CARGA INICIAL es ahora GLOBAL (layouts/BaseLayout.astro →
+// components/CortinaCarga.astro). En esta pantalla se retira cuando el tablero
+// oculta #loadingState (señal observada por lib/layout/cortinaCarga.ts) o por
+// el fallback obligatorio de 2,5 s; no hay que montar nada extra acá.
 import OnboardingBienvenida from '../components/OnboardingBienvenida.astro';
 import LoadingState from '../components/LoadingState.astro';
 import ErrorState from '../components/ErrorState.astro';
@@ -102,10 +102,7 @@ import '../styles/almacenamiento-bandeja-colapsable.css';
 <AuthGuard />
 
 <BaseLayout title="Estok - Almacenamiento | Inventario">
-  <!-- Cortina de carga inicial: tapa el primer frame hasta que el tablero
-       termina de cargar (o hasta el fallback de 3 s). Se elimina del DOM al
-       cerrarse; no bloquea el scroll del documento. -->
-  <CortinaCargaAlmacenamiento />
+  <!-- La cortina de carga la monta BaseLayout (global). Acá no se duplica. -->
 
   <!-- Asistente de Bienvenida (primer inicio): sin Estok asignado, la pantalla
        completa del asistente reemplaza al panel ordinario (data-estok-panel). -->

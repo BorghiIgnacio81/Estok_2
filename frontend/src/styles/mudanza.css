@@ -269,16 +269,8 @@
 /* =============================================================================
    CONGELADO DEL VIEWPORT EN MÓVIL (mientras la mudanza está activa)
    -----------------------------------------------------------------------------
-   El contenedor medido por JS ocupa exactamente el alto útil, y el <body> queda
-   bloqueado: la página completa NO se desplaza (nada de "tirar" el layout con
-   el dedo). Todo el paneo táctil queda delegado a cada panel, que mantiene su
-   propia inercia (`-webkit-overflow-scrolling: touch`) y su propio overscroll.
-   La clase la agrega/quita `mudanza.astro` según el ancho real del dispositivo.
+   Se retiró el bloqueo del <body> (`overflow: hidden` + `height: 100%`): el
+   documento conserva su scroll vertical nativo (styles/global.css) y el layout
+   de una sola pantalla lo garantiza el contenedor medido por JS en
+   mudanza.astro, cuyos paneles internos siguen con su propia inercia táctil.
    ============================================================================= */
-@media (max-width: 767px) {
-  body.mudanza-scroll-lock {
-    overflow: hidden;
-    overscroll-behavior: none;
-    height: 100%;
-  }
-}

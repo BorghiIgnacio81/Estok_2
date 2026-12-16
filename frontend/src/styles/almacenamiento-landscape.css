@@ -48,8 +48,12 @@
   html:has(#seccionCascada) body {
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
+    /* min-height (no height): el cuerpo ocupa al menos la pantalla completa y
+       puede crecer si el contenido no entra → el scroll nativo nunca se
+       bloquea (antes `height: 100dvh` recortaba el alto del contenido). */
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto;
     overflow-x: hidden;
     overflow-y: auto;
   }

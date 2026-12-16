@@ -15,7 +15,7 @@
 // en el frontend. Esto fuerza al browser a detectar un nuevo Service Worker
 // y descargar los assets frescos desde la red.
 // =============================================================================
-const CACHE_VERSION = 22;
+const CACHE_VERSION = 23;
 
 // =============================================================================
 // BUILD ID DINÁMICO → INVALIDACIÓN AUTOMÁTICA DE LA CACHÉ DE ASSETS

@@ -141,23 +141,35 @@ html.is-standalone body {
 }
 
 /* =============================================================================
-   FLUJO NORMAL: SCROLL VERTICAL SIEMPRE DISPONIBLE (html / body)
+   SCROLL TÁCTIL GLOBAL (html / body / main)
    -----------------------------------------------------------------------------
-   En flujo normal el documento scrollea en vertical en TODOS los tamaños y
-   orientaciones: `html` y `body` no deben heredar `overflow: hidden` ni
-   `touch-action: none` residuales. Se usa `!important` para que ninguna hoja
-   de la vista pueda congelar el scroll táctil de forma accidental.
-   Los bloqueos LEGÍTIMOS quedan EXCLUIDOS con `:not()`:
-     · `estok-resize-lock` (estirado in-place en curso, ver bloque siguiente),
-     · modales con `gve-bloqueo-scroll` / `mudanza-scroll-lock` /
-       `.overflow-hidden` o `overflow` inline (minimapa de ubicación).
+   El documento scrollea en vertical SIEMPRE, en todos los tamaños y
+   orientaciones (incluida la TWA/PWA en Android e iOS). Reglas:
+     · `html` y `body` NUNCA restringen la altura del contenido (height: auto)
+       ni bloquean el scroll con `overflow: hidden` / `touch-action: none`.
+     · `!important` garantiza que ninguna hoja de vista pueda congelar el scroll
+       táctil de forma accidental (ni una clase residual de un modal).
+     · El ÚNICO bloqueo legítimo que sobrevive es el de un gesto REAL de
+       redimensión en curso (`estok-resize-lock` + pieza en gesto, ver bloque
+       siguiente): gana por especificidad al llevar más selectores.
+     · `min-height` usa dvh (viewport DINÁMICO) con fallback vh: en móvil con la
+       barra del navegador visible no aparece scroll fantasma al final.
    ============================================================================= */
-html:not(.estok-resize-lock) {
+html,
+body {
   overflow-y: auto !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: auto !important;
+  -webkit-overflow-scrolling: touch;
 }
 
-html:not(.estok-resize-lock) body:not(.gve-bloqueo-scroll):not(.mudanza-scroll-lock):not(.overflow-hidden):not([style*="overflow: hidden"]):not([style*="overflow:hidden"]) {
-  overflow-y: auto !important;
+/* El contenedor principal crece con su contenido y nunca recorta el flujo
+   vertical (el scroll lo resuelve el documento). */
+main {
+  height: auto;
+  overflow: visible;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* =============================================================================

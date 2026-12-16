@@ -66,11 +66,12 @@ import '../styles/mudanza-mapa.css';
     <!-- ================================================================
          GRILLA SIMÉTRICA DE DOS COLUMNAS (SIEMPRE lado a lado, también en
          móvil): Origen a la izquierda, Destino a la derecha.
-         MÓVIL: el padre queda CONGELADO (h-screen + overflow-hidden) para que
-         el <body> no se mueva y el gesto lo resuelva cada panel. `max-h-full`
+         MÓVIL: el padre queda CONGELADO (h-screen + overflow-hidden) con el
+         alto útil medido por JS y el gesto lo resuelve cada panel. `max-h-full`
          evita que las columnas se recorten por debajo del viewport (causa del
-         scroll "trabado"). DESKTOP: `md:h-auto md:overflow-visible` devuelve el
-         flujo natural del documento.
+         scroll "trabado"). El <body> NO se bloquea (scroll nativo disponible).
+         DESKTOP: `md:h-auto md:overflow-visible` devuelve el flujo natural del
+         documento.
          ================================================================ -->
     <div id="mudanzaMain"
       class="relative hidden grid h-screen max-h-full grid-cols-2 gap-2 overflow-hidden sm:gap-4 lg:gap-8 md:h-auto md:max-h-none md:overflow-visible">
@@ -332,17 +333,15 @@ import '../styles/mudanza-mapa.css';
     function ajustarViewportMovil(): void {
       if (!soloMovil()) {
         paginaMudanza.style.height = '';
-        document.body.classList.remove('mudanza-scroll-lock');
         return;
       }
       // Offset DOCUMENTAL de la cabecera real (estable aunque ya haya scroll).
       const cabeceraReal = paginaMudanza.getBoundingClientRect().top + window.scrollY;
       const altoUtil = Math.max(320, Math.round(window.innerHeight - cabeceraReal));
       paginaMudanza.style.height = `${altoUtil}px`;
-      if (!document.body.classList.contains('mudanza-scroll-lock')) {
-        window.scrollTo(0, 0); // al congelar, el layout arranca desde arriba
-        document.body.classList.add('mudanza-scroll-lock');
-      }
+      // El <body> ya NO se bloquea: el scroll vertical nativo queda siempre
+      // disponible (styles/global.css). El alto medido mantiene el layout de
+      // una sola pantalla con paneles internos con inercia propia.
     }
 
     window.addEventListener('resize', ajustarViewportMovil);

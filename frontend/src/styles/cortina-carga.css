@@ -1,14 +1,16 @@
 /* =============================================================================
-   ALMACENAMIENTO · CORTINA DE CARGA INICIAL (Loading Overlay)
+   CORTINA DE CARGA GLOBAL (Loading Overlay)
    -----------------------------------------------------------------------------
-   Se monta SÓLO en src/pages/almacenamiento.astro (componente
-   components/CortinaCargaAlmacenamiento.astro). Tapa el primer frame con fondo
-   opaco #F3DFBD mientras el tablero carga los espacios del Estok y se retira
-   cuando el lienzo termina (o por el fallback de 3 s, ver
-   lib/almacenamientoCortinaCarga.ts).
+   Se monta en layouts/BaseLayout.astro (components/CortinaCarga.astro) para que
+   se ejecute en TODAS las rutas del shell: /, /almacenamiento, /objetos,
+   /decisiones, etc. Tapa el primer frame con fondo opaco #F3DFBD mientras la
+   página termina de cargar; el marco circular de 140 × 140 muestra la
+   panorámica /icons/bannerEspera.jpg desplazándose en bucle (derecha → izquierda).
+   El retiro (fade out + fallback obligatorio de 2,5 s) vive en
+   lib/layout/cortinaCarga.ts.
    ============================================================================= */
 
-.cortina-carga-almacenamiento {
+.cortina-carga {
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -16,11 +18,11 @@
   align-items: center;
   justify-content: center;
   background-color: #F3DFBD;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.3s ease;
 }
 
 /* Desmontaje visual: invisible e inerte mientras se retira del DOM. */
-.cortina-carga-almacenamiento.cortina-carga-oculta {
+.cortina-carga.cortina-carga-oculta {
   opacity: 0;
   pointer-events: none;
 }
