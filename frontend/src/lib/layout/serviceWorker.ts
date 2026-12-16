@@ -11,6 +11,8 @@
 // EL AVISO VISUAL NO SE DIBUJA ACÁ: lo centraliza `actualizacionDisponible.ts`
 // (singleton), compartido con `redeploy.ts`. Acá sólo se decide SI corresponde
 // avisar, evitando el bucle de actualización:
+//   · PRIMERA instalación limpia (sin `navigator.serviceWorker.controller`
+//     previo) → se registra en silencio, sin cartel ni listeners de cambio;
 //   · si la página ya está controlada por el SW actualizado → no se avisa;
 //   · si el bundle de la página ya es el del SW waiting → se activa en
 //     silencio (sin cartel ni recarga);
@@ -96,6 +98,16 @@ function avisarActualizacionDisponible(registro: ServiceWorkerRegistration): voi
 // =============================================================================
 
 if ('serviceWorker' in navigator) {
+  // ¿La página YA estaba controlada por un Service Worker ANTES de registrar?
+  //   · true  → hay una versión anterior activa: los cambios del SW se avisan.
+  //   · false → PRIMERA instalación limpia (usuario nuevo): se registra en
+  //     silencio, sin listeners de cambio ni verificación periódica, para no
+  //     mostrar el cartel de «nueva versión» en el primer ingreso.
+  // El chequeo va ANTES de registrar: `sw.js` hace `clients.claim()` en su
+  // `activate`, así que consultar `controller` después haría que la primera
+  // instalación se confunda con una actualización.
+  const habiaControlador = Boolean(navigator.serviceWorker.controller);
+
   // El SW nuevo tomó el control (después de `SKIP_WAITING`): recargamos UNA
   // sola vez para que el usuario vea la versión nueva. Sólo si el usuario
   // aceptó, para no recargar por sorpresa cuando la activación la dispara otro
@@ -112,6 +124,11 @@ if ('serviceWorker' in navigator) {
       updateViaCache: 'none',
     })
     .then((registration) => {
+      // Primera instalación (sin controller previo): registro silencioso. No se
+      // escuchan cambios ni se avisa nada; en la próxima carga la página ya
+      // estará controlada por el SW y entrará por la rama normal de abajo.
+      if (!habiaControlador) return;
+
       // Cuando el navegador detecta que sw.js cambió (URL `?v=` distinta),
       // instala el nuevo SW y lo deja en `waiting`: ahí se avisa al usuario.
       registration.addEventListener('updatefound', () => {
