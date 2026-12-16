@@ -1,0 +1,33 @@
+---
+// =============================================================================
+// COMPONENTE: CortinaCargaAlmacenamiento
+// Overlay opaco de carga inicial EXCLUSIVO de /almacenamiento.
+// Fondo #F3DFBD + marco circular 140 × 140 con la panorámica
+// /icons/bannerEspera.jpg deslizándose en bucle (derecha → izquierda).
+// El desmontaje y el fallback de 3 s viven en
+// src/lib/almacenamientoCortinaCarga.ts.
+// =============================================================================
+import '../styles/almacenamiento-cortina-carga.css';
+---
+
+<div
+  id="cortinaCargaAlmacenamiento"
+  class="cortina-carga-almacenamiento"
+  role="status"
+  aria-live="polite"
+  aria-label="Cargando almacenamiento"
+>
+  <div class="cortina-carga-marco" aria-hidden="true">
+    <div class="cortina-carga-pista">
+      <img class="cortina-carga-banner" src="/icons/bannerEspera.jpg" alt="" draggable="false" />
+      <!-- Segunda copia idéntica: hace continuo el bucle translateX(0 → -50%). -->
+      <img class="cortina-carga-banner" src="/icons/bannerEspera.jpg" alt="" draggable="false" />
+    </div>
+  </div>
+</div>
+
+<script>
+  import { iniciarCortinaCargaAlmacenamiento } from '../lib/almacenamientoCortinaCarga';
+
+  iniciarCortinaCargaAlmacenamiento();
+</script>

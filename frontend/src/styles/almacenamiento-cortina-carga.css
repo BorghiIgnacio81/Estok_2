@@ -1,0 +1,71 @@
+/* =============================================================================
+   ALMACENAMIENTO · CORTINA DE CARGA INICIAL (Loading Overlay)
+   -----------------------------------------------------------------------------
+   Se monta SÓLO en src/pages/almacenamiento.astro (componente
+   components/CortinaCargaAlmacenamiento.astro). Tapa el primer frame con fondo
+   opaco #F3DFBD mientras el tablero carga los espacios del Estok y se retira
+   cuando el lienzo termina (o por el fallback de 3 s, ver
+   lib/almacenamientoCortinaCarga.ts).
+   ============================================================================= */
+
+.cortina-carga-almacenamiento {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #F3DFBD;
+  transition: opacity 0.25s ease;
+}
+
+/* Desmontaje visual: invisible e inerte mientras se retira del DOM. */
+.cortina-carga-almacenamiento.cortina-carga-oculta {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Marco circular de 140 × 140 con borde marrón de marca. */
+.cortina-carga-marco {
+  position: relative;
+  box-sizing: border-box;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid #8B4513;
+  background-color: #F3DFBD;
+}
+
+/* Pista con DOS copias de la panorámica: al desplazar -50% la segunda copia
+   ocupa exactamente el lugar de la primera → bucle continuo sin salto. */
+.cortina-carga-pista {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  display: flex;
+  flex-wrap: nowrap;
+  animation: cortina-carga-deslizar 7s linear infinite;
+  will-change: transform;
+}
+
+.cortina-carga-banner {
+  display: block;
+  flex: 0 0 auto;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@keyframes cortina-carga-deslizar {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}

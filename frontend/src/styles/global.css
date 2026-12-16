@@ -141,6 +141,26 @@ html.is-standalone body {
 }
 
 /* =============================================================================
+   FLUJO NORMAL: SCROLL VERTICAL SIEMPRE DISPONIBLE (html / body)
+   -----------------------------------------------------------------------------
+   En flujo normal el documento scrollea en vertical en TODOS los tamaños y
+   orientaciones: `html` y `body` no deben heredar `overflow: hidden` ni
+   `touch-action: none` residuales. Se usa `!important` para que ninguna hoja
+   de la vista pueda congelar el scroll táctil de forma accidental.
+   Los bloqueos LEGÍTIMOS quedan EXCLUIDOS con `:not()`:
+     · `estok-resize-lock` (estirado in-place en curso, ver bloque siguiente),
+     · modales con `gve-bloqueo-scroll` / `mudanza-scroll-lock` /
+       `.overflow-hidden` o `overflow` inline (minimapa de ubicación).
+   ============================================================================= */
+html:not(.estok-resize-lock) {
+  overflow-y: auto !important;
+}
+
+html:not(.estok-resize-lock) body:not(.gve-bloqueo-scroll):not(.mudanza-scroll-lock):not(.overflow-hidden):not([style*="overflow: hidden"]):not([style*="overflow:hidden"]) {
+  overflow-y: auto !important;
+}
+
+/* =============================================================================
    BLOQUEO DEL DOCUMENTO DURANTE UNA REDIMENSIÓN (isResizing)
    -----------------------------------------------------------------------------
    `iniciarBloqueoResize()` (lib/bloqueoScrollGesto.ts) agrega esta clase en
