@@ -154,13 +154,34 @@ html.is-standalone body {
        No se usa `manipulation` ni `pan-x` en `html`/`body`/`main`/contenedores
        de layout: con un `touch-action` restrictivo en la raíz el WebView/TWA
        deja el documento inmóvil con un dedo (sólo responde con dos).
-     · `overflow-x: hidden !important` evita el desplazamiento lateral por
-       rebote sin afectar al scroll vertical.
+       Prueba de que `pan-y` en la raíz NO bloquea: todo modal (`fixed
+       inset-0 overflow-y-auto`) es descendiente de `html > body`, así que el
+       gesto del modal intersecta el MISMO `pan-y` y sin embargo scrollea.
+     · UN SOLO CONTENEDOR DE SCROLL: el VIEWPORT (lo resuelve `html`, cuyo
+       `overflow` se propaga al viewport). `body` queda con `overflow: visible`
+       a propósito: con `overflow-x: hidden` + `overflow-y: auto` el body pasa a
+       ser un contenedor de scroll propio de altura `auto` (scroller sin rango);
+       el hit-test del dedo lo encuentra ANTES que el viewport, retiene el gesto
+       en una caja que no puede desplazarse y la página deja de scrollear al
+       cerrar cualquier modal. Ese era el bug: adentro del modal se scrollea su
+       propio scroller, afuera el gesto moría en el body.
+     · `overflow-x` se recorta SÓLO en la raíz: `hidden` como fallback para
+       WebView viejos (Safari < 16 / Chrome < 90) y `clip` en los modernos
+       (`clip` no crea contenedor de scroll ni afecta el desplazamiento
+       vertical).
+     · NO se declara `-webkit-overflow-scrolling: touch` en la raíz: es una
+       propiedad legacy de iOS 12 que convierte a `html`/`body` en regiones de
+       scroll compuestas. Los modales que sí funcionan tampoco la usan.
      · `main`, `#app` y `.layout-container` usan `overflow: visible` +
        `height: auto`: el flujo vertical lo resuelve el documento, nunca un
        envoltorio que recorte el contenido.
      · `!important` garantiza que ninguna hoja de vista pueda congelar el scroll
        táctil de forma accidental (ni una clase residual de un modal).
+     · El cierre de CADA modal invoca `restaurarScrollNativo()`
+       (lib/scrollNativo.ts): retira clases residuales de bloqueo y reafirma
+       en línea `overflow: auto` + `touch-action: pan-y` en body y html (el
+       `!important` de acá manda sobre esos estilos en línea, así que nunca
+       rompen el layout).
      · El ÚNICO bloqueo legítimo que sobrevive es el de un gesto REAL de
        redimensión en curso (`estok-resize-lock` + pieza en gesto, ver bloque
        siguiente): gana por especificidad al llevar más selectores.
@@ -170,12 +191,31 @@ html.is-standalone body {
 html,
 body {
   touch-action: pan-y !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
   height: auto !important;
   min-height: 100vh;
   min-height: 100dvh;
-  -webkit-overflow-scrolling: touch;
+}
+
+/* La raíz ES el scroller del documento (su overflow se aplica al viewport). */
+html {
+  overflow-y: auto !important;
+  overflow-x: hidden !important; /* fallback WebView sin `clip` (Safari < 16) */
+}
+
+/* `@supports` explícito: el minificador de CSS colapsa dos declaraciones
+   `overflow-x` seguidas y dejaría sólo `clip` (invalidándose en WebView
+   viejos, que quedarían sin recorte lateral). Con el bloque condicional ambos
+   caminos sobreviven en el bundle final. */
+@supports (overflow-x: clip) {
+  html {
+    overflow-x: clip !important;
+  }
+}
+
+/* `body` NO es contenedor de scroll: así el gesto vertical siempre llega al
+   viewport (mismo recorrido que hace hoy el dedo dentro de un modal). */
+body {
+  overflow: visible !important;
 }
 
 /* El contenedor principal (y cualquier envoltorio de app) crece con su
@@ -187,8 +227,7 @@ main,
 .layout-container {
   overflow: visible !important;
   height: auto !important;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  touch-action: pan-y !important;
 }
 
 /* =============================================================================

@@ -14,9 +14,10 @@
 //   · El contexto geográfico (ubicaciones + contenedores + grilla del Estok)
 //     se pide a la fuente ÚNICA (rutaCajaMinimapas.cargarContextoRutaCaja,
 //     idempotente). Sin contexto el modal muestra su aviso, nunca un plano falso.
-//   · MÓVIL: hoja inferior a pantalla completa, objetivos táctiles de 44px,
-//     cierre por toque en el fondo / botón / tecla Escape y bloqueo del scroll
-//     del documento mientras está abierto.
+//   · MÓVIL: hoja inferior a pantalla completa, objetivos táctiles de 44px y
+//     cierre por toque en el fondo / botón / tecla Escape. El scroll del
+//     documento NUNCA se congela (contrato táctil de styles/global.css); al
+//     cerrar se restaura explícitamente con lib/scrollNativo.ts.
 // Auth: no hace fetch propio ni define headers (regla del proyecto).
 // =============================================================================
 
@@ -26,6 +27,7 @@ import {
 } from './minimapaUbicacionVista';
 import type { DatosMinimapaUbicacion } from './minimapaUbicacionVista';
 import { cargarContextoRutaCaja } from '../rutaCajaMinimapas';
+import { restaurarScrollNativo } from '../scrollNativo';
 
 /** id del overlay (único en el documento). */
 const ID_MODAL = 'modalMinimapaUbicacion';
@@ -36,8 +38,6 @@ const ATRIBUTO_DISPARADOR = 'data-minimapa-ubicacion';
 let inicializado = false;
 /** Elemento que tenía el foco antes de abrir (se restaura al cerrar). */
 let focoPrevio: HTMLElement | null = null;
-/** Scroll del documento previo al bloqueo (se restaura al cerrar). */
-let overflowPrevio = '';
 
 /** Lee el payload de la celda «Ubicación» desde los `data-*` del disparador. */
 function datosDeDisparador(disparador: HTMLElement): DatosMinimapaUbicacion {
@@ -53,20 +53,6 @@ function datosDeDisparador(disparador: HTMLElement): DatosMinimapaUbicacion {
   };
 }
 
-/** Bloquea el scroll del documento (evita el «fondo movedizo» en móvil). */
-function bloquearScroll(): void {
-  if (typeof document === 'undefined') return;
-  overflowPrevio = document.body.style.overflow;
-  document.body.style.overflow = 'hidden';
-}
-
-/** Restaura el scroll tal como estaba antes de abrir el modal. */
-function restaurarScroll(): void {
-  if (typeof document === 'undefined') return;
-  document.body.style.overflow = overflowPrevio;
-  overflowPrevio = '';
-}
-
 /** Escape cierra el modal (accesibilidad de teclado). */
 function alPresionarEscape(evento: KeyboardEvent): void {
   if (evento.key === 'Escape') {
@@ -75,13 +61,15 @@ function alPresionarEscape(evento: KeyboardEvent): void {
   }
 }
 
-/** Cierra el modal y devuelve el foco (y el scroll) al estado anterior. */
+/** Cierra el modal y devuelve el foco (y el scroll nativo) al documento. */
 export function cerrarModalMinimapaUbicacion(): void {
   const overlay = document.getElementById(ID_MODAL);
   if (!overlay) return;
+  // Overlay eliminado físicamente del DOM: no queda capa capturando toques.
   overlay.remove();
   document.removeEventListener('keydown', alPresionarEscape);
-  restaurarScroll();
+  // body/html recuperan el scroll vertical nativo de un solo dedo.
+  restaurarScrollNativo();
   focoPrevio?.focus?.();
   focoPrevio = null;
 }
@@ -131,7 +119,6 @@ export async function abrirModalMinimapaUbicacion(
     + panelMinimapaUbicacionHtml(construirVistaMinimapaUbicacion(datos));
 
   document.body.appendChild(overlay);
-  bloquearScroll();
   enlazarCierres(overlay);
   document.addEventListener('keydown', alPresionarEscape);
 

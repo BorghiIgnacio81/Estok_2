@@ -27,6 +27,7 @@ import { cargarUsuariosEstok } from '../../lib/catalogosEstok';
 import { usuarioActualId } from '../../lib/decisionesPropiedad';
 import { escapeHtml } from '../../lib/escapeHtml';
 import { showToast } from '../../lib/toast';
+import { restaurarScrollNativo } from '../../lib/scrollNativo';
 
 /** Objeto mínimo necesario para registrar la donación. */
 export interface ObjetoDonacion {
@@ -71,7 +72,8 @@ const ID_RAIZ = 'modalDonacionRaiz';
 /** Quita cualquier instancia previa (el modal es único en el documento). */
 function limpiarInstancia(): void {
   document.getElementById(ID_RAIZ)?.remove();
-  document.body.classList.remove('overflow-hidden');
+  // Overlay fuera del DOM + body/html de vuelta al scroll nativo (1 dedo).
+  restaurarScrollNativo();
 }
 
 /** Botón de pestaña (estado activo/inactivo con las clases Tailwind del modal). */
@@ -180,7 +182,6 @@ export function abrirModalDonacion(opciones: OpcionesModalDonacion): void {
   raiz.setAttribute('aria-labelledby', 'donacionTitulo');
   raiz.innerHTML = htmlModal(opciones.objeto);
   document.body.appendChild(raiz);
-  document.body.classList.add('overflow-hidden');
 
   let pestana: PestanaDonacion = 'usuario';
   let modoEnvio = '';

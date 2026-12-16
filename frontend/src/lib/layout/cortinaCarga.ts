@@ -10,8 +10,9 @@
 //      respeta la señal real del tablero: se espera a que #loadingState reciba
 //      `hidden` (mismo contrato que tenía la cortina exclusiva de esa pantalla).
 //   2. FALLBACK OBLIGATORIO (2500 ms): se elimina la cortina y se fuerza
-//      `document.body.style.overflow = 'auto'` sin importar el estado de la
-//      página, para garantizar que el usuario JAMÁS quede bloqueado.
+//      `document.body.style.overflow = 'visible'` (el viewport es el único
+//      scroller; ver styles/global.css) sin importar el estado de la página,
+//      para garantizar que el usuario JAMÁS quede bloqueado.
 //
 //   REMOCIÓN DEL DOM (causa raíz del scroll trabado en móvil): un overlay
 //   `position: fixed; inset: 0; z-index: 9999` con `opacity: 0` que permanece
@@ -71,7 +72,9 @@ export function iniciarCortinaCarga(): void {
       window.setTimeout(() => cortina.remove(), MS_TRANSICION);
     }
     // RED DE SEGURIDAD: pase lo que pase, el scroll del documento queda libre.
-    if (document.body) document.body.style.overflow = 'auto';
+    // `body` vuelve a `visible`: el único contenedor de scroll del flujo normal
+    // es el viewport (ver styles/global.css, «SCROLL TÁCTIL GLOBAL»).
+    if (document.body) document.body.style.overflow = 'visible';
   };
 
   const cerrarAlCargar = (): void => cerrar();

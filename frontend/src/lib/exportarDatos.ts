@@ -20,6 +20,8 @@
 import { API_BASE_URL, getAuthHeaders } from '../services/auth';
 // Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
 import { el } from './dom';
+// Red de seguridad de scroll al cerrar el modal (fuente única).
+import { restaurarScrollNativo } from './scrollNativo';
 
 // -----------------------------------------------------------------------------
 // Ids del markup (components/objetos/ModalExportarDatos.astro)
@@ -55,10 +57,12 @@ function hoy(): string {
 // -----------------------------------------------------------------------------
 function mostrarModal(visible: boolean): void {
   const modal = el(MODAL);
+  // Al cerrar: el documento recupera SIEMPRE su scroll vertical nativo
+  // (se llama aunque el markup del modal no esté montado en la página).
+  if (!visible) restaurarScrollNativo();
   if (!modal) return;
   modal.classList.toggle('hidden', !visible);
   modal.classList.toggle('flex', visible);
-  document.body.classList.toggle('overflow-hidden', visible);
 }
 
 function estaAbierto(): boolean {

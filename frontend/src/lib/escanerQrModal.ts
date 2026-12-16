@@ -30,6 +30,7 @@ import {
 } from './escanerQrResultado';
 import { consultarQrEliminado } from './escanerQrEliminados';
 import { abrirEditorCaja } from './escanerQrEditor';
+import { restaurarScrollNativo } from './scrollNativo';
 
 /** Referencias del markup del modal (components/escaner/EscanerQrModal.astro). */
 interface RefsModal {
@@ -274,8 +275,10 @@ async function escanearArchivo(file: File): Promise<void> {
 
 function abrirModal(): void {
   if (!ui) return;
+  // Contrato táctil: abrir el modal NO congela el documento (html/body siguen
+  // con `overflow-y: auto; touch-action: pan-y` de styles/global.css).
+  ui.modal.style.display = '';
   ui.modal.classList.remove('hidden');
-  document.body.classList.add('overflow-hidden');
   void iniciarCamara();
 }
 
@@ -285,7 +288,14 @@ function cerrarModal(): void {
   procesando = false;
   limpiarResultado();
   ui.modal.classList.add('hidden');
-  document.body.classList.remove('overflow-hidden');
+  // `display:none` en línea: garantiza que el overlay `fixed inset-0` NO quede
+  // flotando como capa invisible capturando los toques (en Tailwind v4 una
+  // utilidad de display podría ganarle a `.hidden`; mismo criterio que
+  // lib/pwaDeteccion.ts y lib/layout/cortinaCarga.ts).
+  ui.modal.style.display = 'none';
+  // Red de seguridad OBLIGATORIA: body/html recuperan el scroll nativo de un
+  // solo dedo (quita clases residuales + overflow:auto + touch-action:pan-y).
+  restaurarScrollNativo();
 }
 
 /**

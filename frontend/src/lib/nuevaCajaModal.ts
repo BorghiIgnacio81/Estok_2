@@ -27,6 +27,8 @@
 
 import { API_BASE_URL, enviarFormData, getAuthHeaders } from '../services/auth';
 import { showToast } from './toast';
+// Red de seguridad de scroll al cerrar el modal (fuente única).
+import { restaurarScrollNativo } from './scrollNativo';
 // LATIDO ÚNICO DEL INVENTARIO: evento local + marca cross-tab (localStorage).
 import { notificarObjetosCambiados } from './latidoInventario';
 // DTOs de Ubicación: contrato ÚNICO en src/types/dominio.ts.
@@ -185,6 +187,8 @@ export function cerrarModalNuevaCaja(): void {
   // Al cerrar se descarta cualquier archivo elegido: la próxima apertura es limpia.
   limpiarFoto();
   mostrarError(null);
+  // body/html recuperan el scroll vertical nativo de un solo dedo.
+  restaurarScrollNativo();
 }
 
 

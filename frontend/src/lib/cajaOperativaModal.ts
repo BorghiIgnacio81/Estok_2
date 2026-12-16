@@ -9,6 +9,7 @@
 
 import { escapeHtml } from './mapaJerarquico';
 import type { ApiError } from './api';
+import { restaurarScrollNativo } from './scrollNativo';
 
 const ID_OVERLAY = 'cajaOperativaOverlay';
 
@@ -21,6 +22,8 @@ function alPresionarEscape(evento: KeyboardEvent): void {
 export function cerrarOverlay(): void {
   document.getElementById(ID_OVERLAY)?.remove();
   document.removeEventListener('keydown', alPresionarEscape);
+  // Overlay fuera del DOM + body/html de vuelta al scroll vertical nativo.
+  restaurarScrollNativo();
 }
 
 /**

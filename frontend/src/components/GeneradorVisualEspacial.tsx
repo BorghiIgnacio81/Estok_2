@@ -19,6 +19,7 @@
 // =============================================================================
 
 import { crearLienzoAjuste } from '../lib/generadorVisualEspacial/lienzoAjuste';
+import { restaurarScrollNativo } from '../lib/scrollNativo';
 import {
   configuracionDeNivel,
   geometriaSugerida,
@@ -62,7 +63,9 @@ const ID_RAIZ = 'gveRaiz';
 /** Quita cualquier instancia previa (el modal es único en el documento). */
 function limpiarInstancia(): void {
   document.getElementById(ID_RAIZ)?.remove();
-  document.body.classList.remove('gve-bloqueo-scroll');
+  // Overlay fuera del DOM + body/html de vuelta al scroll nativo (1 dedo):
+  // retira `gve-bloqueo-scroll` y fija overflow:auto / touch-action:pan-y.
+  restaurarScrollNativo();
 }
 
 /**
@@ -91,8 +94,9 @@ export function abrirGeneradorVisualEspacial(opciones: OpcionesGeneradorVisualEs
 
   function cerrar(): void {
     document.removeEventListener('keydown', alTeclear);
-    document.body.classList.remove('gve-bloqueo-scroll');
     raiz.remove();
+    // Overlay fuera del DOM + body/html de vuelta al scroll vertical nativo.
+    restaurarScrollNativo();
   }
 
   function alTeclear(ev: KeyboardEvent): void {

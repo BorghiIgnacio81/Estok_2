@@ -23,6 +23,8 @@
 import { showToast } from './toast';
 // Acceso al DOM: helper ÚNICO del frontend (lib/dom.ts), sin copias locales.
 import { el } from './dom';
+// Red de seguridad de scroll al cerrar el modal (fuente única).
+import { restaurarScrollNativo } from './scrollNativo';
 import {
   ETIQUETAS_POR_HOJA,
   SESION_EXPIRADA,
@@ -91,9 +93,10 @@ function limpiarError(): void {
 
 function mostrar(visible: boolean): void {
   const modal = el(IDS.modal);
+  // Al cerrar: el documento recupera SIEMPRE su scroll vertical nativo.
+  if (!visible) restaurarScrollNativo();
   if (!modal) return;
   modal.classList.toggle('hidden', !visible);
-  document.body.classList.toggle('overflow-hidden', visible);
   if (!visible && ui) limpiarError();
 }
 
