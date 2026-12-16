@@ -1,10 +1,11 @@
 ---
 // =============================================================================
 // COMPONENTE: CortinaCarga
-// Overlay opaco de carga inicial GLOBAL (montado en layouts/BaseLayout.astro).
-// Fondo #F3DFBD + marco circular 140 × 140 con la panorámica
-// /icons/bannerEspera.jpg deslizándose en bucle (derecha → izquierda).
-// El desmontaje y el fallback obligatorio de 2,5 s viven en
+// Overlay de carga inicial GLOBAL (montado en layouts/BaseLayout.astro).
+// Fondo traslúcido (rgba + backdrop blur) + marco circular (150 × 150 móvil /
+// 220 × 220 escritorio) con la panorámica /icons/bannerEspera.jpg deslizándose
+// en bucle (derecha → izquierda).
+// El desmontaje (remoción del DOM) y el fallback obligatorio de 2,5 s viven en
 // src/lib/layout/cortinaCarga.ts.
 // =============================================================================
 import '../styles/cortina-carga.css';

@@ -12,6 +12,13 @@
 //   2. FALLBACK OBLIGATORIO (2500 ms): se elimina la cortina y se fuerza
 //      `document.body.style.overflow = 'auto'` sin importar el estado de la
 //      página, para garantizar que el usuario JAMÁS quede bloqueado.
+//
+//   REMOCIÓN DEL DOM (causa raíz del scroll trabado en móvil): un overlay
+//   `position: fixed; inset: 0; z-index: 9999` con `opacity: 0` que permanece
+//   en el DOM sigue capturando `touchstart`/`touchmove` en TWA/PWA y bloquea el
+//   desplazamiento de la página. Por eso al cerrar se aplica la clase
+//   `cortina-carga-oculta` (display:none !important + pointer-events:none
+//   !important) y el nodo se REMUEVE del DOM con `.remove()`.
 // =============================================================================
 
 /** Id del overlay estático (components/CortinaCarga.astro). */
@@ -23,13 +30,13 @@ const ID_LOADING = 'loadingState';
 /** Ancla de /almacenamiento: habilita la espera de su señal real de tablero. */
 const ID_ANCLA_ALMACENAMIENTO = 'seccionCascada';
 
-/** Clase CSS que aplica `opacity: 0; pointer-events: none;`. */
+/** Clase CSS que aplica `display: none !important; pointer-events: none !important;`. */
 const CLASE_OCULTA = 'cortina-carga-oculta';
 
 /** Tiempo máximo de vida de la cortina (ms). */
 const MS_FALLBACK = 2500;
 
-/** Duración del fade de salida (ms) — algo mayor que la transición CSS. */
+/** Margen antes de la remoción física del nodo (ms). */
 const MS_TRANSICION = 320;
 
 /**
@@ -45,8 +52,10 @@ export function iniciarCortinaCarga(): void {
   let fallback = 0;
 
   /**
-   * Cierra la cortina. `inmediato` (fallback) la elimina sin esperar el fade.
-   * Siempre deja el documento con scroll táctil disponible.
+   * Cierra la cortina. `inmediato` (fallback) la elimina en el acto.
+   * En ambos caminos el overlay queda inerte al instante (display:none +
+   * pointer-events:none vía clase) y se REMUEVE del DOM: nunca queda un
+   * `fixed inset:0` fantasma capturando los toques en móvil.
    */
   const cerrar = (inmediato = false): void => {
     if (cerrada) return;
@@ -56,8 +65,11 @@ export function iniciarCortinaCarga(): void {
     observador = null;
     window.removeEventListener('load', cerrarAlCargar);
     cortina.classList.add(CLASE_OCULTA);
-    if (inmediato) cortina.remove();
-    else window.setTimeout(() => cortina.remove(), MS_TRANSICION);
+    if (inmediato) {
+      cortina.remove();
+    } else {
+      window.setTimeout(() => cortina.remove(), MS_TRANSICION);
+    }
     // RED DE SEGURIDAD: pase lo que pase, el scroll del documento queda libre.
     if (document.body) document.body.style.overflow = 'auto';
   };

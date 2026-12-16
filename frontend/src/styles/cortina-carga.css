@@ -3,10 +3,11 @@
    -----------------------------------------------------------------------------
    Se monta en layouts/BaseLayout.astro (components/CortinaCarga.astro) para que
    se ejecute en TODAS las rutas del shell: /, /almacenamiento, /objetos,
-   /decisiones, etc. Tapa el primer frame con fondo opaco #F3DFBD mientras la
-   página termina de cargar; el marco circular de 140 × 140 muestra la
-   panorámica /icons/bannerEspera.jpg desplazándose en bucle (derecha → izquierda).
-   El retiro (fade out + fallback obligatorio de 2,5 s) vive en
+   /decisiones, etc. Tapa el primer frame con fondo traslúcido (rgba + blur)
+   mientras la página termina de cargar; el marco circular (150 × 150 en móvil,
+   220 × 220 en escritorio) muestra la panorámica /icons/bannerEspera.jpg
+   desplazándose en bucle (derecha → izquierda).
+   El retiro (remoción del DOM + fallback obligatorio de 2,5 s) vive en
    lib/layout/cortinaCarga.ts.
    ============================================================================= */
 
@@ -17,26 +18,42 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #F3DFBD;
+  background-color: rgba(243, 223, 189, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   transition: opacity 0.3s ease;
 }
 
-/* Desmontaje visual: invisible e inerte mientras se retira del DOM. */
+/* Desmontaje: invisible, inerte y fuera del hit-testing mientras se retira
+   del DOM. Sin `pointer-events: none` un fixed inset:0 con opacity 0 sigue
+   capturando touchstart/touchmove en móviles (TWA/PWA) y bloquea el scroll. */
 .cortina-carga.cortina-carga-oculta {
-  opacity: 0;
-  pointer-events: none;
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
-/* Marco circular de 140 × 140 con borde marrón de marca. */
+/* Marco circular: 150 × 150 en móvil con borde marrón de marca. */
 .cortina-carga-marco {
   position: relative;
   box-sizing: border-box;
-  width: 140px;
-  height: 140px;
+  width: 150px;
+  height: 150px;
   border-radius: 50%;
   overflow: hidden;
   border: 4px solid #8B4513;
   background-color: #F3DFBD;
+}
+
+/* Escritorio: marco más grande con borde reforzado y sombra suave. */
+@media (min-width: 768px) {
+  .cortina-carga-marco {
+    width: 220px;
+    height: 220px;
+    border: 5px solid #8B4513;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+  }
 }
 
 /* Pista con DOS copias de la panorámica: al desplazar -50% la segunda copia

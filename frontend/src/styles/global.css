@@ -162,6 +162,7 @@ body {
   min-height: 100dvh;
   height: auto !important;
   -webkit-overflow-scrolling: touch;
+  touch-action: manipulation;
 }
 
 /* El contenedor principal crece con su contenido y nunca recorta el flujo
