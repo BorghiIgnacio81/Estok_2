@@ -141,7 +141,7 @@ html.is-standalone body {
 }
 
 /* =============================================================================
-   SCROLL TÁCTIL GLOBAL (html / body / main)
+   SCROLL TÁCTIL GLOBAL (html / body / main / envoltorios de app)
    -----------------------------------------------------------------------------
    El documento scrollea en vertical SIEMPRE, en todos los tamaños y
    orientaciones (incluida la TWA/PWA en Android e iOS). Reglas:
@@ -149,10 +149,16 @@ html.is-standalone body {
        ni bloquean el scroll con `overflow: hidden` / `touch-action: none`.
      · `touch-action: pan-y !important` es OBLIGATORIO en la raíz: le indica
        al navegador móvil que el gesto vertical de UN SOLO DEDO pertenece al
-       scroll nativo de la página. No se usa `manipulation` ni `pan-x` en
-       `html`/`body`/`main`/contenedores de layout: con un `touch-action`
-       restrictivo en la raíz el WebView/TWA deja el documento inmóvil con un
-       dedo (sólo responde con dos).
+       scroll nativo de la página y, a la vez, DESACTIVA el pinch-zoom
+       accidental (el meta viewport de BaseLayout.astro también lo bloquea).
+       No se usa `manipulation` ni `pan-x` en `html`/`body`/`main`/contenedores
+       de layout: con un `touch-action` restrictivo en la raíz el WebView/TWA
+       deja el documento inmóvil con un dedo (sólo responde con dos).
+     · `overflow-x: hidden !important` evita el desplazamiento lateral por
+       rebote sin afectar al scroll vertical.
+     · `main`, `#app` y `.layout-container` usan `overflow: visible` +
+       `height: auto`: el flujo vertical lo resuelve el documento, nunca un
+       envoltorio que recorte el contenido.
      · `!important` garantiza que ninguna hoja de vista pueda congelar el scroll
        táctil de forma accidental (ni una clase residual de un modal).
      · El ÚNICO bloqueo legítimo que sobrevive es el de un gesto REAL de
@@ -163,20 +169,24 @@ html.is-standalone body {
    ============================================================================= */
 html,
 body {
+  touch-action: pan-y !important;
   overflow-y: auto !important;
+  overflow-x: hidden !important;
+  height: auto !important;
   min-height: 100vh;
   min-height: 100dvh;
-  height: auto !important;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y !important;
 }
 
-/* El contenedor principal crece con su contenido y nunca recorta el flujo
-   vertical (el scroll lo resuelve el documento). `pan-y` explícito: mismo
-   contrato de scroll vertical de un dedo que la raíz. */
-main {
-  height: auto;
-  overflow: visible;
+/* El contenedor principal (y cualquier envoltorio de app) crece con su
+   contenido y nunca recorta el flujo vertical: el scroll lo resuelve el
+   documento. `pan-y` explícito: mismo contrato de scroll vertical de un dedo
+   que la raíz. */
+main,
+#app,
+.layout-container {
+  overflow: visible !important;
+  height: auto !important;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }

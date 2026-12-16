@@ -27,8 +27,11 @@ const { title = 'Estok - Sistema de Inventario', description = 'Sistema de gesti
   <head>
     <meta charset="UTF-8" />
     <!-- viewport-fit=cover: habilita env(safe-area-inset-*) en iOS standalone
-         (notch, barra de estado y barra de gestos). -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+         (notch, barra de estado y barra de gestos).
+         maximum-scale=1.0 + user-scalable=no: desactiva el auto-zoom accidental
+         por doble toque / pinch en TWA/PWA (el gesto de dos dedos ya no agranda
+         la pantalla; el zoom de accesibilidad del sistema sigue disponible). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="description" content={description} />
     <!-- theme-color dinámico: lib/layout/nativeShell.ts lo sincroniza con el
          dark mode (claro #8B4513 / oscuro #1e293b) y con el manifest. -->

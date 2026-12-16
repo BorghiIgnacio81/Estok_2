@@ -14,6 +14,13 @@
 //     taps rápidos disparan dos navegaciones y la segunda aborta la primera
 //     (pantalla en blanco / "net::ERR_ABORTED"). El guard deja pasar un solo
 //     tap por gesto.
+//
+// CONTRATO TÁCTIL (no romper): este módulo NO registra listeners de
+// `touchstart`/`touchmove`/`touchend` — el scroll vertical de UN SOLO DEDO lo
+// resuelve el navegador (html/body → `touch-action: pan-y !important`, ver
+// styles/global.css) y el anti doble-tap se limita a `click` sobre enlaces de
+// navegación. Cualquier listener táctil global futuro debe ser `{ passive: true }`
+// y jamás llamar a `preventDefault()`.
 // =============================================================================
 
 const UA = navigator.userAgent;
