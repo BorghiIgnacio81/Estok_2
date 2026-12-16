@@ -78,13 +78,13 @@ body {
    MOBILE / WEBVIEW (PWA standalone, TWA de PWABuilder, Capacitor)
    ============================================================================= */
 
-/* Evita el retardo de 300 ms y el zoom accidental por doble toque en los
-   controles. No afecta al pinch-zoom de accesibilidad (eso es `manipulation`
-   + `pan-x pan-y`), que sigue permitido. */
+/* Evita el re-escalado automático del texto en móvil. El `touch-action` del
+   documento NO se declara acá: vive en el bloque "SCROLL TÁCTIL GLOBAL"
+   (html/body → `touch-action: pan-y !important`), que es el único contrato
+   válido para habilitar el scroll vertical con UN dedo. */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  touch-action: manipulation;
 }
 
 a,
@@ -147,6 +147,12 @@ html.is-standalone body {
    orientaciones (incluida la TWA/PWA en Android e iOS). Reglas:
      · `html` y `body` NUNCA restringen la altura del contenido (height: auto)
        ni bloquean el scroll con `overflow: hidden` / `touch-action: none`.
+     · `touch-action: pan-y !important` es OBLIGATORIO en la raíz: le indica
+       al navegador móvil que el gesto vertical de UN SOLO DEDO pertenece al
+       scroll nativo de la página. No se usa `manipulation` ni `pan-x` en
+       `html`/`body`/`main`/contenedores de layout: con un `touch-action`
+       restrictivo en la raíz el WebView/TWA deja el documento inmóvil con un
+       dedo (sólo responde con dos).
      · `!important` garantiza que ninguna hoja de vista pueda congelar el scroll
        táctil de forma accidental (ni una clase residual de un modal).
      · El ÚNICO bloqueo legítimo que sobrevive es el de un gesto REAL de
@@ -162,15 +168,17 @@ body {
   min-height: 100dvh;
   height: auto !important;
   -webkit-overflow-scrolling: touch;
-  touch-action: manipulation;
+  touch-action: pan-y !important;
 }
 
 /* El contenedor principal crece con su contenido y nunca recorta el flujo
-   vertical (el scroll lo resuelve el documento). */
+   vertical (el scroll lo resuelve el documento). `pan-y` explícito: mismo
+   contrato de scroll vertical de un dedo que la raíz. */
 main {
   height: auto;
   overflow: visible;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 /* =============================================================================
