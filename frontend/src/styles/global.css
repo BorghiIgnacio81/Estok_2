@@ -169,9 +169,11 @@ html.is-standalone body {
        WebView viejos (Safari < 16 / Chrome < 90) y `clip` en los modernos
        (`clip` no crea contenedor de scroll ni afecta el desplazamiento
        vertical).
-     · NO se declara `-webkit-overflow-scrolling: touch` en la raíz: es una
-       propiedad legacy de iOS 12 que convierte a `html`/`body` en regiones de
-       scroll compuestas. Los modales que sí funcionan tampoco la usan.
+     · `-webkit-overflow-scrolling: touch` (inercia) vive SÓLO en el contenedor
+       global `html`, que es el scroller del documento. NO se declara en `body`
+       porque el body ya no scrollea (es `overflow: visible`): en iOS 12 la
+       propiedad convertía a `html`/`body` en regiones de scroll compuestas y
+       con un body-scroller de altura `auto` eso congelaba la página.
      · `main`, `#app` y `.layout-container` usan `overflow: visible` +
        `height: auto`: el flujo vertical lo resuelve el documento, nunca un
        envoltorio que recorte el contenido.
@@ -196,9 +198,11 @@ body {
   min-height: 100dvh;
 }
 
-/* La raíz ES el scroller del documento (su overflow se aplica al viewport). */
+/* La raíz ES el scroller del documento (su overflow se aplica al viewport) y el
+   contenedor global donde vive la inercia del scroll. */
 html {
   overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch; /* inercia natural del scroll vertical */
   overflow-x: hidden !important; /* fallback WebView sin `clip` (Safari < 16) */
 }
 
@@ -227,8 +231,13 @@ main,
 .layout-container {
   overflow: visible !important;
   height: auto !important;
+  -webkit-overflow-scrolling: touch;
   touch-action: pan-y !important;
 }
+
+/* La capa INTERACTIVA (botones, enlaces, tarjetas y elementos de lista) vive
+   en styles/scroll-tactil.css: mismo contrato de `pan-y`, con la excepción de
+   las regiones con scroll horizontal propio. Se importa en BaseLayout.astro. */
 
 /* =============================================================================
    BLOQUEO DEL DOCUMENTO DURANTE UNA REDIMENSIÓN (isResizing)

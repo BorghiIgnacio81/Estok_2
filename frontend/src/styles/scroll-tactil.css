@@ -1,0 +1,56 @@
+/* =============================================================================
+   ESTOK · PRIORIDAD DEL SCROLL VERTICAL SOBRE LOS CONTROLES
+   -----------------------------------------------------------------------------
+   Complemento de styles/global.css («SCROLL TÁCTIL GLOBAL»): acá vive la capa
+   INTERACTIVA (botones, enlaces, tarjetas, elementos de lista). Se importa en
+   layouts/BaseLayout.astro inmediatamente después de global.css.
+
+   · Ningún botón, tarjeta, enlace ni elemento de lista escucha
+     `touchstart`/`touchmove`/`touchend` para disparar clicks o navegación:
+     toda la interacción se resuelve con el evento estándar `click`, que el
+     navegador CANCELA por sí solo cuando el dedo se desplaza (= scroll).
+     Auditoría de todo frontend/src: los únicos listeners táctiles son
+     `lib/bloqueoInteraccionCanvas.ts` (window en captura y `passive: true`,
+     sólo pausa el reloj del autoguardado) y `lib/pintorFrame.ts` (tiradores de
+     tamaño del editor de planos, que blindan su propio gesto). Cero listeners
+     táctiles en botones, tarjetas, enlaces o listas.
+
+   · `touch-action: pan-y !important` en el control: el gesto vertical de UN
+     SOLO DEDO pertenece siempre a la página; el control no puede retenerlo.
+     El tap sigue llegando como `click` porque `pan-y` restringe gestos de
+     paneo/zoom, nunca el toque.
+
+   · Los tiradores de arrastre/estirado del editor (`.pu-celda`, `.pu-resize`,
+     `.pu-grupo-resize`, `[data-libre-resize]`, `[data-inplace-card]`, …) son
+     `<span>`/`<div>` con `touch-action: none` propio: NO entran en esta lista
+     y, además, la intersección de `touch-action` hace que un `none` en el hijo
+     gane siempre sobre el `pan-y` de cualquier ancestro.
+
+   · EXCEPCIÓN OBLIGATORIA · REGIONES CON SCROLL HORIZONTAL PROPIO: ahí el
+     gesto lateral pertenece a la tira (carrusel, migas de pan, tabla, tira de
+     pasos, fotos), así que sus controles conservan el paneo horizontal con
+     `pan-x pan-y`. La intersección de `touch-action` se corta en el primer
+     contenedor con scroll (la propia tira), por lo que devolver `pan-x pan-y`
+     al control alcanza. Si se agrega una región nueva con `overflow-x: auto`,
+     hay que sumarla a esta lista.
+   ============================================================================= */
+
+a,
+button,
+[role="button"],
+label,
+summary,
+li,
+.mueble-card {
+  touch-action: pan-y !important;
+}
+
+.carrusel-objetos__pista :is(a, button, [role="button"], label, summary, li),
+.selector-modo-vista__control :is(a, button, [role="button"], label, summary, li),
+.mini-anidados-barra :is(a, button, [role="button"], label, summary, li),
+#minimapasAnidados :is(a, button, [role="button"], label, summary, li),
+.gve-pasos :is(a, button, [role="button"], label, summary, li),
+.vista-tabla-objetos__scroll :is(a, button, [role="button"], label, summary, li),
+#fotoSelector :is(a, button, [role="button"], label, summary, li) {
+  touch-action: pan-x pan-y !important;
+}
