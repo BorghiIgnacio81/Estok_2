@@ -33,8 +33,16 @@
 
 /* GESTO EN CURSO (cualquier tirador del editor en la mano): el lienzo tampoco
    puede iniciar un scroll de página, porque el dedo ya pertenece a la edición.
-   `estok-resize-lock` lo agrega/retira lib/bloqueoScrollGesto.ts. */
-html.estok-resize-lock .planta-unica-lienzo {
+   `estok-resize-lock` lo agrega/retira lib/bloqueoScrollGesto.ts.
+   MISMO CANDADO `:has` que styles/global.css: si la clase quedara pegada en
+   <html> por un `pointerup` perdido (y ya no hay ninguna pieza en gesto), el
+   lienzo NO se queda con `touch-action: none` y el scroll táctil vuelve solo. */
+html.estok-resize-lock:has(
+  .pu-arrastrando,
+  .pu-redimensionando,
+  .pu-perimetro-redimensionando,
+  .inplace-redimensionando
+) .planta-unica-lienzo {
   touch-action: none;
   overscroll-behavior: contain;
 }

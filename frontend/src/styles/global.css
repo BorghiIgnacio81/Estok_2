@@ -147,9 +147,29 @@ html.is-standalone body {
    <html> mientras el dedo está sobre un tirador de tamaño: la página queda
    100% fija (sin scroll, rebote elástico ni pinch-zoom) hasta soltar. No se usa
    `position: fixed` para no recolocar el documento al iniciar el gesto.
+
+   AUTOLIBERACIÓN (`:has`): el congelamiento vale SÓLO mientras hay un gesto
+   REAL en curso, es decir mientras el DOM conserva alguna pieza marcada como
+   "en gesto" (los motores agregan `.pu-arrastrando`, `.pu-redimensionando`,
+   `.pu-perimetro-redimensionando` o `.inplace-redimensionando` al iniciar el
+   arrastre/estirado; mismo selector que `pintorFrame.SELECTOR_GESTO_ACTIVO`).
+   Si la clase quedara pegada en <html> por un `pointerup` perdido, el CSS deja
+   de congelar el documento y el scroll vertical táctil vuelve SOLO, sin
+   recargar. En FLUJO NORMAL (sin gesto) `html` y `body` NO declaran `overflow`
+   ni `height`: el documento scrollea siempre en vertical.
    ============================================================================= */
-html.estok-resize-lock,
-html.estok-resize-lock body {
+html.estok-resize-lock:has(
+  .pu-arrastrando,
+  .pu-redimensionando,
+  .pu-perimetro-redimensionando,
+  .inplace-redimensionando
+),
+html.estok-resize-lock:has(
+  .pu-arrastrando,
+  .pu-redimensionando,
+  .pu-perimetro-redimensionando,
+  .inplace-redimensionando
+) body {
   overflow: hidden !important;
   overscroll-behavior: none !important;
 }

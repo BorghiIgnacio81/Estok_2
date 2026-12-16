@@ -128,10 +128,30 @@ document.addEventListener(
   true,
 );
 
-// --- 5. Ciclo de vida ---------------------------------------------------------
+// --- 5. Orientación: el dispositivo gira libremente (vertical / horizontal) ---
+// El manifest declara `orientation: any` y este módulo NUNCA llama a
+// screen.orientation.lock(): la rotación la decide el operador. Si el contenedor
+// nativo (TWA / WebView) hubiera heredado un bloqueo de orientación, se libera
+// acá de forma explícita e idempotente. `unlock()` es un no-op cuando no hay
+// bloqueo activo y puede lanzar en navegadores sin soporte: se ignora el error.
+interface OrientacionPantalla {
+  unlock?: () => void;
+}
+
+function liberarOrientacion(): void {
+  try {
+    const orientacion = (screen as unknown as { orientation?: OrientacionPantalla }).orientation;
+    orientacion?.unlock?.();
+  } catch {
+    /* sin API de orientación: nada que liberar */
+  }
+}
+
+// --- 6. Ciclo de vida ---------------------------------------------------------
 marcarEntorno();
 sincronizarTema();
 enlazarBotonAtras();
+liberarOrientacion();
 
 // Al volver desde el historial (bfcache) se libera el guard y se avisa a los
 // componentes que deben re-pintar su estado activo.

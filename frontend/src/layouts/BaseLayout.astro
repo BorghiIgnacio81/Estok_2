@@ -311,8 +311,12 @@ const { title = 'Estok - Sistema de Inventario', description = 'Sistema de gesti
     <!-- Chat Modal -->
     <ChatModal />
 
-    <!-- Contenido principal -->
-    <main class="min-h-screen">
+    <!-- Contenido principal. `min-h-dvh` (viewport DINÁMICO) en vez de
+         `min-h-screen` (= 100vh = viewport GRANDE): en móvil con la barra del
+         navegador visible, 100vh deja ~60-100 px de scroll fantasma al final y
+         el desplazamiento táctil se siente errático. En PWA standalone ambos
+         valores coinciden. -->
+    <main class="min-h-dvh">
       <slot />
     </main>
 
